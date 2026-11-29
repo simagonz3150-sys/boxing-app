@@ -769,7 +769,7 @@ function renderStock(){
     ${groups.map(([seat, list]) => `<div class="sec"><label>${esc(seat)}（${list.length}枚）</label>
       <div class="stocklist">${list.map(k => `<div class="${k.customerId ? 'used' : ''}">
         <span class="sno">${k.no ? esc(k.no) : '番号なし'}</span>
-        <span class="sown">${k.customerId ? '→ ' + esc(custName(k.customerId)) : '未割当'}</span>
+        <span class="sown">${k.customerId ? esc(custName(k.customerId)) : '未割当'}</span>
         <button class="hdel" onclick="armSmall(this,()=>removeStock('${esc(k.id)}'))">削除</button></div>`).join('')}</div></div>`).join('')}
     ${!groups.length ? '<div class="empty" style="padding:20px">まだチケットが登録されていません</div>' : ''}`);
   $('#sheet').scrollTop = y;
