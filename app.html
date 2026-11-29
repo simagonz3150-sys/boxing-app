@@ -745,35 +745,7 @@ function stockSummaryHTML(eid){
     <span>🎟 手元のチケット</span>
     <span>${all.length ? `残り <b>${free}</b> / ${all.length}枚` : 'まだ登録していません'} ›</span></button>`;
 }
-/* 在庫の管理画面 */
-function openStock(){ renderStock(); }
-function renderStock(){
-  const eid = S.eventId, ev = S.events.find(e => e.id === eid);
-  const groups = stockGroups(eid);
-  const y = $('#ov').classList.contains('open') ? $('#sheet').scrollTop : 0;
-  openSheet(`
-    <h2>手元のチケット</h2>
-    <div class="muted">${esc(ev ? ev.title : '')}　手元にあるチケットを1枚ずつ登録しておくと、チケット入力画面で顧客に割り振れます。</div>
-    ${groups.length ? `<div class="stocksum">${groups.map(([seat, list]) => { const used = list.filter(k => k.customerId).length;
-      return `<div><span>${esc(seat)}</span><span>手元 ${list.length}</span><span>割当 ${used}</span><b>残り ${list.length - used}</b></div>`; }).join('')}</div>` : ''}
-    <div class="sec"><label>チケットを追加</label>
-      <div class="two">
-        <div class="f" style="margin-top:0"><label class="fl">席種</label><select class="inp" id="st_seat">
-          ${seatsFor(eid).map(x => `<option>${esc(x.name)}</option>`).join('')}</select></div>
-        <div class="f" style="margin-top:0"><label class="fl">番号なしで追加する枚数</label><input class="inp" id="st_count" inputmode="numeric" placeholder="例：5"></div>
-      </div>
-      <div class="f"><label class="fl">座席番号（番号があるチケット）</label>
-        <textarea class="inp" id="st_nos" placeholder="例：A-12, A-13&#10;範囲は「A-1〜A-10」のように書けます" style="min-height:64px"></textarea></div>
-      <button class="btn" style="margin-top:8px" onclick="addStock()">追加する</button>
-    </div>
-    ${groups.map(([seat, list]) => `<div class="sec"><label>${esc(seat)}（${list.length}枚）</label>
-      <div class="stocklist">${list.map(k => `<div class="${k.customerId ? 'used' : ''}">
-        <span class="sno">${k.no ? esc(k.no) : '番号なし'}</span>
-        <span class="sown">${k.customerId ? '→ ' + esc(custName(k.customerId)) : '未割当'}</span>
-        <button class="hdel" onclick="armSmall(this,()=>removeStock('${esc(k.id)}'))">削除</button></div>`).join('')}</div></div>`).join('')}
-    ${!groups.length ? '<div class="empty" style="padding:20px">まだチケットが登録されていません</div>' : ''}`);
-  $('#sheet').scrollTop = y;
-}
+function openStock(){} function renderStock(){}
 /* 「A-1〜A-10」「12~15」のような範囲を1枚ずつに分ける */
 function expandNos(text){
   const out = [];
