@@ -738,13 +738,7 @@ function stockGroups(eid){
   stockOf(eid).forEach(k => { if (!g.has(k.seat)) g.set(k.seat, []); g.get(k.seat).push(k); });
   return [...g].filter(([, list]) => list.length);
 }
-function stockSummaryHTML(eid){
-  const all = stockOf(eid);
-  const free = all.filter(k => !k.customerId).length;
-  return `<button class="stockbar" onclick="openStock()">
-    <span>🎟 手元のチケット</span>
-    <span>${all.length ? `残り <b>${free}</b> / ${all.length}枚` : 'まだ登録していません'} ›</span></button>`;
-}
+function stockSummaryHTML(){return ''}
 /* 在庫の管理画面 */
 function openStock(){ renderStock(); }
 function renderStock(){
