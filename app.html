@@ -126,6 +126,26 @@
   .ptcolors{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding-left:24px}
   .ptcolors button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
   .ptcolors button.on{box-shadow:0 0 0 2px var(--ink)}
+  .stockbar{width:100%;margin-top:10px;display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);
+    background:#fff;border-radius:10px;padding:11px 12px;font-size:14px;font-weight:600}
+  .stockbar b{color:var(--accent);font-size:16px}
+  .stocksum{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:2px 10px}
+  .stocksum>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .stocksum>div:last-child{border-bottom:0}
+  .stocksum b{color:var(--accent)}
+  .stocklist>div{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .stocklist .sno{font-weight:700;min-width:70px}
+  .stocklist .sown{flex:1;color:var(--sub);font-size:13px}
+  .stocklist .used .sown{color:var(--ink);font-weight:600}
+  .pickgrp{margin-bottom:10px}
+  .pickttl{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px}
+  .pickttl span{font-weight:500;color:var(--sub)}
+  .picks{display:flex;flex-wrap:wrap;gap:6px}
+  .pk{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;min-width:64px;
+    display:flex;flex-direction:column;align-items:center;line-height:1.2}
+  .pk.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .pk.other{background:#ececee;color:#a1a1a6;border-color:#ececee;text-decoration:line-through}
+  .pk.other small{text-decoration:none;font-size:10px;font-weight:500;color:#8e8e93;margin-top:2px}
   .slotsum{margin-top:8px;font-size:12px;color:var(--sub)}.slotsum b{color:var(--ink)}
   .slotlist{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
   .slotlist>div{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 8px;border-radius:8px;background:var(--bg);color:var(--sub);cursor:pointer;min-width:0}
@@ -304,6 +324,17 @@ const Demo = (() => {
     ],
     tickets: [],
     seats: Object.entries(price).map(([name, p], i) => ({ id:'s'+i, name, price:String(p) })),
+    stock: [
+      { id:'k1', eventId:'e1', seat:'指定席', no:'B-1', customerId:'c0', order:'1' },
+      { id:'k2', eventId:'e1', seat:'指定席', no:'B-2', customerId:'c0', order:'2' },
+      { id:'k3', eventId:'e1', seat:'指定席', no:'B-3', customerId:'', order:'3' },
+      { id:'k4', eventId:'e1', seat:'指定席', no:'B-4', customerId:'', order:'4' },
+      { id:'k5', eventId:'e1', seat:'指定席', no:'B-5', customerId:'', order:'5' },
+      { id:'k6', eventId:'e1', seat:'リングサイド', no:'RS-1', customerId:'c1', order:'6' },
+      { id:'k7', eventId:'e1', seat:'リングサイド', no:'RS-2', customerId:'', order:'7' },
+      { id:'k8', eventId:'e1', seat:'自由席', no:'', customerId:'', order:'8' },
+      { id:'k9', eventId:'e1', seat:'自由席', no:'', customerId:'', order:'9' },
+    ],
     schedule: [
       { id:'pl1', date:'2026-11-30', time:'', title:'チケット申込の締切', type:'チケット締切', eventId:'e1', memo:'ジムに枚数を連絡', done:'' },
       { id:'pl2', date:'2026-12-10', time:'18:00', title:'チケット代をジムに支払い', type:'チケット支払い', eventId:'e1', memo:'', done:'' },
@@ -335,7 +366,7 @@ const Demo = (() => {
 })();
 
 /* ========= 状態 ========= */
-const S = { customers:[], events:[], tickets:[], seats:[], sponsors:[], schedule:[], planTypes:[], calMonth:'', calSel:'', statuses:[],
+const S = { customers:[], events:[], tickets:[], seats:[], sponsors:[], schedule:[], planTypes:[], stock:[], calMonth:'', calSel:'', statuses:[],
   tab:'tickets', eventId:null, tq:'', tfilter:'all', cq:'', cgroup:'all' };
 
 /* ========= ユーティリティ ========= */
@@ -365,11 +396,11 @@ function fail(e){ toast('保存に失敗しました：' + (e && e.message || e)
 /* ========= 読み込み ========= */
 async function load(){
   try {
-    const d = await getAll(['customers', 'events', 'tickets', 'seats', 'sponsors', 'schedule', 'plantypes']);
+    const d = await getAll(['customers', 'events', 'tickets', 'seats', 'sponsors', 'schedule', 'plantypes', 'stock']);
     Object.assign(S, { customers: d.customers, events: d.events, tickets: d.tickets.map(normTicket), statuses: STATUSES,
       seats: d.seats.map(x => ({ ...x, price: num(x.price), order: num(x.order) })),
       sponsors: d.sponsors.map(x => ({ ...x, logo: x.logo || '未受領', paid: x.paid || '未入金' })),
-      schedule: d.schedule, planTypes: d.plantypes });
+      schedule: d.schedule, planTypes: d.plantypes, stock: d.stock });
     if (!S.events.find(e => e.id === S.eventId)) S.eventId = defaultEvent();
     render();
   } catch (e) { $('#main').innerHTML = `<div class="empty">読み込みに失敗しました<br><small>${esc(e.message||e)}</small></div>`; }
@@ -482,6 +513,7 @@ function viewTickets(){
       <div><div class="k">自分の取り分（${shareOf(ev)}%）</div><div class="v">${yen(cut(amt, ev))}</div></div>
       <div class="sub">入金済の分 ${yen(cut(paid, ev))}<br>未入金の分 ${yen(cut(amt - paid, ev))}</div>
     </div>
+    ${stockSummaryHTML(S.eventId)}
     <button class="btn ghost" style="margin-top:12px" onclick="openPrint()">✉️ 封筒の宛名を印刷</button>
     ${Object.keys(gsum).length ? `<div class="groups">${Object.entries(gsum).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<span>${esc(k)} <b>${v}</b></span>`).join('')}</div>` : ''}
   </div>
@@ -567,6 +599,8 @@ let TK = null;
 function openTicket(cid){
   const t = getTicket(cid) || blankTicket(cid);
   TK = { ...t, items: t.items.map(i => ({ ...i })) };
+  const mine = stockOf(S.eventId).filter(k => k.customerId === cid).map(k => k.id);
+  TK._sel = new Set(mine); TK._orig = new Set(mine);
   renderTicketSheet();
 }
 function ticketSeatRows(){
@@ -589,6 +623,7 @@ function renderTicketSheet(){
     <div class="sec"><label>③ 入金</label>${seg('paid', PAID)}</div>
     <div class="sec"><label>受け取り方法</label><div class="seg">${DELIVERY.map(v =>
       `<button class="opt ${TK.delivery===v?'on':''}" onclick="TK.delivery=TK.delivery==='${v}'?'':'${v}';syncSheet()">${v}</button>`).join('')}</div></div>
+    ${stockPickerHTML()}
     <div class="sec"><label>チケット（複数の席種を選べます）</label>
       ${ticketSeatRows().map((s, k) => {
         const it = TK.items.find(i => i.seat === s.name) || { qty: 0, no: '', price: s.price };
@@ -623,8 +658,147 @@ function tkStep(k, d){
 }
 function tkNo(k, v){ const s = ticketSeatRows()[k]; const it = TK.items.find(i => i.seat === s.name); if (it) it.no = v; }
 function saveTicketSheet(){
-  commitTicket({ ...TK, memo: ($('#t_memo') || {}).value ?? TK.memo });
+  const { _sel, _orig, ...t } = TK;
+  commitTicket({ ...t, memo: ($('#t_memo') || {}).value ?? TK.memo });
+  // 手元のチケットの割り振りを保存
+  const ops = [];
+  stockOf(S.eventId).forEach(k => {
+    const was = _orig.has(k.id), now = _sel.has(k.id);
+    if (was === now) return;
+    k.customerId = now ? t.customerId : '';
+    ops.push({ op:'upsert', key:'stock', obj: { id: k.id, customerId: k.customerId } });
+  });
+  if (ops.length) batch(ops).catch(fail);
   closeSheet(); toast('保存しました');
+}
+
+/* ---- 手元のチケット（在庫）：1枚ずつ登録して、顧客に割り振る ---- */
+const stockOf = eid => S.stock.filter(k => k.eventId === eid)
+  .sort((a, b) => { const o = seatsFor(eid).map(x => x.name); return (o.indexOf(a.seat) - o.indexOf(b.seat)) || (num(a.order) - num(b.order)); });
+const custName = id => (S.customers.find(c => c.id === id) || {}).name || '（削除された顧客）';
+function unassignStock(pred){
+  const ops = [];
+  S.stock.filter(k => k.customerId && pred(k)).forEach(k => { k.customerId = ''; ops.push({ op:'upsert', key:'stock', obj: { id: k.id, customerId: '' } }); });
+  if (ops.length) batch(ops).catch(fail);
+}
+function stockGroups(eid){
+  const g = new Map(seatsFor(eid).map(x => [x.name, []]));
+  stockOf(eid).forEach(k => { if (!g.has(k.seat)) g.set(k.seat, []); g.get(k.seat).push(k); });
+  return [...g].filter(([, list]) => list.length);
+}
+function stockSummaryHTML(eid){
+  const all = stockOf(eid);
+  const free = all.filter(k => !k.customerId).length;
+  return `<button class="stockbar" onclick="openStock()">
+    <span>🎟 手元のチケット</span>
+    <span>${all.length ? `残り <b>${free}</b> / ${all.length}枚` : 'まだ登録していません'} ›</span></button>`;
+}
+/* 在庫の管理画面 */
+function openStock(){ renderStock(); }
+function renderStock(){
+  const eid = S.eventId, ev = S.events.find(e => e.id === eid);
+  const groups = stockGroups(eid);
+  const y = $('#ov').classList.contains('open') ? $('#sheet').scrollTop : 0;
+  openSheet(`
+    <h2>手元のチケット</h2>
+    <div class="muted">${esc(ev ? ev.title : '')}　手元にあるチケットを1枚ずつ登録しておくと、チケット入力画面で顧客に割り振れます。</div>
+    ${groups.length ? `<div class="stocksum">${groups.map(([seat, list]) => { const used = list.filter(k => k.customerId).length;
+      return `<div><span>${esc(seat)}</span><span>手元 ${list.length}</span><span>割当 ${used}</span><b>残り ${list.length - used}</b></div>`; }).join('')}</div>` : ''}
+    <div class="sec"><label>チケットを追加</label>
+      <div class="two">
+        <div class="f" style="margin-top:0"><label class="fl">席種</label><select class="inp" id="st_seat">
+          ${seatsFor(eid).map(x => `<option>${esc(x.name)}</option>`).join('')}</select></div>
+        <div class="f" style="margin-top:0"><label class="fl">番号なしで追加する枚数</label><input class="inp" id="st_count" inputmode="numeric" placeholder="例：5"></div>
+      </div>
+      <div class="f"><label class="fl">座席番号（番号があるチケット）</label>
+        <textarea class="inp" id="st_nos" placeholder="例：A-12, A-13&#10;範囲は「A-1〜A-10」のように書けます" style="min-height:64px"></textarea></div>
+      <button class="btn" style="margin-top:8px" onclick="addStock()">追加する</button>
+    </div>
+    ${groups.map(([seat, list]) => `<div class="sec"><label>${esc(seat)}（${list.length}枚）</label>
+      <div class="stocklist">${list.map(k => `<div class="${k.customerId ? 'used' : ''}">
+        <span class="sno">${k.no ? esc(k.no) : '番号なし'}</span>
+        <span class="sown">${k.customerId ? '→ ' + esc(custName(k.customerId)) : '未割当'}</span>
+        <button class="hdel" onclick="armSmall(this,()=>removeStock('${esc(k.id)}'))">削除</button></div>`).join('')}</div></div>`).join('')}
+    ${!groups.length ? '<div class="empty" style="padding:20px">まだチケットが登録されていません</div>' : ''}`);
+  $('#sheet').scrollTop = y;
+}
+/* 「A-1〜A-10」「12~15」のような範囲を1枚ずつに分ける */
+function expandNos(text){
+  const out = [];
+  String(text || '').split(/[,、，\n\s]+/).map(x => x.trim()).filter(Boolean).forEach(tok => {
+    const m = tok.match(/^(.*?)(\d+)\s*[〜~～]\s*(.*?)(\d+)$/);
+    if (m && (m[3] === '' || m[3] === m[1])) {
+      const a = +m[2], b = +m[4], w = m[2].length;
+      if (b >= a && b - a < 300) { for (let i = a; i <= b; i++) out.push(m[1] + String(i).padStart(m[2].startsWith('0') ? w : 1, '0')); return; }
+    }
+    out.push(tok);
+  });
+  return out;
+}
+function addStock(){
+  const eid = S.eventId, seat = $('#st_seat').value;
+  const nos = expandNos($('#st_nos').value);
+  const count = Math.min(200, num($('#st_count').value.replace(/[^\d]/g, '')));
+  if (!seat) { toast('先に試合の席種を設定してください'); return; }
+  if (!nos.length && !count) { toast('座席番号か枚数を入れてください'); return; }
+  const dup = nos.filter(n => S.stock.some(k => k.eventId === eid && k.seat === seat && k.no === n));
+  if (dup.length) { toast('すでに登録済み：' + dup.slice(0, 3).join('、')); return; }
+  let order = Math.max(0, ...S.stock.filter(k => k.eventId === eid).map(k => num(k.order))) + 1;
+  const rows = [...nos.map(no => ({ no })), ...Array.from({ length: count }, () => ({ no: '' }))]
+    .map(r => ({ id: newId(), eventId: eid, seat, no: r.no, customerId: '', order: String(order++) }));
+  S.stock.push(...rows);
+  renderStock(); toast(`${rows.length}枚 追加しました`);
+  if (S.tab === 'tickets') refreshTicketPartial('');
+  batch(rows.map(o => ({ op:'upsert', key:'stock', obj: o }))).catch(fail);
+}
+function removeStock(id){
+  const k = S.stock.find(x => x.id === id); if (!k) return;
+  // 割り振り済みなら、その人のチケットからも1枚減らす
+  if (k.customerId) {
+    const t = S.tickets.find(x => x.eventId === k.eventId && x.customerId === k.customerId);
+    if (t) { const u = { ...t, items: t.items.map(i => ({ ...i })) }; takeFromItems(u, k); commitTicket(u); }
+  }
+  S.stock = S.stock.filter(x => x.id !== id);
+  renderStock();
+  batch([{ op:'remove', key:'stock', id }]).catch(fail);
+}
+/* チケット1枚を、その人の席種の枚数・座席番号に足す／引く */
+function addToItems(t, k){
+  const seat = seatsFor(S.eventId).find(x => x.name === k.seat);
+  let it = t.items.find(i => i.seat === k.seat);
+  if (!it) { it = { seat: k.seat, qty: 0, price: seat ? seat.price : 0, no: '' }; t.items.push(it); }
+  it.qty += 1;
+  if (k.no) it.no = [...String(it.no || '').split(/[、,，]\s*/).filter(Boolean), k.no].join('、');
+  const order = seatsFor(S.eventId).map(x => x.name);
+  t.items.sort((a, b) => order.indexOf(a.seat) - order.indexOf(b.seat));
+}
+function takeFromItems(t, k){
+  const it = t.items.find(i => i.seat === k.seat); if (!it) return;
+  it.qty = Math.max(0, it.qty - 1);
+  if (k.no) it.no = String(it.no || '').split(/[、,，]\s*/).filter(n => n && n !== k.no).join('、');
+  t.items = t.items.filter(i => i.qty > 0);
+}
+/* チケット入力画面：手元のチケットから選ぶ */
+function stockPickerHTML(){
+  const groups = stockGroups(S.eventId);
+  if (!groups.length) return `<div class="sec"><label>手元のチケットから選ぶ</label>
+    <div class="muted">手元のチケットを登録すると、ここから選べます。<a href="#" onclick="event.preventDefault();closeSheet();openStock()">登録する ›</a></div></div>`;
+  return `<div class="sec"><label>手元のチケットから選ぶ</label>
+    <div class="muted" style="margin-bottom:6px">⬛選択中　⬜空き　グレー＝ほかの人に割り振り済み</div>
+    ${groups.map(([seat, list]) => `<div class="pickgrp"><div class="pickttl">${esc(seat)}
+      <span>空き ${list.filter(k => (!k.customerId || k.customerId === TK.customerId) && !TK._sel.has(k.id)).length}</span></div>
+      <div class="picks">${list.map(k => {
+        const mine = TK._sel.has(k.id);
+        const other = k.customerId && k.customerId !== TK.customerId;
+        return `<button class="pk ${mine ? 'on' : ''} ${other ? 'other' : ''}" ${other ? 'disabled' : ''} onclick="toggleStockPick('${esc(k.id)}')">
+          ${mine ? '✓ ' : ''}${k.no ? esc(k.no) : '番号なし'}${other ? `<small>${esc(custName(k.customerId))}</small>` : ''}</button>`; }).join('')}</div></div>`).join('')}
+  </div>`;
+}
+function toggleStockPick(id){
+  const k = S.stock.find(x => x.id === id); if (!k) return;
+  if (TK._sel.has(id)) { TK._sel.delete(id); takeFromItems(TK, k); }
+  else { TK._sel.add(id); addToItems(TK, k); }
+  syncSheet();
 }
 
 /* ---- 顧客 ---- */
@@ -699,6 +873,7 @@ function saveCustomerSheet(id){
 }
 function removeCustomer(id){
   closeSheet();
+  unassignStock(x => x.customerId === id);
   S.customers = S.customers.filter(x => x.id !== id); S.tickets = S.tickets.filter(t => t.customerId !== id); render();
   batch([{ op:'remove', key:'customers', id }, { op:'removeWhere', key:'tickets', field:'customerId', value:id }]).then(() => toast('削除しました')).catch(fail);
 }
@@ -1223,11 +1398,15 @@ function removeEvent(id){
   S.events = S.events.filter(x => x.id !== id); S.tickets = S.tickets.filter(t => t.eventId !== id);
   if (S.eventId === id) S.eventId = defaultEvent(); render();
   batch([{ op:'remove', key:'events', id }, { op:'removeWhere', key:'tickets', field:'eventId', value:id },
-         { op:'removeWhere', key:'seats', field:'eventId', value:id }]).then(() => toast('削除しました')).catch(fail);
+         { op:'removeWhere', key:'seats', field:'eventId', value:id },
+         { op:'removeWhere', key:'stock', field:'eventId', value:id }]).then(() => toast('削除しました')).catch(fail);
+  S.stock = S.stock.filter(x => x.eventId !== id);
 }
 
 /* チケットの購入記録を1件削除（顧客の履歴・チケット詳細から） */
 function removeTicket(tid, rowEl){
+  const gone = S.tickets.find(t => t.id === tid);
+  if (gone) unassignStock(x => x.eventId === gone.eventId && x.customerId === gone.customerId);
   S.tickets = S.tickets.filter(t => t.id !== tid);
   if (rowEl) rowEl.remove();
   if (!$('#ov').classList.contains('open') || S.tab !== 'customers') render();
