@@ -1498,8 +1498,12 @@ function renderPrintSheet(){
   const first = rows.find(r => PR.sel.has(r.c.id));
   openSheet(`
     <h2>封筒の宛名を印刷</h2>
-    <div class="muted">長形3号（12×23.5cm）の封筒に縦書きで印刷します。チケットを入力した人が対象です。</div>
-    ${first ? `<div class="envprev"><img src="${envelopeCanvas(first.c).toDataURL('image/jpeg', .8)}" style="width:100%;height:100%;display:block"></div>` : ''}
+    <div class="muted">封筒に縦書きで印刷します。チケットを入力した人が対象です。</div>
+    <div class="sec"><label>封筒のサイズ</label>
+      <div class="chips">${Object.keys(ENV_SIZES).map(k => `<button class="chip ${envSize()===k?'on':''}" onclick="setEnvPref('size','${k}')">${k}（${ENV_SIZES[k].w/10}×${ENV_SIZES[k].h/10}cm）</button>`).join('')}</div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:normal">
+        <input type="checkbox" ${envBox()?'checked':''} onchange="setEnvPref('box',this.checked)" style="width:20px;height:20px">郵便番号を封筒の赤い枠に合わせて印刷</label></div>
+    ${first ? `<div class="envprev" style="width:${ENV_SIZES[envSize()].w * .42}mm;height:${ENV_SIZES[envSize()].h * .42}mm"><img src="${envelopeCanvas(first.c).toDataURL('image/jpeg', .8)}" style="width:100%;height:100%;display:block"></div>` : ''}
     <div class="sec"><label>印刷する人（${PR.sel.size}人）</label>
       <div class="list" style="margin-top:0">${rows.length ? rows.map(({c,t}) => `
         <label class="row" style="gap:12px">
@@ -1513,7 +1517,7 @@ function renderPrintSheet(){
     </div>
     <div class="muted" style="margin-top:10px;line-height:1.7">
       ・封筒サイズのPDFを作ってGoogleドライブに保存し、そこから印刷します。<br>
-      ・印刷画面で用紙を「長形3号」（または120×235mm）、倍率を100%にしてください。</div>`);
+      ・印刷画面で用紙を「${envSize()}」、倍率を100%（実際のサイズ）にしてください。</div>`);
 }
 function syncPrint(){ const y = $('#sheet').scrollTop; renderPrintSheet(); $('#sheet').scrollTop = y; }
 function envelopeHTML(c){
@@ -1525,7 +1529,15 @@ function envelopeHTML(c){
   </div>`;
 }
 /* 封筒を画像で描く（縦書き）。どの端末でも同じ見た目になるよう、PDFにして印刷する */
-const ENV_W = 120, ENV_H = 235, PXMM = 10;   // 1mm = 10px（約254dpi）
+const ENV_SIZES = {
+  '長形4号': { w: 90,  h: 205, addr: 13, name: 26, nameLong: 22, co: 12 },
+  '長形3号': { w: 120, h: 235, addr: 15, name: 30, nameLong: 26, co: 14 },
+};
+const PXMM = 10;   // 1mm = 10px（約254dpi）
+const envPref = () => { try { return JSON.parse(localStorage.getItem('env_pref') || '{}'); } catch (e) { return {}; } };
+const envSize = () => ENV_SIZES[envPref().size] ? envPref().size : '長形4号';
+const envBox = () => envPref().box !== false;   // 郵便番号の赤い枠に合わせる
+function setEnvPref(k, v){ const p = envPref(); p[k] = v; try { localStorage.setItem('env_pref', JSON.stringify(p)); } catch (e) {} syncPrint(); }
 const ROT = /[ー－―‐\-〜～~…‥（）()「」『』【】〔〕［］\[\]｛｝{}＜＞<>＝=]/;
 const SMALL = /[、。，．]/;
 const SMALLK = /[ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ]/;
@@ -1546,29 +1558,41 @@ function vText(ctx, text, xRight, yTop, size, space, maxH){
   return cols;
 }
 function envelopeCanvas(c){
+  const S = ENV_SIZES[envSize()], W = S.w, H = S.h;
   const cv = document.createElement('canvas');
-  cv.width = ENV_W * PXMM; cv.height = ENV_H * PXMM;
+  cv.width = W * PXMM; cv.height = H * PXMM;
   const ctx = cv.getContext('2d'), mm = v => v * PXMM, pt = v => v * 0.3528 * PXMM;
   const serif = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","MS Mincho",serif';
+  const sans = '"Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif';
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  // 郵便番号（右上・横書き）
-  ctx.font = `${pt(16)}px "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif`;
-  ctx.textAlign = 'right'; ctx.fillText('〒' + fmtZip(c.zip), cv.width - mm(10), mm(16)); ctx.textAlign = 'center';
-  // 住所（右側・縦書き）
-  ctx.font = `${pt(15)}px ${serif}`;
-  const cols = vText(ctx, tate(c.addr1), cv.width - mm(12), mm(30), pt(15), .08, mm(185));
-  if (c.addr2) vText(ctx, tate(c.addr2), cv.width - mm(12) - cols * pt(15) * 1.6, mm(48), pt(15), .08, mm(167));
-  // 会社名＋氏名（中央・縦書き）
-  const nameSize = pt(String(c.name || '').length > 6 ? 26 : 30);
-  let xr = cv.width / 2 + nameSize / 2;
-  if (c.company) {
-    ctx.font = `${pt(14)}px ${serif}`;
-    vText(ctx, tate(c.company), xr + pt(14) * 1.4, mm(45), pt(14), .08, mm(170));
+  // 郵便番号：日本郵便の枠の位置（上端12mm・右端8mm、枠5.7×8mm）に1けたずつ
+  const zip = String(c.zip || '').replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0)).replace(/[^\d]/g, '');
+  if (envBox() && zip.length === 7) {
+    const right = W - 8 - 5.7, xs = [];
+    for (let i = 0; i < 4; i++) xs.unshift(right - i * 6.8);
+    xs.unshift(xs[0] - 7.9); xs.unshift(xs[0] - 7.0); xs.unshift(xs[0] - 7.0);
+    ctx.font = `${pt(13)}px ${sans}`;
+    zip.split('').forEach((d, i) => ctx.fillText(d, mm(xs[i] + 5.7 / 2), mm(12 + 4.2)));
+  } else if (zip) {
+    ctx.font = `${pt(14)}px ${sans}`; ctx.textAlign = 'right';
+    ctx.fillText('〒' + fmtZip(zip), cv.width - mm(8), mm(16)); ctx.textAlign = 'center';
   }
-  ctx.font = `${nameSize}px ${serif}`;
+  // 住所（右側・縦書き）
+  const top = 28, as = pt(S.addr);
+  ctx.font = `${as}px ${serif}`;
+  const cols = vText(ctx, tate(c.addr1), cv.width - mm(9), mm(top), as, .08, mm(H - top - 18));
+  if (c.addr2) vText(ctx, tate(c.addr2), cv.width - mm(9) - cols * as * 1.6, mm(top + 16), as, .08, mm(H - top - 34));
+  // 会社名＋氏名（中央・縦書き）
+  const ns = pt(String(c.name || '').length > 6 ? S.nameLong : S.name);
+  const xr = cv.width / 2 + ns / 2, ntop = top + 14;
+  if (c.company) {
+    ctx.font = `${pt(S.co)}px ${serif}`;
+    vText(ctx, tate(c.company), xr + pt(S.co) * 1.4, mm(ntop), pt(S.co), .08, mm(H - ntop - 20));
+  }
+  ctx.font = `${ns}px ${serif}`;
   const nm = String(c.name || '').replace(/\s+/g, '　');
-  vText(ctx, nm + '　様', xr, mm(45), nameSize, .3, mm(175));
+  vText(ctx, nm + '　様', xr, mm(ntop), ns, .3, mm(H - ntop - 15));
   return cv;
 }
 /* JPEG画像を並べた PDF（用紙 120×235mm）を作る */
@@ -1576,7 +1600,7 @@ function buildPdf(jpegs){
   const enc = new TextEncoder(), parts = [], offs = [];
   let len = 0;
   const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
-  const W = (ENV_W / 25.4 * 72).toFixed(2), H = (ENV_H / 25.4 * 72).toFixed(2);
+  const SZ = ENV_SIZES[envSize()], W = (SZ.w / 25.4 * 72).toFixed(2), H = (SZ.h / 25.4 * 72).toFixed(2);
   const n = jpegs.length, obj = (i, body) => { offs[i] = len; put(`${i} 0 obj\n`); body(); put('\nendobj\n'); };
   put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
   const kids = jpegs.map((_, i) => `${3 + i * 3} 0 R`).join(' ');
@@ -1618,7 +1642,7 @@ async function doPrint(){
       <h2>封筒のPDFができました</h2>
       <div class="muted" style="line-height:1.8">${list.length}枚分をGoogleドライブに保存しました（前回のPDFは上書き）。<br>
         開いて印刷してください。iPhoneは「共有」→「プリント」、パソコンは印刷ボタンから。<br>
-        用紙は「長形3号」（または120×235mm）、倍率は「100%」にしてください。</div>
+        用紙は「${envSize()}」、倍率は「100%」にしてください。</div>
       <div class="actions"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">PDFを開く</a></div>`);
   } catch (e) {
     toast('PDFを作れませんでした：' + (e && e.message || e));
