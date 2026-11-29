@@ -11,10 +11,16 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="apple-touch-icon.png">
 <title>サポーター管理</title>
+<script>
+  // ホーム画面のアイコンから起動したときは、何も表示せずにすぐアプリへ
+  var APP_URL = 'https://script.google.com/macros/s/AKfycby__bcKbzfv4A6zN16NR2qFvW_O9Pa1yhqIITwt9YX1X_kz72c4IEyo8BLclgJ6W75e/exec';
+  var STANDALONE = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  if (STANDALONE) location.replace(APP_URL);
+</script>
 <style>
   html,body{margin:0;height:100%;background:#1c1c1e;color:#fff;
     font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}
-  .wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  .wrap{min-height:100%;display:none;flex-direction:column;align-items:center;justify-content:center;
     gap:18px;padding:24px;box-sizing:border-box;text-align:center}
   img{width:120px;height:120px;border-radius:27px}
   h1{font-size:20px;margin:0}
@@ -35,18 +41,10 @@
   </p>
 </div>
 <script>
-  // ▼ ここに Apps Script のウェブアプリURL（/exec で終わるもの）を貼り付け
-  const APP_URL = 'https://script.google.com/macros/s/AKfycby__bcKbzfv4A6zN16NR2qFvW_O9Pa1yhqIITwt9YX1X_kz72c4IEyo8BLclgJ6W75e/exec';
-
-  const standalone = window.navigator.standalone === true ||
-                     window.matchMedia('(display-mode: standalone)').matches;
+  // Safariで開いたときだけ、ホーム画面に追加する案内を表示（アイコンから起動したときは何も出さない）
   document.getElementById('direct').href = APP_URL;
-
-  if (standalone) {
-    // ホーム画面のアイコンから起動したときだけ、そのままアプリへ
-    location.replace(APP_URL);
-  } else {
-    // Safariで開いたときは、ホーム画面に追加する案内を表示
+  if (!STANDALONE) {
+    document.querySelector('.wrap').style.display = 'flex';
     document.getElementById('msg').style.display = 'none';
     document.getElementById('guide').style.display = 'block';
   }

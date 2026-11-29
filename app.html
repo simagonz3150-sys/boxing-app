@@ -146,6 +146,7 @@
   .pk.on{background:var(--ink);border-color:var(--ink);color:#fff}
   .pk.other{background:#ececee;color:#a1a1a6;border-color:#ececee;text-decoration:line-through}
   .pk.other small{text-decoration:none;font-size:10px;font-weight:500;color:#8e8e93;margin-top:2px}
+  .sync{display:none;align-items:center;font-size:11px;font-weight:500;color:#c7c7cc;margin-left:8px}
   .slotsum{margin-top:8px;font-size:12px;color:var(--sub)}.slotsum b{color:var(--ink)}
   .slotlist{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
   .slotlist>div{display:flex;align-items:center;gap:6px;font-size:13px;padding:6px 8px;border-radius:8px;background:var(--bg);color:var(--sub);cursor:pointer;min-width:0}
@@ -279,7 +280,7 @@
 </style>
 </head>
 <body>
-<header><h1><span class="bar"></span>サポーター管理<span id="demo"></span></h1></header>
+<header><h1><span class="bar"></span>サポーター管理<span id="sync" class="sync">更新中…</span><span id="demo"></span></h1></header>
 <main id="main"><div class="loading">読み込み中…</div></main>
 <nav id="nav">
   <button data-tab="tickets" class="on"><span class="ic">🎫</span>チケット</button>
@@ -394,16 +395,48 @@ function replaceLocal(k, o){ const i = S[k].findIndex(x => x.id === o.id); i < 0
 function fail(e){ toast('保存に失敗しました：' + (e && e.message || e)); load(); }
 
 /* ========= 読み込み ========= */
+/* 読み込みを速くする工夫
+   ① 前回のデータをこの端末に覚えておき、開いた瞬間に表示 → 裏で最新を読み込んで差し替える
+   ② シートごとの読み込みを同時に（並列で）行う */
+const DATA_KEYS = ['customers', 'events', 'tickets', 'seats', 'sponsors', 'schedule', 'plantypes', 'stock'];
+const CACHE_KEY = 'supporter_cache_v1';
+let cacheTimer = null, loadedOnce = false, dataReady = false;
+function applyData(d){
+  Object.assign(S, { customers: d.customers || [], events: d.events || [], tickets: (d.tickets || []).map(normTicket), statuses: STATUSES,
+    seats: (d.seats || []).map(x => ({ ...x, price: num(x.price), order: num(x.order) })),
+    sponsors: (d.sponsors || []).map(x => ({ ...x, logo: x.logo || '未受領', paid: x.paid || '未入金' })),
+    schedule: d.schedule || [], planTypes: d.plantypes || d.planTypes || [], stock: d.stock || [] });
+  if (!S.events.find(e => e.id === S.eventId)) S.eventId = defaultEvent();
+  dataReady = true;
+}
+function saveCache(){
+  if (!dataReady) return;   // 読み込み前の空のデータで上書きしない
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(() => {
+    try {
+      const d = { customers: S.customers, events: S.events, seats: S.seats, sponsors: S.sponsors, schedule: S.schedule,
+        plantypes: S.planTypes, stock: S.stock, tickets: S.tickets.filter(t => !String(t.id).startsWith('tmp_')) };
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), d }));
+    } catch (e) {}
+  }, 600);
+}
+function readCache(){ try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); return c && c.d; } catch (e) { return null; } }
+function setSyncing(on){ const b = $('#sync'); if (b) b.style.display = on ? 'inline-flex' : 'none'; }
 async function load(){
+  if (!loadedOnce && IS_GAS) {
+    const c = readCache();
+    if (c) { applyData(c); render(); setSyncing(true); }
+  }
   try {
-    const d = await getAll(['customers', 'events', 'tickets', 'seats', 'sponsors', 'schedule', 'plantypes', 'stock']);
-    Object.assign(S, { customers: d.customers, events: d.events, tickets: d.tickets.map(normTicket), statuses: STATUSES,
-      seats: d.seats.map(x => ({ ...x, price: num(x.price), order: num(x.order) })),
-      sponsors: d.sponsors.map(x => ({ ...x, logo: x.logo || '未受領', paid: x.paid || '未入金' })),
-      schedule: d.schedule, planTypes: d.plantypes, stock: d.stock });
-    if (!S.events.find(e => e.id === S.eventId)) S.eventId = defaultEvent();
-    render();
-  } catch (e) { $('#main').innerHTML = `<div class="empty">読み込みに失敗しました<br><small>${esc(e.message||e)}</small></div>`; }
+    const parts = await Promise.all(DATA_KEYS.map(k => getAll([k])));
+    const d = Object.assign({}, ...parts);
+    applyData(d); loadedOnce = true;
+    render(); setSyncing(false);
+  } catch (e) {
+    setSyncing(false);
+    if (loadedOnce || readCache()) toast('最新のデータを読み込めませんでした：' + (e.message || e));
+    else $('#main').innerHTML = `<div class="empty">読み込みに失敗しました<br><small>${esc(e.message||e)}</small></div>`;
+  }
 }
 function defaultEvent(){
   if (!S.events.length) return null;
@@ -414,6 +447,7 @@ function defaultEvent(){
 
 /* ========= 描画 ========= */
 function render(){
+  saveCache();
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   $('#demo').outerHTML = IS_GAS ? '<span id="demo"></span>' : '<span id="demo" class="demo">プレビュー（架空データ）</span>';
   const v = { tickets: viewTickets, customers: viewCustomers, sponsors: viewSponsors, events: viewEvents, schedule: viewSchedule }[S.tab];
@@ -445,7 +479,7 @@ const blankTicket = cid => ({ eventId:S.eventId, customerId:cid, guide:'未案�
 /* シートの行 → 画面用（古い形式「状況」1項目・席種1種類のデータもここで読み替える） */
 function normTicket(t){
   let items = [];
-  try { if (t.items) items = JSON.parse(t.items); } catch (e) {}
+  try { if (Array.isArray(t.items)) items = t.items; else if (t.items) items = JSON.parse(t.items); } catch (e) {}
   if (!Array.isArray(items) || (!items.length && !t.items && t.seat && num(t.qty)))
     items = t.seat && num(t.qty) ? [{ seat: t.seat, qty: num(t.qty), price: num(t.price), no: t.seatNo || '' }] : [];
   items = items.map(i => ({ seat: i.seat || '', qty: num(i.qty), price: num(i.price), no: i.no || '' })).filter(i => i.qty > 0);
@@ -551,6 +585,7 @@ function renderTicketList(){
 }
 /* 1人分だけ書き換える（一覧全体は描き直さない＝続けてタップしても取りこぼさない） */
 function refreshTicketPartial(cid){
+  saveCache();
   if (S.tab !== 'tickets' || !$('#tsum')) return render();
   const tmp = document.createElement('div');
   tmp.innerHTML = viewTickets();
