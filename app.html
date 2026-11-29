@@ -787,72 +787,7 @@ function expandNos(text){
   });
   return out;
 }
-function addStock(){
-  const eid = S.eventId, seat = $('#st_seat').value;
-  const nos = expandNos($('#st_nos').value);
-  const count = Math.min(200, num($('#st_count').value.replace(/[^\d]/g, '')));
-  if (!seat) { toast('先に試合の席種を設定してください'); return; }
-  if (!nos.length && !count) { toast('座席番号か枚数を入れてください'); return; }
-  const dup = nos.filter(n => S.stock.some(k => k.eventId === eid && k.seat === seat && k.no === n));
-  if (dup.length) { toast('すでに登録済み：' + dup.slice(0, 3).join('、')); return; }
-  let order = Math.max(0, ...S.stock.filter(k => k.eventId === eid).map(k => num(k.order))) + 1;
-  const rows = [...nos.map(no => ({ no })), ...Array.from({ length: count }, () => ({ no: '' }))]
-    .map(r => ({ id: newId(), eventId: eid, seat, no: r.no, customerId: '', order: String(order++) }));
-  S.stock.push(...rows);
-  renderStock(); toast(`${rows.length}枚 追加しました`);
-  if (S.tab === 'tickets') refreshTicketPartial('');
-  batch(rows.map(o => ({ op:'upsert', key:'stock', obj: o }))).catch(fail);
-}
-function removeStock(id){
-  const k = S.stock.find(x => x.id === id); if (!k) return;
-  // 割り振り済みなら、その人のチケットからも1枚減らす
-  if (k.customerId) {
-    const t = S.tickets.find(x => x.eventId === k.eventId && x.customerId === k.customerId);
-    if (t) { const u = { ...t, items: t.items.map(i => ({ ...i })) }; takeFromItems(u, k); commitTicket(u); }
-  }
-  S.stock = S.stock.filter(x => x.id !== id);
-  renderStock();
-  batch([{ op:'remove', key:'stock', id }]).catch(fail);
-}
-/* チケット1枚を、その人の席種の枚数・座席番号に足す／引く */
-function addToItems(t, k){
-  const seat = seatsFor(S.eventId).find(x => x.name === k.seat);
-  let it = t.items.find(i => i.seat === k.seat);
-  if (!it) { it = { seat: k.seat, qty: 0, price: seat ? seat.price : 0, no: '' }; t.items.push(it); }
-  it.qty += 1;
-  if (k.no) it.no = [...String(it.no || '').split(/[、,，]\s*/).filter(Boolean), k.no].join('、');
-  const order = seatsFor(S.eventId).map(x => x.name);
-  t.items.sort((a, b) => order.indexOf(a.seat) - order.indexOf(b.seat));
-}
-function takeFromItems(t, k){
-  const it = t.items.find(i => i.seat === k.seat); if (!it) return;
-  it.qty = Math.max(0, it.qty - 1);
-  if (k.no) it.no = String(it.no || '').split(/[、,，]\s*/).filter(n => n && n !== k.no).join('、');
-  t.items = t.items.filter(i => i.qty > 0);
-}
-/* チケット入力画面：手元のチケットから選ぶ */
-function stockPickerHTML(){
-  const groups = stockGroups(S.eventId);
-  if (!groups.length) return `<div class="sec"><label>手元のチケットから選ぶ</label>
-    <div class="muted">手元のチケットを登録すると、ここから選べます。<a href="#" onclick="event.preventDefault();closeSheet();openStock()">登録する ›</a></div></div>`;
-  return `<div class="sec"><label>手元のチケットから選ぶ</label>
-    <div class="muted" style="margin-bottom:6px">⬛選択中　⬜空き　グレー＝ほかの人に割り振り済み</div>
-    ${groups.map(([seat, list]) => `<div class="pickgrp"><div class="pickttl">${esc(seat)}
-      <span>空き ${list.filter(k => (!k.customerId || k.customerId === TK.customerId) && !TK._sel.has(k.id)).length}</span></div>
-      <div class="picks">${list.map(k => {
-        const mine = TK._sel.has(k.id);
-        const other = k.customerId && k.customerId !== TK.customerId;
-        return `<button class="pk ${mine ? 'on' : ''} ${other ? 'other' : ''}" ${other ? 'disabled' : ''} onclick="toggleStockPick('${esc(k.id)}')">
-          ${mine ? '✓ ' : ''}${k.no ? esc(k.no) : '番号なし'}${other ? `<small>${esc(custName(k.customerId))}</small>` : ''}</button>`; }).join('')}</div></div>`).join('')}
-  </div>`;
-}
-function toggleStockPick(id){
-  const k = S.stock.find(x => x.id === id); if (!k) return;
-  if (TK._sel.has(id)) { TK._sel.delete(id); takeFromItems(TK, k); }
-  else { TK._sel.add(id); addToItems(TK, k); }
-  syncSheet();
-}
-
+function addStock(){} function removeStock(){} function addToItems(){} function takeFromItems(){} function stockPickerHTML(){return ''} function toggleStockPick(){}
 /* ---- 顧客 ---- */
 function viewCustomers(){
   const gs = groups();
