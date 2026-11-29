@@ -763,7 +763,7 @@ function renderStock(){
         <div class="f" style="margin-top:0"><label class="fl">番号なしで追加する枚数</label><input class="inp" id="st_count" inputmode="numeric" placeholder="例：5"></div>
       </div>
       <div class="f"><label class="fl">座席番号（番号があるチケット）</label>
-        <textarea class="inp" id="st_nos" placeholder="例：A-12, A-13&#10;範囲は「A-1〜A-10」のように書けます" style="min-height:64px"></textarea></div>
+        <textarea class="inp" id="st_nos" placeholder="例：A-12, A-13&#10;範囲は「北か26番〜北か28番」「A-1〜A-10」のように書けます" style="min-height:64px"></textarea></div>
       <button class="btn" style="margin-top:8px" onclick="addStock()">追加する</button>
     </div>
     ${groups.map(([seat, list]) => `<div class="sec"><label>${esc(seat)}（${list.length}枚）</label>
@@ -774,14 +774,17 @@ function renderStock(){
     ${!groups.length ? '<div class="empty" style="padding:20px">まだチケットが登録されていません</div>' : ''}`);
   $('#sheet').scrollTop = y;
 }
-/* 「A-1〜A-10」「12~15」のような範囲を1枚ずつに分ける */
+/* 「A-1〜A-10」「北か26番〜北か28番」「12~15」のような範囲を1枚ずつに分ける */
 function expandNos(text){
   const out = [];
-  String(text || '').split(/[,、，\n\s]+/).map(x => x.trim()).filter(Boolean).forEach(tok => {
-    const m = tok.match(/^(.*?)(\d+)\s*[〜~～]\s*(.*?)(\d+)$/);
-    if (m && (m[3] === '' || m[3] === m[1])) {
-      const a = +m[2], b = +m[4], w = m[2].length;
-      if (b >= a && b - a < 300) { for (let i = a; i <= b; i++) out.push(m[1] + String(i).padStart(m[2].startsWith('0') ? w : 1, '0')); return; }
+  const t = String(text || '')
+    .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))  // 全角数字→半角
+    .replace(/\s*[〜~～]\s*/g, '〜');
+  t.split(/[,、，\n\s]+/).map(x => x.trim()).filter(Boolean).forEach(tok => {
+    const m = tok.match(/^(.*?)(\d+)(\D*?)〜(.*?)(\d+)(\D*)$/);
+    if (m && (m[4] === '' || m[4] === m[1]) && (m[3] === '' || m[6] === '' || m[3] === m[6])) {
+      const a = +m[2], b = +m[5], w = m[2].length, suf = m[3] || m[6];
+      if (b >= a && b - a < 300) { for (let i = a; i <= b; i++) out.push(m[1] + String(i).padStart(m[2].startsWith('0') ? w : 1, '0') + suf); return; }
     }
     out.push(tok);
   });
