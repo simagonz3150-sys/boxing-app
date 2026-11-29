@@ -758,8 +758,7 @@ function renderStock(){
       return `<div><span>${esc(seat)}</span><span>手元 ${list.length}</span><span>割当 ${used}</span><b>残り ${list.length - used}</b></div>`; }).join('')}</div>` : ''}
     <div class="sec"><label>チケットを追加</label>
       <div class="two">
-        <div class="f" style="margin-top:0"><label class="fl">席種</label><select class="inp" id="st_seat">
-          ${seatsFor(eid).map(x => `<option>${esc(x.name)}</option>`).join('')}</select></div>
+        <div class="f" style="margin-top:0"><label class="fl">席種</label><input class="inp" id="st_seat"></div>
         <div class="f" style="margin-top:0"><label class="fl">番号なしで追加する枚数</label><input class="inp" id="st_count" inputmode="numeric" placeholder="例：5"></div>
       </div>
       <div class="f"><label class="fl">座席番号（番号があるチケット）</label>
