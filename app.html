@@ -294,6 +294,17 @@
 <div class="toast" id="toast"></div>
 
 <script>
+/* 予期しないエラーを画面に出す（原因を突き止めやすくする） */
+function showFatal(where, e){
+  try {
+    const m = document.getElementById('main');
+    const msg = (e && (e.stack || e.message)) || String(e);
+    if (m) m.insertAdjacentHTML('afterbegin', '<div style="background:#fee;color:#900;padding:10px;border-radius:8px;font-size:11px;white-space:pre-wrap;margin-bottom:10px">エラー（' + where + '）\n' + String(msg).replace(/[<>&]/g, '') + '</div>');
+  } catch (x) {}
+}
+window.addEventListener('error', ev => showFatal('window', ev.error || ev.message));
+window.addEventListener('unhandledrejection', ev => showFatal('promise', ev.reason));
+
 /* ========= API（Google上ではスプレッドシート、プレビューでは架空データ） ========= */
 const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const api = (fn, ...a) => IS_GAS
@@ -426,7 +437,8 @@ async function load(){
   // 画面と一緒に届いたデータがあれば、それを使う（サーバーとの往復が1回で済む）
   if (!loadedOnce && window.__BOOT__) {
     const boot = window.__BOOT__; window.__BOOT__ = null;
-    applyData(boot); loadedOnce = true; render(); return;
+    try { applyData(boot); loadedOnce = true; render(); return; }
+    catch (e) { showFatal('boot', e); }
   }
   if (!loadedOnce && IS_GAS) {
     const c = readCache();
