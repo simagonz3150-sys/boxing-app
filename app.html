@@ -423,6 +423,11 @@ function saveCache(){
 function readCache(){ try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); return c && c.d; } catch (e) { return null; } }
 function setSyncing(on){ const b = $('#sync'); if (b) b.style.display = on ? 'inline-flex' : 'none'; }
 async function load(){
+  // 画面と一緒に届いたデータがあれば、それを使う（サーバーとの往復が1回で済む）
+  if (!loadedOnce && window.__BOOT__) {
+    const boot = window.__BOOT__; window.__BOOT__ = null;
+    applyData(boot); loadedOnce = true; render(); return;
+  }
   if (!loadedOnce && IS_GAS) {
     const c = readCache();
     if (c) { applyData(c); render(); setSyncing(true); }
