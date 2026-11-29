@@ -1492,6 +1492,7 @@ function openPrint(){
   // 最初は「決定」で、受け取りが郵送（未設定も含む）かつ住所がある人にチェック
   PR.sel = new Set(rows.filter(r => (r.t.delivery === '郵送' || !r.t.delivery) && r.c.addr1).map(r => r.c.id));
   renderPrintSheet();
+  if (!PR.me) getAll(['profile']).then(d => { PR.me = (d.profile || []).find(x => x.id === 'me') || {}; if ($('#prBtn')) syncPrint(); }).catch(() => {});
 }
 function renderPrintSheet(){
   const rows = printTargets();
@@ -1513,10 +1514,24 @@ function renderPrintSheet(){
         </label>`).join('') : '<div class="empty">チケットを入力した人がいません</div>'}</div>
     </div>
     <div class="actions">
-      <button class="btn" id="prBtn" onclick="doPrint()" ${PR.sel.size ? '' : 'disabled'}>印刷用PDFを作る（${PR.sel.size}枚）</button>
+      <button class="btn" id="prBtn" onclick="doPrint('front')" ${PR.sel.size ? '' : 'disabled'}>表（宛名）のPDFを作る（${PR.sel.size}枚）</button>
+    </div>
+    <div class="sec"><label>差出人（裏の左下に印刷）</label>
+      ${PR.me ? `
+      <div class="grid2" style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+        <input class="inp" id="me_zip" placeholder="郵便番号" inputmode="numeric" value="${esc(PR.me.zip)}">
+        <input class="inp" id="me_name" placeholder="氏名" value="${esc(PR.me.name)}"></div>
+      <input class="inp" id="me_addr1" placeholder="住所（例：愛知県名古屋市中区栄1-2-3）" value="${esc(PR.me.addr1)}" style="margin-top:8px">
+      <input class="inp" id="me_addr2" placeholder="建物名・部屋番号（任意）" value="${esc(PR.me.addr2)}" style="margin-top:8px">
+      ${PR.me.name && PR.me.addr1 ? `<div class="envprev" style="width:${ENV_SIZES[envSize()].w * .42}mm;height:${ENV_SIZES[envSize()].h * .42}mm"><img src="${backCanvas(PR.me).toDataURL('image/jpeg', .8)}" style="width:100%;height:100%;display:block"></div>` : ''}
+      <div class="actions" style="gap:8px">
+        <button class="btn ghost" onclick="saveMe()">差出人を保存</button>
+        <button class="btn" id="prBackBtn" onclick="doPrint('back')" ${PR.sel.size && PR.me.name && PR.me.addr1 ? '' : 'disabled'}>裏（差出人）のPDFを作る（${PR.sel.size}枚）</button>
+      </div>` : '<div class="muted">読み込み中…</div>'}
     </div>
     <div class="muted" style="margin-top:10px;line-height:1.7">
       ・封筒サイズのPDFを作ってGoogleドライブに保存し、そこから印刷します。<br>
+      ・表を全部印刷してから、封筒を裏返して入れ直し、裏のPDFを印刷してください。<br>
       ・印刷画面で用紙を「${envSize()}」、倍率を100%（実際のサイズ）にしてください。</div>`);
 }
 function syncPrint(){ const y = $('#sheet').scrollTop; renderPrintSheet(); $('#sheet').scrollTop = y; }
@@ -1621,32 +1636,70 @@ function buildPdf(jpegs){
 }
 function b64ToBytes(b64){ const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
 function bytesToB64(u){ let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
-function envelopePdf(list){
-  return buildPdf(list.map(c => {
-    const cv = envelopeCanvas(c);
-    return { w: cv.width, h: cv.height, bytes: b64ToBytes(cv.toDataURL('image/jpeg', 0.92).split(',')[1]) };
-  }));
+/* 裏面：差出人を左下に縦書き（住所→氏名の順に右から）、郵便番号はその下に横書き */
+function backCanvas(me){
+  const S = ENV_SIZES[envSize()], W = S.w, H = S.h;
+  const cv = document.createElement('canvas');
+  cv.width = W * PXMM; cv.height = H * PXMM;
+  const ctx = cv.getContext('2d'), mm = v => v * PXMM, pt = v => v * 0.3528 * PXMM;
+  const serif = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","MS Mincho",serif';
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#000'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const as = pt(W < 100 ? 9.5 : 10.5), ns = pt(W < 100 ? 13 : 14);
+  const bottom = H - 22, top = H * 0.42;              // 下半分の左側に置く
+  const colW = as * 1.6, xRight = mm(W / 2 - 6);       // 中央の貼り合わせより左
+  // 高さを測って、下にそろえる
+  const len = (t, size, sp) => Array.from(String(t || '')).length * size * (1 + sp);
+  const a1 = tate(me.addr1), a2 = tate(me.addr2 || ''), nm = String(me.name || '').replace(/\s+/g, '　');
+  const maxH = mm(bottom - top);
+  const y1 = mm(bottom) - Math.min(len(a1, as, .08), maxH);
+  ctx.font = `${as}px ${serif}`;
+  const c1 = vText(ctx, a1, xRight, y1, as, .08, maxH);
+  let x = xRight - c1 * colW;
+  if (a2) { const y2 = mm(bottom) - Math.min(len(a2, as, .08), maxH); x -= vText(ctx, a2, x, y2, as, .08, maxH) * colW; }
+  x -= mm(2);
+  ctx.font = `${ns}px ${serif}`;
+  vText(ctx, nm, x, mm(bottom) - Math.min(len(nm, ns, .2), maxH), ns, .2, maxH);
+  // 郵便番号（左下・横書き）
+  const zip = String(me.zip || '').replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0)).replace(/[^\d]/g, '');
+  if (zip) { ctx.font = `${pt(10)}px "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif`; ctx.textAlign = 'left';
+    ctx.fillText('〒' + fmtZip(zip), mm(10), mm(H - 13)); }
+  return cv;
 }
-async function doPrint(){
+async function saveMe(){
+  const me = { id: 'me', zip: $('#me_zip').value.trim(), name: $('#me_name').value.trim(), addr1: $('#me_addr1').value.trim(), addr2: $('#me_addr2').value.trim() };
+  PR.me = me; syncPrint();
+  try { await batch([{ op: 'upsert', key: 'profile', obj: me }]); toast('差出人を保存しました'); }
+  catch (e) { toast('保存できませんでした'); }
+}
+function canvasesToPdf(cvs){
+  return buildPdf(cvs.map(cv => ({ w: cv.width, h: cv.height, bytes: b64ToBytes(cv.toDataURL('image/jpeg', 0.92).split(',')[1]) })));
+}
+function envelopePdf(list){ return canvasesToPdf(list.map(envelopeCanvas)); }
+async function doPrint(kind){
+  const back = kind === 'back';
   const list = printTargets().filter(r => PR.sel.has(r.c.id)).map(r => r.c);
   if (!list.length) return;
-  const btn = $('#prBtn'); if (btn) { btn.disabled = true; btn.textContent = 'PDFを作成中…'; }
+  if (back && $('#me_name')) { PR.me = Object.assign({}, PR.me, { zip: $('#me_zip').value.trim(), name: $('#me_name').value.trim(), addr1: $('#me_addr1').value.trim(), addr2: $('#me_addr2').value.trim() }); }
+  const btn = $(back ? '#prBackBtn' : '#prBtn'), label = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'PDFを作成中…'; }
   try {
-    const pdf = envelopePdf(list);
+    const pdf = back ? canvasesToPdf(list.map(() => backCanvas(PR.me))) : envelopePdf(list);
     if (!IS_GAS) {   // プレビュー：その場でダウンロード
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
-      a.download = '封筒宛名.pdf'; a.click(); closeSheet(); return;
+      a.download = back ? '封筒差出人.pdf' : '封筒宛名.pdf'; a.click(); closeSheet(); return;
     }
     const url = await api('saveEnvelopePdf', bytesToB64(pdf));
     openSheet(`
-      <h2>封筒のPDFができました</h2>
+      <h2>${back ? '裏（差出人）' : '表（宛名）'}のPDFができました</h2>
       <div class="muted" style="line-height:1.8">${list.length}枚分をGoogleドライブに保存しました（前回のPDFは上書き）。<br>
         開いて印刷してください。iPhoneは「共有」→「プリント」、パソコンは印刷ボタンから。<br>
-        用紙は「${envSize()}」、倍率は「100%」にしてください。</div>
-      <div class="actions"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">PDFを開く</a></div>`);
+        用紙は「${envSize()}」、倍率は「100%」にしてください。${back ? '<br>封筒は裏面（貼り合わせのある面）を印刷される側にして、ふたが上になる向きで入れてください。' : ''}</div>
+      <div class="actions"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">PDFを開く</a></div>
+      ${back ? '' : '<div class="actions"><button class="btn ghost" onclick="renderPrintSheet()">戻って裏（差出人）のPDFも作る</button></div>'}`);
   } catch (e) {
     toast('PDFを作れませんでした：' + (e && e.message || e));
-    if (btn) { btn.disabled = false; btn.textContent = `印刷する（${list.length}枚）`; }
+    if (btn) { btn.disabled = false; btn.textContent = label; }
   }
 }
 
