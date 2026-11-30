@@ -410,7 +410,7 @@ const cut = (amount, ev) => Math.floor(amount * shareOf(ev) / 100);
 const fmtDate = d => { if (!d) return ''; const [y,m,dd] = d.split('-'); return `${y}/${+m}/${+dd}`; };
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800); }
 function replaceLocal(k, o){ const i = S[k].findIndex(x => x.id === o.id); i < 0 ? S[k].push(o) : (S[k][i] = o); }
-function fail(e){ toast('保存に失敗しました：' + (e && e.message || e)); load(); }
+function fail(e){ toast('保存に失敗しました。電波の良い所でもう一度押してください：' + (e && e.message || e)); setTimeout(load, 300); }
 
 /* ========= 読み込み ========= */
 /* 読み込みを速くする工夫
@@ -454,6 +454,7 @@ async function load(){
   try {
     const parts = await Promise.all(DATA_KEYS.map(k => getAll([k])));
     const d = Object.assign({}, ...parts);
+    if (typeof pendingSaves !== 'undefined' && pendingSaves > 0) d.tickets = S.tickets;   // 保存待ちの変更は画面のものを優先
     applyData(d); loadedOnce = true;
     render(); setSyncing(false);
   } catch (e) {
@@ -658,22 +659,38 @@ function toggleSt(cid, field){
   commitTicket(t);
 }
 const ticketQueue = {};
+let pendingSaves = 0;
+function showSaving(){
+  const b = $('#sync'); if (!b) return;
+  if (pendingSaves > 0) { b.textContent = '保存中…'; b.style.display = 'inline-flex'; }
+  else { b.textContent = '更新中…'; b.style.display = 'none'; }
+}
+// 送信に失敗したら少し待ってもう一度（電波が弱いとき用）
+const withRetry = (fn, n = 2) => fn().catch(e => n > 0 ? new Promise(r => setTimeout(r, 1500)).then(() => withRetry(fn, n - 1)) : Promise.reject(e));
 function commitTicket(t){
-  // 画面はすぐ更新し、保存は同じ人ごとに順番に送る（連打しても行が重複しないように）
+  // 画面はすぐ更新し、保存は同じ人ごとに順番に送る。
+  // 送るのは「送る瞬間の最新の状態」なので、続けて押しても最後に押した内容が必ず保存される。
   const key = t.eventId + '|' + t.customerId;
-  const local = { ...t, id: t.id || ('tmp_' + Math.random()) };
+  const find = () => S.tickets.find(x => x.eventId === t.eventId && x.customerId === t.customerId);
+  const prev = find();
+  const local = { ...t, id: (prev && prev.id) || t.id || ('tmp_' + Math.random()) };
+  if (prev && prev.id !== local.id) S.tickets = S.tickets.filter(x => x !== prev);
   replaceLocal('tickets', local);
   if (S.tab === 'tickets') refreshTicketPartial(t.customerId);
+  pendingSaves++; showSaving();
   ticketQueue[key] = (ticketQueue[key] || Promise.resolve()).then(() => {
-    const cur = S.tickets.find(x => x.eventId === t.eventId && x.customerId === t.customerId) || local;
+    const cur = find() || local;
     const body = serTicket(cur);
     if (String(body.id).startsWith('tmp_')) delete body.id;
-    return batch([{ op:'upsert', key:'tickets', obj: body }]).then(([saved]) => {
-      S.tickets = S.tickets.filter(x => !(x.eventId === t.eventId && x.customerId === t.customerId));
-      S.tickets.push({ ...cur, id: saved.id });
+    return withRetry(() => batch([{ op:'upsert', key:'tickets', obj: body }])).then(([saved]) => {
+      // 保存中に押された内容は消さず、新しく決まったIDだけを付ける
+      const now = find();
+      if (now) now.id = saved.id;
+      saveCache();
     });
-  }).catch(fail);
+  }).catch(fail).finally(() => { pendingSaves--; showSaving(); });
 }
+window.addEventListener('beforeunload', e => { if (pendingSaves > 0) { e.preventDefault(); e.returnValue = ''; } });
 
 /* チケットの詳細：状況3項目＋席種ごとの枚数・座席番号（複数の席種を同時に選べる） */
 let TK = null;
