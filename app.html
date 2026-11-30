@@ -588,7 +588,12 @@ function viewTickets(){
     <button class="btn ghost" style="margin-top:12px" onclick="openPrint()">✉️ 封筒の宛名を印刷</button>
     ${Object.keys(gsum).length ? `<div class="groups">${Object.entries(gsum).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<span>${esc(k)} <b>${v}</b></span>`).join('')}</div>` : ''}
   </div>
-  <input class="search" placeholder="名前・関係性・座席番号で検索" value="${esc(S.tq)}" oninput="S.tq=this.value;renderTicketList()">
+  <div style="display:flex;gap:8px">
+    <input class="search" style="flex:1;min-width:0" placeholder="名前・関係性・座席番号で検索" value="${esc(S.tq)}" oninput="S.tq=this.value;renderTicketList()">
+    <select class="search" style="width:auto;flex:none;padding:11px 8px" onchange="setTSort(this.value)">
+      ${Object.keys(TSORTS).map(k => `<option value="${k}" ${tSort()===k?'selected':''}>${k}</option>`).join('')}
+    </select>
+  </div>
   <div class="fgrid" id="tchips">
     ${['', '参加', '入金', '座席', '配送', 'まだ'].map(g => `<div class="frow">${g ? `<span class="flabel">${g}</span>` : ''}${FILTERS.filter(f => f[3] === g).map(([k, label, fn]) =>
       `<button class="chip ${S.tfilter===k?'on':''}" onclick="S.tfilter='${k}';render()">${label}<b>${rows.filter(r => fn(r.t)).length}</b></button>`).join('')}</div>`).join('')}
@@ -617,11 +622,26 @@ function ticketRowHTML({ c, t }){
         </div>
       </div>`;
 }
+/* 並び順（基本は座席順）。選んだ順番はこの端末に覚えておく */
+const jaCmp = (a, b) => String(a || '').localeCompare(String(b || ''), 'ja', { numeric: true });
+const kanaOf = c => c.kana || c.name || '';
+const TSORTS = {
+  '座席順': (a, b) => {
+    const sa = seatNos(a.t), sb = seatNos(b.t);
+    const ra = sa ? 0 : tQty(a.t) ? 1 : 2, rb = sb ? 0 : tQty(b.t) ? 1 : 2;   // 座席あり→チケットのみ→チケットなし
+    return ra - rb || jaCmp(sa, sb) || jaCmp(kanaOf(a.c), kanaOf(b.c));
+  },
+  '名前順': (a, b) => jaCmp(kanaOf(a.c), kanaOf(b.c)),
+  '関係性順': (a, b) => jaCmp(a.c.group || 'ん', b.c.group || 'ん') || jaCmp(kanaOf(a.c), kanaOf(b.c)),
+  '枚数が多い順': (a, b) => tQty(b.t) - tQty(a.t) || jaCmp(kanaOf(a.c), kanaOf(b.c)),
+};
+const tSort = () => { try { const v = localStorage.getItem('tsort'); return TSORTS[v] ? v : '座席順'; } catch (e) { return '座席順'; } };
+function setTSort(v){ try { localStorage.setItem('tsort', v); } catch (e) {} renderTicketList(); }
 function renderTicketList(){
   const q = S.tq.trim().toLowerCase();
   const f = (FILTERS.find(x => x[0] === S.tfilter) || FILTERS[0])[2];
   const rows = ticketRows().filter(r => f(r.t) &&
-    (!q || [r.c.name, r.c.kana, r.c.group, r.c.company, seatNos(r.t)].join(' ').toLowerCase().includes(q)));
+    (!q || [r.c.name, r.c.kana, r.c.group, r.c.company, seatNos(r.t)].join(' ').toLowerCase().includes(q))).sort(TSORTS[tSort()]);
   $('#tlist').innerHTML = !rows.length ? '<div class="empty">該当する人はいません</div>' :
     `<div class="list">${rows.map(ticketRowHTML).join('')}</div>`;
 }
