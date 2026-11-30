@@ -484,12 +484,16 @@ const PILL = { '未案内':'s0', '案内済':'s1', '確認中':'s2', '決定':'s
 const FILTERS = [
   ['all', 'すべて', () => true],
   ['未案内', '未案内', t => t.guide === '未案内'],
-  ['確認中', '確認中', t => t.attend === '確認中'],
+  ['確認中', '確認中', t => t.guide === '案内済' && t.attend === '確認中'],
   ['決定', '決定', t => t.attend === '決定'],
   ['見送り', '見送り', t => t.attend === '見送り'],
   ['未入金', '未入金（チケットあり）', t => tQty(t) > 0 && t.paid === '未入金'],
   ['入金済', '入金済', t => t.paid === '入金済'],
+  ['座席決定', '座席決定', t => tQty(t) > 0 && seatNoCount(t) >= tQty(t)],
+  ['座席未決定', '座席未決定', t => tQty(t) > 0 && seatNoCount(t) < tQty(t)],
 ];
+// 入力されている座席番号の数（「、」やカンマ区切り）
+const seatNoCount = t => t.items.reduce((n, i) => n + String(i.no || '').split(/[、,，\s]+/).filter(Boolean).length, 0);
 const DELIVERY = ['郵送','手渡し','当日受付'];
 const blankTicket = cid => ({ eventId:S.eventId, customerId:cid, guide:'未案内', attend:'確認中', paid:'未入金', delivery:'', items:[], memo:'' });
 
@@ -822,14 +826,16 @@ function addToItems(t, k){
   const seat = seatsFor(S.eventId).find(x => x.name === k.seat);
   let it = t.items.find(i => i.seat === k.seat);
   if (!it) { it = { seat: k.seat, qty: 0, price: seat ? seat.price : 0, no: '' }; t.items.push(it); }
-  it.qty += 1;
+  // 先に数えた枚数はそのまま。割り振った座席の数が枚数を超えたときだけ合わせる
+  const picked = t._sel ? S.stock.filter(x => t._sel.has(x.id) && x.seat === k.seat).length : it.qty + 1;
+  it.qty = Math.max(it.qty, picked);
   if (k.no) it.no = [...String(it.no || '').split(/[、,，]\s*/).filter(Boolean), k.no].join('、');
   const order = seatsFor(S.eventId).map(x => x.name);
   t.items.sort((a, b) => order.indexOf(a.seat) - order.indexOf(b.seat));
 }
 function takeFromItems(t, k){
   const it = t.items.find(i => i.seat === k.seat); if (!it) return;
-  it.qty = Math.max(0, it.qty - 1);
+  // 選択を外しても枚数は変えない（座席番号だけ外す）
   if (k.no) it.no = String(it.no || '').split(/[、,，]\s*/).filter(n => n && n !== k.no).join('、');
   t.items = t.items.filter(i => i.qty > 0);
 }
