@@ -47,7 +47,11 @@
   .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .fgrid{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0 4px}
   .frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-  .flabel{font-size:11px;color:var(--sub);width:26px;flex:none}
+  .flabel{font-size:12px;color:var(--sub);width:36px;flex:none;white-space:nowrap}
+  .minis{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+  .minis .mini{border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:99px;padding:6px 10px;font-size:12px;font-weight:600;min-height:32px}
+  .minis .mini.done{background:var(--st4b);color:var(--st4);border-color:transparent}
+  .minis .mini.warn{background:var(--accent-soft);color:var(--accent);border-color:transparent}
   .chip b{font-weight:600;margin-left:4px}
   .list{background:#fff;border-radius:var(--radius);border:1px solid var(--line);overflow:hidden;margin-top:8px}
   .row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -494,11 +498,18 @@ const FILTERS = [
   ['入金済', '入金済', t => t.paid === '入金済', '入金'],
   ['座席決定', '決定', t => tQty(t) > 0 && seatNoCount(t) >= tQty(t), '座席'],
   ['座席未決定', '未決定', t => tQty(t) > 0 && seatNoCount(t) < tQty(t), '座席'],
+  ['配送済', '配送済', t => tQty(t) > 0 && t.ship === '配送済', '配送'],
+  ['未達', '未達', t => tQty(t) > 0 && t.ship !== '配送済', '配送'],
+  ['挨拶まだ', '挨拶', t => tQty(t) > 0 && t.greet !== '済', 'まだ'],
+  ['報告まだ', '郵送報告', t => tQty(t) > 0 && t.report !== '済', 'まだ'],
+  ['お礼まだ', 'お礼', t => tQty(t) > 0 && t.thanks !== '済', 'まだ'],
 ];
 // 入力されている座席番号の数（「、」やカンマ区切り）
 const seatNoCount = t => t.items.reduce((n, i) => n + String(i.no || '').split(/[、,，\s]+/).filter(Boolean).length, 0);
 const DELIVERY = ['郵送','手渡し','当日受付'];
-const blankTicket = cid => ({ eventId:S.eventId, customerId:cid, guide:'未案内', attend:'確認中', paid:'未入金', delivery:'', items:[], memo:'' });
+const SHIP = ['未達','配送済'];
+const FLAGS = [['greet','挨拶'], ['report','郵送報告'], ['thanks','お礼']];   // 済ませたら '済'
+const blankTicket = cid => ({ eventId:S.eventId, customerId:cid, guide:'未案内', attend:'確認中', paid:'未入金', delivery:'', ship:'未達', greet:'', report:'', thanks:'', items:[], memo:'' });
 
 /* シートの行 → 画面用（古い形式「状況」1項目・席種1種類のデータもここで読み替える） */
 function normTicket(t){
@@ -515,7 +526,8 @@ function normTicket(t){
     paid = st === '入金済' ? '入金済' : '未入金';
   }
   if (guide === '未案内') { attend = '確認中'; paid = '未入金'; }
-  return { ...t, guide, attend: attend || '確認中', paid: paid || '未入金', delivery: t.delivery || '', items };
+  return { ...t, guide, attend: attend || '確認中', paid: paid || '未入金', delivery: t.delivery || '', ship: t.ship === '配送済' ? '配送済' : '未達',
+    greet: t.greet === '済' ? '済' : '', report: t.report === '済' ? '済' : '', thanks: t.thanks === '済' ? '済' : '', items };
 }
 /* 画面用 → シートの行（スプレッドシートでも読みやすいように、合計や座席番号もまとめて書く） */
 function serTicket(t){
@@ -577,7 +589,7 @@ function viewTickets(){
   </div>
   <input class="search" placeholder="名前・関係性・座席番号で検索" value="${esc(S.tq)}" oninput="S.tq=this.value;renderTicketList()">
   <div class="fgrid" id="tchips">
-    ${['', '参加', '入金', '座席'].map(g => `<div class="frow">${g ? `<span class="flabel">${g}</span>` : ''}${FILTERS.filter(f => f[3] === g).map(([k, label, fn]) =>
+    ${['', '参加', '入金', '座席', '配送', 'まだ'].map(g => `<div class="frow">${g ? `<span class="flabel">${g}</span>` : ''}${FILTERS.filter(f => f[3] === g).map(([k, label, fn]) =>
       `<button class="chip ${S.tfilter===k?'on':''}" onclick="S.tfilter='${k}';render()">${label}<b>${rows.filter(r => fn(r.t)).length}</b></button>`).join('')}</div>`).join('')}
   </div>
   <div id="tlist"></div>`;
@@ -597,6 +609,10 @@ function ticketRowHTML({ c, t }){
             <button class="pill ${t.guide === '未案内' ? 's0' : PILL[t.attend]}" onclick="toggleSt('${esc(c.id)}','attend')">${t.attend}</button>
             <button class="pill ${t.guide === '未案内' || (t.paid === '未入金' && !tQty(t)) ? 's0' : PILL[t.paid]}" onclick="toggleSt('${esc(c.id)}','paid')">${t.paid}</button>
           </div>
+          ${tQty(t) ? `<div class="minis" onclick="event.stopPropagation()">
+            <button class="mini ${t.ship === '配送済' ? 'done' : 'warn'}" onclick="toggleFlag('${esc(c.id)}','ship')">${t.ship === '配送済' ? '✓ 配送済' : '未達'}</button>
+            ${FLAGS.map(([f, l]) => `<button class="mini ${t[f] === '済' ? 'done' : ''}" onclick="toggleFlag('${esc(c.id)}','${f}')">${t[f] === '済' ? '✓ ' : ''}${l}</button>`).join('')}
+          </div>` : ''}
         </div>
       </div>`;
 }
@@ -628,6 +644,11 @@ function applyStatusRules(t, field){
   if (field === 'guide' && t.guide === '未案内') { t.attend = '確認中'; t.paid = '未入金'; }
   if (field !== 'guide' && t.guide === '未案内') t.guide = '案内済';
   return t;
+}
+function toggleFlag(cid, field){
+  const cur = getTicket(cid) || blankTicket(cid);
+  const v = field === 'ship' ? (cur.ship === '配送済' ? '未達' : '配送済') : (cur[field] === '済' ? '' : '済');
+  commitTicket({ ...cur, items: cur.items.map(i => ({ ...i })), [field]: v });
 }
 function toggleSt(cid, field){
   const cur = getTicket(cid) || blankTicket(cid);
@@ -681,6 +702,9 @@ function renderTicketSheet(){
     <div class="sec"><label>① 案内</label>${seg('guide', GUIDE)}</div>
     <div class="sec"><label>② 参加</label>${seg('attend', ATTEND)}</div>
     <div class="sec"><label>③ 入金</label>${seg('paid', PAID)}</div>
+    <div class="sec"><label>④ チケットの配送</label>${seg('ship', SHIP)}</div>
+    <div class="sec"><label>⑤ 連絡（済ませたら押す）</label><div class="seg">${FLAGS.map(([f, l]) =>
+      `<button class="opt ${TK[f]==='済'?'on':''}" onclick="TK.${f}=TK.${f}==='済'?'':'済';syncSheet()">${TK[f]==='済'?'✓ ':''}${l}</button>`).join('')}</div></div>
     <div class="sec"><label>受け取り方法</label><div class="seg">${DELIVERY.map(v =>
       `<button class="opt ${TK.delivery===v?'on':''}" onclick="TK.delivery=TK.delivery==='${v}'?'':'${v}';syncSheet()">${v}</button>`).join('')}</div></div>
     ${stockPickerHTML()}
