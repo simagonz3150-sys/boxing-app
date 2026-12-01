@@ -255,6 +255,22 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .bwho{flex:1;display:flex;flex-wrap:wrap;gap:4px}
 .bnone{font-size:12px;color:var(--muted)}
 .mchip{display:inline-flex;align-items:center;gap:4px;background:#efece6;border-radius:99px;padding:2px 8px 2px 2px;font-size:12px;font-weight:700;white-space:nowrap}
+.mz-btn{all:unset;cursor:pointer;flex:none;border-radius:8px;-webkit-tap-highlight-color:transparent}
+.mz-btn:active{opacity:.7}
+#mzoom{position:fixed;inset:0;z-index:9999;background:#15130f;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));color:#fff;text-align:center;animation:mzIn .18s ease-out}
+@keyframes mzIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+#mzoom .mz-pic{width:min(78vw,360px);height:min(78vw,360px);border-radius:18px;font-size:120px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#mzoom .mz-pic.full{height:min(62vh,520px);background:#000}
+#mzoom .mz-pic.full img{object-fit:contain!important;position:static!important;width:100%!important;height:100%!important;transform:none!important}
+#mzoom .mz-kana{margin-top:22px;font-size:20px;letter-spacing:.08em;color:#d9d3c8}
+#mzoom .mz-name{font-size:40px;font-weight:900;line-height:1.2;margin-top:4px;word-break:keep-all;overflow-wrap:anywhere}
+#mzoom .mz-age{font-size:30px;font-weight:800;margin-top:10px}
+#mzoom .mz-age small{font-size:18px;font-weight:600;color:#d9d3c8;margin-left:8px}
+#mzoom .mz-tags{margin-top:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#mzoom .mz-tags .tag{font-size:14px;padding:4px 10px}
+#mzoom .mz-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px}
+#mzoom .mz-full{margin-top:12px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font-size:13px}
+#mzoom .mz-hint{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;font-size:12px;color:#a8a196}
 .ph{overflow:hidden;display:block;padding:0;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .mchip .mph{width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;display:block;position:relative}
@@ -663,7 +679,7 @@ function memberCard(m){
   if(m.weightClass) tags.push(`<span class="tag">${esc(m.weightClass)}</span>`);
   if(m.ranking) tags.push(`<span class="tag rank">${esc(m.ranking)}</span>`);
   return `<div class="card">
-    <div class="member">${avatar(m)}
+    <div class="member"><button type="button" class="mz-btn" data-act="member-zoom" data-id="${m.id}" aria-label="大きく表示">${avatar(m)}</button>
       <div class="grow">
         <div class="kana">${esc(m.kana)}</div>
         <div class="name">${nameHtml(m)}</div>
@@ -677,6 +693,29 @@ function memberCard(m){
     ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="member-edit" data-id="${m.id}">編集</button><button class="btn sm danger" data-act="member-del" data-id="${m.id}">削除</button></div>`:""}
   </div>`;
 }
+/* 所属者のアイコンをタップ → 顔・名前・ふりがな・年齢を大きく表示 */
+function memberZoom(m){
+  if(!m) return; closeMemberZoom();
+  const age = ageOf(m), zoomed = m.photo && (Number(m.face?.z)||1) > 1;
+  const tags = [catOf(m)?`<span class="tag ${catOf(m)==="プロ選手"?"pro":""}">${esc(gradeLabel(m)||catOf(m))}</span>`:"", m.weightClass?`<span class="tag">${esc(m.weightClass)}</span>`:""].join("");
+  const el = document.createElement("div"); el.id = "mzoom";
+  el.innerHTML = `<button type="button" class="mz-x" aria-label="閉じる">✕</button>
+    ${m.photo?`<span class="avatar ph mz-pic">${faceImg(m)}</span>`:`<div class="avatar mz-pic">${initial(m)}</div>`}
+    ${zoomed?`<button type="button" class="mz-full">写真全体を見る</button>`:""}
+    ${m.kana?`<div class="mz-kana">${esc(m.kana)}</div>`:""}
+    <div class="mz-name">${nameHtml(m)}</div>
+    ${age!==""?`<div class="mz-age">${esc(age)}歳${m.hometown?`<small>${esc(m.hometown)}出身</small>`:""}</div>`:""}
+    ${tags?`<div class="mz-tags">${tags}</div>`:""}
+    <div class="mz-hint">どこかをタップすると閉じます</div>`;
+  el.addEventListener("click", ev=>{
+    if(ev.target.closest(".mz-full")){ const pic = el.querySelector(".mz-pic"); const full = pic.classList.toggle("full"); pic.innerHTML = full ? `<img src="${esc(m.photo)}" alt="">` : faceImg(m); ev.target.textContent = full ? "顔のアップに戻す" : "写真全体を見る"; return; }
+    closeMemberZoom();
+  });
+  document.body.appendChild(el); document.body.style.overflow = "hidden";
+  window.__mzBack = ()=>closeMemberZoom(); document.addEventListener("keydown", mzKey);
+}
+function mzKey(e){ if(e.key==="Escape") closeMemberZoom(); }
+function closeMemberZoom(){ const el = document.getElementById("mzoom"); if(el){ el.remove(); document.body.style.overflow = ""; } document.removeEventListener("keydown", mzKey); }
 function viewMembers(){
   if(!state.ready.members) return `<div class="loading">読み込み中…</div>`;
   const f = state.memberFilter || "すべて";
@@ -2144,6 +2183,7 @@ document.addEventListener("click", async e=>{
     case "register": memberForm({}, "register"); break;
     case "filter": state.memberFilter = t.dataset.cat; render(); break;
     case "member-new": memberForm({}, "new"); break;
+    case "member-zoom": memberZoom(find(state.members)); break;
     case "member-edit": memberForm(find(state.members), "edit"); break;
     case "member-del": { const m=find(state.members); confirmSheet(`${m.sei} ${m.mei||""}さんを削除しますか？`, "削除", ()=>deleteDoc(doc(db,"members",id)).then(()=>toast("削除しました"))); break; }
     case "event-new": eventForm({}); break;
@@ -2213,11 +2253,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 });
 render();
 </script>
-<script src="i18n.js?v=13"></script>
+<script src="i18n.js?v=14"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261201-11";
+  const APP_VER = "20261201-12";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

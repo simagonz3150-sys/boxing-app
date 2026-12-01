@@ -243,6 +243,9 @@ JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (�
 回答する人を選んでください|Please choose who is replying|请选择回复人|회신할 사람을 고르세요
 回答する人を選ぶ（自分）|Choose who is replying (you)|选择回复人（自己）|회신할 사람 선택 (본인)
 イベントの日を見る|See the event day|查看活动当天|이벤트 날 보기
+写真全体を見る|See full photo|查看整张照片|사진 전체 보기
+顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
+どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
 本人の確認|Confirm it's you|本人确认|본인 확인
 合言葉|Passphrase|口令|암호
 本人だけが知っている短い言葉（2〜8文字）|A short word only you know (2–8 characters)|只有本人知道的短词（2〜8个字）|본인만 아는 짧은 말(2~8자)
