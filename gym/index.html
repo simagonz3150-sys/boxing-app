@@ -150,6 +150,12 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .sc-rec td.nm{text-align:left;font-weight:700;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 .sc-rec td.sc2 span{display:block;font-weight:800;line-height:1.2}.sc-rec .r{color:#c62828}.sc-rec .b{color:#1f5fc9}
 .sc-rec td.wr{background:#fdecea}.sc-rec td.wb{background:#e8effc}.sc-rec td.tot{background:#f3f1ec}
+.chk.chc.on,.chk.chc.on *{text-decoration:none!important}
+.chk.chc.on .chk-t{color:var(--muted)}
+.chk.chc.on .chk-t::before{content:"✓ ";color:#1f7a4d;font-weight:900}
+.chk.chc{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.chk.chc .chk-t{flex:1;min-width:0}
+.chseg{flex:none;display:inline-flex}.chseg button{padding:7px 14px;font-size:15px;font-weight:800}
 .cgrid{display:grid;grid-template-columns:96px 1fr;gap:6px 8px;align-items:center;margin-top:10px}
 .cgrid dt{font-size:12px;font-weight:900;color:#4a4740}
 .cgrid dd{margin:0;min-width:0}
@@ -1000,6 +1006,12 @@ function cornerInfo(evId, key){
   const c = cornerOf(evId, key); const v = (x, f=y=>y) => x ? `<b>${esc(f(x))}</b>` : `<span class="none">未定</span>`;
   return `<div class="cinfo"><span>🕐 ウォーミングアップ ${v(c.wuTime)}</span><span>トレーナー ${v(c.wuBy, nameOf)}</span>${c.corner?`<span style="color:${c.corner==="赤"?"#c62828":c.corner==="青"?"#1f5fc9":"inherit"};font-weight:900">🥊 ${esc(c.corner)}コーナー</span>`:""}<button class="btn sm clink" data-act="open-corner" data-id="${evId}">セコンド表</button></div>`;
 }
+/* 「1個or2個」のような確認項目は、チェックではなくボタンで選ぶ */
+function choiceOf(it){
+  const m = it.match(/(\d+)\s*(個|枚|本|人|つ|袋|台)?\s*(?:or|OR|か|／|\/)\s*(\d+)\s*(個|枚|本|人|つ|袋|台)?/);
+  if(!m) return null; const u = m[2] || m[4] || "";
+  return { label: it.replace(m[0], "何"+(u||"")), opts: [m[1]+u, m[3]+u] };
+}
 function viewSupport(){
   const can = canEditSupport();
   const ev = state.events.find(e=>e.id===state.supportEventId);
@@ -1037,6 +1049,8 @@ function viewSupport(){
     const checkBlock = key => { const items = checkItems(); if(!items.length) return "";
       const done = items.filter(it=>chk[key+"|"+it]).length;
       return `<div class="chkbox"><div class="chkh">確認項目 <span class="${done===items.length?"ok":""}">${done}/${items.length}</span></div>${items.map(it=>{ const on=!!chk[key+"|"+it];
+        const ch = choiceOf(it); const val = chk[key+"|"+it];
+        if(ch) return `<div class="chk chc ${on?"on":""}"><span class="chk-t">${esc(ch.label)}</span><span class="seg chseg">${ch.opts.map(o=>`<button type="button" class="${val===o?"on":""}" ${can?"":"disabled"} data-act="check-choice" data-key="${esc(key+"|"+it)}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</span></div>`;
         return `<label class="chk ${on?"on":""}"><input type="checkbox" ${on?"checked":""} ${can?"":"disabled"} data-act="check-toggle" data-key="${esc(key+"|"+it)}"><span>${esc(it)}</span></label>`; }).join("")}</div>`; };
     const bouts = boutsOf(ev);
     if(!bouts.length) h += `<div class="empty" style="margin-top:10px">この試合の「出場選手」が未入力です。試合の「編集」で入れると、試合ごとの役割が出ます。</div>`;
@@ -2014,6 +2028,10 @@ document.addEventListener("click", async e=>{
     case "roles-edit": rolesForm(); break;
     case "checks-edit": checksForm(); break;
     case "plan-edit": planForm(); break;
+    case "check-choice": { if(!canEditSupport()) break; const evId=state.supportEventId; const key=t.dataset.key, v=t.dataset.v;
+      const c = {...((state.checks||{})[evId]||{})}; if(c[key]===v) delete c[key]; else c[key]=v;
+      const prev = (state.checks||{})[evId]; state.checks = {...(state.checks||{}), [evId]: c}; render();
+      setDoc(doc(db,"support","chk_"+evId), {eventId:"_chk", c}).catch(err=>{ state.checks[evId]=prev; render(); toast(leaderErr(err)); }); break; }
     case "check-toggle": { e.preventDefault(); if(!canEditSupport()) break; const evId=state.supportEventId; const key=t.dataset.key;
       const c = {...((state.checks||{})[evId]||{})}; if(c[key]) delete c[key]; else c[key]=true;
       const prev = (state.checks||{})[evId]; state.checks = {...(state.checks||{}), [evId]: c}; render();
@@ -2105,7 +2123,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261201-7";
+  const APP_VER = "20261201-8";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
