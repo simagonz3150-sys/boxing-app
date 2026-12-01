@@ -224,6 +224,10 @@ JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (�
 試合のあと|After the fight|赛后|경기 후
 ＋ 項目を追加|＋ Add item|＋ 添加项目|＋ 항목 추가
 休|Off|休|휴
+📨 登録の案内を送る|📨 Send registration invite|📨 发送注册通知|📨 등록 안내 보내기
+アプリのリンク・合言葉・登録のしかたを1つの文にしました。言語を選んで「コピー」し、LINEなどに貼り付けて送ってください。|The app link, passcode and steps in one message. Choose a language, tap "Copy" and paste it into LINE etc.|已将应用链接・口令・注册方法整理成一段文字。选择语言后点击“复制”，粘贴到LINE等发送。|앱 링크・암호・등록 방법을 하나의 문장으로 만들었습니다. 언어를 고르고 "복사"해서 LINE 등에 붙여 보내세요.
+📋 コピー|📋 Copy|📋 复制|📋 복사
+使う合言葉|Passcode to use|使用的口令|사용할 암호
 日本の方|Japanese|日本人|일본인
 外国の方 / Foreign|Foreign|外国人 / Foreign|외국인 / Foreign
 名前（ローマ字） / Name|Name (alphabet)|姓名（罗马字）|이름 (알파벳)

@@ -819,6 +819,7 @@ function viewCorner(){
       </dl></div>`; }).join("") || `<div class="empty">出場選手がまだ入っていません。</div>`;
   return h;
 }
+document.addEventListener("change", e=>{ if(e.target.id==="invCode"){ state.inviteCode = e.target.value; render(); } });
 document.addEventListener("change", async e=>{
   const el = e.target.closest("[data-cor]"); if(!el) return;
   const [evId, key, field] = el.dataset.cor.split("|");
@@ -1440,10 +1441,97 @@ function managerSection(){
     return `<div class="card"><div class="row"><div class="grow"><div style="font-size:20px;font-weight:900;letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace">${esc(fmtCode(c.id))}</div><div class="sub">${c.role?`<b>${esc(c.role)}</b> `:""}${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div><button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div></div>`; }).join("")}</div>` : `<div class="empty">まだIDはありません。</div>`;
   return h + `<div style="margin-top:10px"><button class="btn primary" data-act="mcode-new">＋ 専用IDを作る</button></div>`;
 }
+/* ---------- 登録の案内文（コピーしてLINEなどで送る） ---------- */
+const APP_URL = "https://simagonz3150-sys.github.io/boxing-app/gym/";
+const INVITE_LANGS = [["ja","日本語"],["en","English"],["zh","中文"],["ko","한국어"]];
+function inviteText(lang, code){
+  const c = code || "（合言葉）";
+  if(lang==="en") return `[Matsuda Gym] Please register on the MBG App 🥊
+Open the link below and register as a member (takes 1–2 minutes).
+
+▼ App
+${APP_URL}
+▼ Passcode
+${c}
+
+[How to register]
+1. Open the link, enter the passcode and tap "開く" (Open)
+2. Tap "English" at the top to switch the language
+3. Tap "Members" → "＋ Register" at the bottom right
+4. Choose "外国の方 / Foreign" above the name, then enter your photo, name (as in your passport), nickname, category, etc. and tap "Send"
+
+* Your entry appears after the president or a trainer checks it
+* Please don't share the passcode with anyone outside the gym
+* Guide: "📘 Guide" at the top right of the app`;
+  if(lang==="zh") return `【松田拳馆】请注册MBG应用 🥊
+请打开下面的链接，完成成员注册（约1〜2分钟）。
+
+▼ 应用
+${APP_URL}
+▼ 口令
+${c}
+
+【注册方法】
+1. 打开链接，输入口令，点击“開く”（打开）
+2. 点击上方的“中文”切换语言
+3. 点击“成员”→ 右下角“＋ 注册”
+4. 在姓名上方选择“外国の方 / Foreign”，填写照片・姓名（与护照相同）・昵称・分类等，点击“提交”
+
+※ 会长或教练确认后才会显示在列表中
+※ 请不要把口令告诉拳馆以外的人
+※ 使用说明：应用右上角“📘 使用说明”`;
+  if(lang==="ko") return `[마쓰다 체육관] MBG 앱 등록 부탁드립니다 🥊
+아래 링크를 열어 소속 등록을 해주세요 (1~2분).
+
+▼ 앱
+${APP_URL}
+▼ 암호
+${c}
+
+[등록 방법]
+1. 링크를 열고 암호를 입력한 뒤 "開く"(열기)를 누르기
+2. 위쪽의 "한국어"를 눌러 언어 바꾸기
+3. "소속" → 오른쪽 아래 "＋ 등록" 누르기
+4. 이름 위에서 "外国の方 / Foreign"을 고르고 사진・이름(여권과 같이)・닉네임・분류 등을 입력한 뒤 "보내기"
+
+※ 회장 또는 트레이너가 확인한 뒤 목록에 올라갑니다
+※ 암호는 체육관 사람 이외에는 알려주지 마세요
+※ 사용법: 앱 오른쪽 위 "📘 사용법"`;
+  return `【松田ジム】MBGアプリ登録のお願い🥊
+下のリンクを開いて、所属者の登録をお願いします（1〜2分）。
+
+▼アプリ
+${APP_URL}
+▼合言葉
+${c}
+
+【登録のしかた】
+1. リンクを開いて合言葉を入れ「開く」
+2. 上の「所属者」→ 右下の「＋ 登録する」
+3. 顔写真・名前・分類などを入れて「送信する」
+
+※会長・トレーナーが確認してから一覧に載ります
+※外国の方は、名前の上で「外国の方 / Foreign」を選んでください
+※合言葉はジムの人以外に教えないでください
+※使い方：アプリ右上の「📘 使い方」`;
+}
+function inviteSection(){
+  const codes = state.viewCodes || [];
+  const lang = state.inviteLang || "ja";
+  const code = codes.find(c=>c.id===state.inviteCode)?.id || codes[0]?.id || "";
+  let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">📨 登録の案内を送る</h3><p class="note" style="margin-top:0">アプリのリンク・合言葉・登録のしかたを1つの文にしました。言語を選んで「コピー」し、LINEなどに貼り付けて送ってください。</p>`;
+  if(!codes.length) return h + `<div class="empty">先に下の「閲覧用の合言葉」で合言葉を作ってください。</div>`;
+  h += `<div class="card notranslate" translate="no">
+    <div class="seg wide" style="margin-bottom:8px">${INVITE_LANGS.map(([k,l])=>`<button type="button" class="${lang===k?"on":""}" data-act="inv-lang" data-k="${k}">${l}</button>`).join("")}</div>
+    ${codes.length>1?`<label class="f" style="margin-bottom:8px">使う合言葉<select id="invCode">${codes.map(c=>`<option value="${esc(c.id)}" ${c.id===code?"selected":""}>${esc(c.id)}${c.label?`（${esc(c.label)}）`:""}</option>`).join("")}</select></label>`:""}
+    <textarea id="invText" readonly style="width:100%;min-height:300px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;line-height:1.55;background:#faf9f6;font-family:inherit">${esc(inviteText(lang, code))}</textarea>
+    <div class="row" style="margin-top:8px"><span class="grow"></span><button class="btn primary" data-act="inv-copy">📋 コピー</button></div></div>`;
+  return h;
+}
 function viewCodesSection(){
   if(state.isChief) return managerSection();
   if(!state.isOwner) return "";
-  let h = managerSection() + `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">閲覧用の合言葉</h3><p class="note" style="margin-top:0">アプリを開くときに必要な合言葉です。ジムの人だけに伝えてください。削除すると、その合言葉で入った端末はすぐ見られなくなります（新しい合言葉を入れ直せば見られます）。</p>`;
+  let h = inviteSection() + managerSection() + `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">閲覧用の合言葉</h3><p class="note" style="margin-top:0">アプリを開くときに必要な合言葉です。ジムの人だけに伝えてください。削除すると、その合言葉で入った端末はすぐ見られなくなります（新しい合言葉を入れ直せば見られます）。</p>`;
   h += state.viewCodes.length ? `<div class="list">${state.viewCodes.map(c=>{ const n=state.viewerDevices.filter(d=>d.code===c.id).length;
     return `<div class="card"><div class="row"><div class="grow"><div style="font-size:20px;font-weight:900;letter-spacing:.06em">${esc(c.id)}</div><div class="sub">${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div><button class="btn sm danger" data-act="vcode-del" data-id="${esc(c.id)}">削除</button></div></div>`; }).join("")}</div>`
     : `<div class="empty" style="color:var(--accent)">合言葉がまだありません。作るまで、あなた以外はアプリを開けません。</div>`;
@@ -1717,6 +1805,8 @@ document.addEventListener("click", async e=>{
       break;
     }
     case "vcode-new": vcodeForm(); break;
+    case "inv-lang": state.inviteLang = t.dataset.k; render(); break;
+    case "inv-copy": { const v = $("#invText").value; try{ await navigator.clipboard.writeText(v); toast("コピーしました。LINEなどに貼り付けてください"); }catch(e){ const ta=$("#invText"); ta.removeAttribute("readonly"); ta.select(); document.execCommand("copy"); ta.setAttribute("readonly",""); toast("コピーしました"); } break; }
     case "mcode-new": mcodeForm(); break;
     case "mcode-old": { const code = makeCode();
       try{ await setDoc(doc(db,"managerCodes",code), {label:"会長", createdAt: serverTimestamp()});
@@ -1826,6 +1916,6 @@ $("#mgrBtn").addEventListener("click", ()=>{
 });
 render();
 </script>
-<script src="i18n.js?v=6"></script>
+<script src="i18n.js?v=7"></script>
 </body>
 </html>
