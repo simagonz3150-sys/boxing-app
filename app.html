@@ -586,6 +586,7 @@ function viewTickets(){
     </div>
     ${stockSummaryHTML(S.eventId)}
     <button class="btn ghost" style="margin-top:12px" onclick="openPrint()">✉️ 封筒の宛名を印刷</button>
+    <button class="btn ghost" style="margin-top:8px" onclick="openPay()">💴 チケット代を渡す封筒を印刷</button>
     ${Object.keys(gsum).length ? `<div class="groups">${Object.entries(gsum).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<span>${esc(k)} <b>${v}</b></span>`).join('')}</div>` : ''}
   </div>
   <div style="display:flex;gap:8px">
@@ -1736,6 +1737,130 @@ function backCanvas(me){
   if (zip) { ctx.font = `${pt(10)}px "Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif`; ctx.textAlign = 'left';
     ctx.fillText('〒' + fmtZip(zip), mm(10), mm(H - 13)); }
   return cv;
+}
+/* ===== チケット代を渡す封筒（内訳・興行名・日付・自分の名前） ===== */
+let PAY = null;
+const payPref = () => { try { return Object.assign({ mode: 'A', unpaid: true }, JSON.parse(localStorage.getItem('pay_pref') || '{}')); } catch (e) { return { mode: 'A', unpaid: true }; } };
+function setPayPref(k, v){ const p = payPref(); p[k] = v; try { localStorage.setItem('pay_pref', JSON.stringify(p)); } catch (e) {} renderPaySheet(); }
+function payData(){
+  const ev = S.events.find(e => e.id === S.eventId) || {};
+  const pref = payPref();
+  const ts = S.tickets.filter(t => t.eventId === S.eventId && tQty(t) > 0);
+  const use = pref.unpaid ? ts : ts.filter(t => t.paid === '入金済');
+  const order = seatsFor(S.eventId).map(x => x.name);
+  const m = new Map();
+  use.forEach(t => t.items.forEach(i => { if (!i.qty) return; const k = i.seat + '|' + i.price;
+    const r = m.get(k) || { seat: i.seat, price: num(i.price), qty: 0 }; r.qty += i.qty; m.set(k, r); }));
+  const rows = [...m.values()].sort((a, b) => ((order.indexOf(a.seat) + 1) || 99) - ((order.indexOf(b.seat) + 1) || 99) || b.price - a.price);
+  const qty = rows.reduce((s, r) => s + r.qty, 0), total = rows.reduce((s, r) => s + r.qty * r.price, 0);
+  const rate = shareOf(ev), share = Math.round(total * rate / 100);
+  const unpaidT = ts.filter(t => t.paid !== '入金済');
+  return { ev, pref, rows, qty, total, rate, share, hand: pref.mode === 'A' ? total - share : total,
+    unpaidQty: unpaidT.reduce((s, t) => s + tQty(t), 0), unpaidAmt: unpaidT.reduce((s, t) => s + tAmt(t), 0) };
+}
+function payCanvas(d, me){
+  const S2 = ENV_SIZES[envSize()], W = S2.w, H = S2.h;
+  const cv = document.createElement('canvas'); cv.width = W * PXMM; cv.height = H * PXMM;
+  const ctx = cv.getContext('2d'), mm = v => v * PXMM, pt = v => v * 0.3528 * PXMM;
+  const serif = '"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Noto Serif CJK JP","MS Mincho",serif';
+  const f = (size, bold) => `${bold ? 'bold ' : ''}${pt(size)}px ${serif}`;
+  const k = W / 90;                      // 長形3号のときは少し大きく
+  const L = mm(9), R = cv.width - mm(9), cw = R - L;
+  const n = v => num(v).toLocaleString('ja-JP');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = '#111'; ctx.strokeStyle = '#111'; ctx.textBaseline = 'alphabetic';
+  const line = (y, w, dash) => { ctx.save(); ctx.lineWidth = mm(w); if (dash) ctx.setLineDash([mm(.6), mm(.6)]); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke(); ctx.restore(); };
+  let y = mm(40);
+  // 題名
+  ctx.font = f(17 * k, true); ctx.textAlign = 'center';
+  ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = `${pt(6 * k)}px`; ctx.fillText('チケット代金', (L + R) / 2 + pt(3 * k), y); ctx.restore();
+  y += mm(3); line(y, .5);
+  // 興行名・日付・会場
+  ctx.textAlign = 'left'; y += mm(9);
+  const dt = d.ev.date ? new Date(d.ev.date + 'T00:00:00') : null;
+  const dstr = dt ? `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日（${'日月火水木金土'[dt.getDay()]}）` : '';
+  [['興行名', d.ev.title || ''], ['日付', dstr], ['会場', d.ev.venue || '']].forEach(([a, b]) => {
+    if (!b) return;
+    ctx.font = f(9.5 * k); ctx.fillStyle = '#555'; ctx.fillText(a, L, y);
+    ctx.fillStyle = '#111';
+    // 長いときは折り返す（最大2行）
+    const maxW = cw - mm(13 * k), chars = Array.from(String(b)), lines = [''];
+    chars.forEach(ch => { if (ctx.measureText(lines[lines.length - 1] + ch).width > maxW) lines.push(''); lines[lines.length - 1] += ch; });
+    lines.slice(0, 2).forEach((t, i) => { ctx.fillText(i === 1 && lines.length > 2 ? t.slice(0, -1) + '…' : t, L + mm(13 * k), y); y += mm(5 * k); });
+    y += mm(1 * k);
+  });
+  // 内訳
+  y += mm(3);
+  const cx = [L, L + cw * .58, L + cw * .74, R];   // 席種 / 単価 / 枚数 / 金額
+  ctx.font = f(9 * k); ctx.fillStyle = '#555';
+  ctx.textAlign = 'left'; ctx.fillText('席種', cx[0], y);
+  ctx.textAlign = 'right'; ctx.fillText('単価', cx[1], y); ctx.fillText('枚数', cx[2], y); ctx.fillText('金額', cx[3], y);
+  y += mm(1.8); line(y, .3); ctx.fillStyle = '#111';
+  d.rows.forEach(r => {
+    y += mm(6 * k);
+    ctx.textAlign = 'left'; ctx.fillText(r.seat, cx[0], y);
+    ctx.textAlign = 'right'; ctx.fillText(n(r.price), cx[1], y); ctx.fillText(String(r.qty), cx[2], y); ctx.fillText(n(r.qty * r.price), cx[3], y);
+    y += mm(2.4); line(y, .2, true);
+  });
+  y += mm(6.5 * k); ctx.font = f(10 * k, true);
+  ctx.textAlign = 'left'; ctx.fillText('合計', cx[0], y);
+  ctx.textAlign = 'right'; ctx.fillText(String(d.qty), cx[2], y); ctx.fillText(n(d.total), cx[3], y);
+  y += mm(2.4); line(y, .4);
+  if (d.pref.mode === 'A') {
+    y += mm(6 * k); ctx.font = f(9 * k);
+    ctx.textAlign = 'left'; ctx.fillText(`選手取り分（${d.rate}%）`, L, y);
+    ctx.textAlign = 'right'; ctx.fillText('−' + n(d.share), R, y);
+  }
+  // お渡し金額（枠）
+  y += mm(5);
+  const bh = mm(12 * k);
+  ctx.save(); ctx.lineWidth = mm(.5); ctx.strokeRect(L, y, cw, bh); ctx.restore();
+  ctx.font = f(10 * k); ctx.textAlign = 'left'; ctx.fillText('お渡し金額', L + mm(3), y + bh / 2 + pt(3.5 * k));
+  ctx.font = f(17 * k, true); ctx.textAlign = 'right'; ctx.fillText('¥' + n(d.hand), R - mm(3), y + bh / 2 + pt(6 * k));
+  y += bh + mm(5);
+  ctx.font = f(7.5 * k); ctx.fillStyle = '#444'; ctx.textAlign = 'left';
+  if (d.pref.mode === 'B') { ctx.fillText(`選手取り分（${d.rate}%）¥${n(d.share)} は後日精算`, L, y); y += mm(4.5); }
+  if (d.pref.unpaid && d.unpaidAmt) ctx.fillText(`※ 合計には未入金分 ¥${n(d.unpaidAmt)}（${d.unpaidQty}枚）を含みます`, L, y);
+  if (!d.pref.unpaid && d.unpaidAmt) ctx.fillText(`※ 入金済の分のみ（未入金 ¥${n(d.unpaidAmt)}・${d.unpaidQty}枚は含まず）`, L, y);
+  // 自分の名前（右下）
+  ctx.fillStyle = '#111'; ctx.textAlign = 'right';
+  const today = new Date();
+  ctx.font = f(8 * k); ctx.fillStyle = '#444'; ctx.fillText(`${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`, R, cv.height - mm(22));
+  ctx.font = f(11 * k); ctx.fillStyle = '#111'; ctx.fillText(String((me && me.name) || '').replace(/\s+/g, ' '), R, cv.height - mm(15));
+  return cv;
+}
+function openPay(){
+  if (!S.eventId) return toast('試合を選んでください');
+  renderPaySheet();
+  if (!PR.me) getAll(['profile']).then(d => { PR.me = (d.profile || []).find(x => x.id === 'me') || {}; if ($('#payBtn')) renderPaySheet(); }).catch(() => {});
+}
+function renderPaySheet(){
+  const d = payData(), me = PR.me || {};
+  const opt = (k, v, label) => `<button class="chip ${d.pref[k] === v ? 'on' : ''}" onclick="setPayPref('${k}', ${JSON.stringify(v).replace(/"/g, "'")})">${label}</button>`;
+  openSheet(`
+    <h2>チケット代を渡す封筒</h2>
+    <div class="muted">内訳・興行名・日付・自分の名前を封筒に印刷します。</div>
+    <div class="sec"><label>お渡し金額</label><div class="chips">
+      ${opt('mode', 'A', `取り分${d.rate}%を引いて渡す`)}${opt('mode', 'B', '合計をそのまま渡す')}</div></div>
+    <div class="sec"><label>未入金の分（${d.unpaidQty}枚・${yen(d.unpaidAmt)}）</label><div class="chips">
+      ${opt('unpaid', true, '合計に含める')}${opt('unpaid', false, '入金済だけ')}</div></div>
+    <div class="sec"><label>封筒のサイズ</label><div class="chips">${Object.keys(ENV_SIZES).map(k =>
+      `<button class="chip ${envSize()===k?'on':''}" onclick="setEnvPref('size','${k}');renderPaySheet()">${k}</button>`).join('')}</div></div>
+    ${!me.name ? `<div class="muted" style="color:var(--accent)">※ 自分の名前が未登録です。「封筒の宛名を印刷」の差出人欄で登録してください。</div>` : ''}
+    ${d.rows.length ? `<div class="envprev" style="width:${ENV_SIZES[envSize()].w * .5}mm;height:${ENV_SIZES[envSize()].h * .5}mm"><img src="${payCanvas(d, me).toDataURL('image/jpeg', .85)}" style="width:100%;height:100%;display:block"></div>` : '<div class="empty">チケットがまだ入力されていません</div>'}
+    <div class="actions"><button class="btn" id="payBtn" onclick="doPayPrint()" ${d.rows.length ? '' : 'disabled'}>封筒のPDFを作る</button></div>
+    <div class="muted" style="margin-top:8px">印刷のときは用紙を「${envSize()}」、倍率を100%にしてください。</div>`);
+}
+async function doPayPrint(){
+  const btn = $('#payBtn'); if (btn) { btn.disabled = true; btn.textContent = 'PDFを作成中…'; }
+  try {
+    const pdf = canvasesToPdf([payCanvas(payData(), PR.me || {})]);
+    if (!IS_GAS) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' })); a.download = 'チケット代封筒.pdf'; a.click(); return; }
+    const url = await api('saveEnvelopePdf', bytesToB64(pdf));
+    openSheet(`<h2>封筒のPDFができました</h2>
+      <div class="muted" style="line-height:1.8">Googleドライブに保存しました。開いて印刷してください。<br>用紙は「${envSize()}」、倍率は「100%」にしてください。</div>
+      <div class="actions"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">PDFを開く</a></div>`);
+  } catch (e) { toast('PDFを作れませんでした：' + (e && e.message || e)); if (btn) { btn.disabled = false; btn.textContent = '封筒のPDFを作る'; } }
 }
 async function saveMe(){
   const me = { id: 'me', zip: $('#me_zip').value.trim(), name: $('#me_name').value.trim(), addr1: $('#me_addr1').value.trim(), addr2: $('#me_addr2').value.trim() };
