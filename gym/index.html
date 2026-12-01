@@ -478,13 +478,15 @@ onAuthStateChanged(auth, async user=>{
       if(d.exists()){ try{ const c = await getDoc(doc(db,"managerCodes",d.data().code)); state.managerRole = c.exists() ? (c.data().role||"会長") : "会長"; }catch(e){ state.managerRole = "会長"; } } }catch(e){ state.isManager = false; }
   }
   state.isAdmin = state.isOwner || state.isManager;
+  state.isChief = state.isManager && (state.managerRole||"会長")==="会長";
+  state.canIds = state.isOwner || state.isChief;
   state.access = (state.isAdmin || state.isLeader || viewer) ? "ok" : "gate";
   if(state.access==="ok") startData(); else stopData();
-  if(state.isOwner && !unsubMCodes){
+  if(state.canIds && !unsubMCodes){
     unsubMCodes = onSnapshot(collection(db,"managerCodes"), snap=>{ state.managerCodes = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
     unsubManagers = onSnapshot(collection(db,"managers"), snap=>{ state.managerDevices = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
   }
-  if(!state.isOwner && unsubMCodes){ unsubMCodes(); unsubManagers(); unsubMCodes=unsubManagers=null; state.managerCodes=[]; state.managerDevices=[]; }
+  if(!state.canIds && unsubMCodes){ unsubMCodes(); unsubManagers(); unsubMCodes=unsubManagers=null; state.managerCodes=[]; state.managerDevices=[]; }
   if(state.isOwner && !unsubVCodes){
     unsubVCodes = onSnapshot(collection(db,"viewCodes"), snap=>{ state.viewCodes = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
     unsubViewers = onSnapshot(collection(db,"viewers"), snap=>{ state.viewerDevices = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
@@ -1334,6 +1336,12 @@ function viewManual(){
 
 const normCode = s => (s||"").toUpperCase().replace(/[^A-Z0-9ぁ-んァ-ヶ一-龠]/g,"");
 const normMCode = s => (s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const roleOfMember = m => m ? (catOf(m)==="練習生（プロ志望）" ? "練習生" : catOf(m)) : "スタッフ";
+async function createStaffCode(code, m, label){
+  if(code.length<4 || code.length>20) throw new Error("IDは英字と数字で4〜20文字にしてください");
+  if(state.managerCodes.some(c=>c.id===code)) throw new Error("そのIDはもう使われています。別のIDにしてください");
+  await setDoc(doc(db,"managerCodes",code), {label, role: roleOfMember(m), memberId: m?.id||"", createdAt: serverTimestamp()});
+}
 const MC_CATS = ["会長","トレーナー","プロ選手","練習生（プロ志望）"];
 function mcodeForm(){
   openSheet(`<h3>専用IDを作る</h3>
@@ -1351,24 +1359,23 @@ function mcodeForm(){
     const m = state.members.find(x=>x.id===who);
     const label = who==="_other" ? $("#mcOther").value.trim() : m ? `${m.sei} ${m.mei||""}`.trim() : "";
     if(!label){ $("#mcErr").textContent = "誰のIDか選んでください"; return; }
-    if(code.length<4 || code.length>20){ $("#mcErr").textContent = "IDは英字と数字で4〜20文字にしてください"; return; }
-    if(state.managerCodes.some(c=>c.id===code)){ $("#mcErr").textContent = "そのIDはもう使われています。別のIDにしてください"; return; }
     $("#mcSave").disabled = true;
-    try{ await setDoc(doc(db,"managerCodes",code), {label, role: m ? (catOf(m)==="練習生（プロ志望）"?"練習生":catOf(m)) : "スタッフ", memberId: m?.id||"", createdAt: serverTimestamp()});
+    try{ await createStaffCode(code, m, label);
       openSheet(`<h3>専用IDができました</h3><div class="sub" style="text-align:center">${esc(label)} さん</div><div style="font-size:28px;font-weight:900;letter-spacing:.08em;text-align:center;margin:14px 0 18px;font-family:ui-monospace,Menlo,monospace;word-break:break-all">${esc(code)}</div>
         <p class="note">本人に伝えてください。アプリの一番下の「会長・スタッフIDを入力」から入れます（先に合言葉で開いておく必要があります）。</p>
         <div class="row"><button class="btn" id="mcCopy">コピー</button><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>`);
       $("#mcCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText(code).then(()=>toast("コピーしました"),()=>{}); });
-    }catch(err){ $("#mcSave").disabled = false; $("#mcErr").textContent = errMsg(err); }
+    }catch(err){ $("#mcSave").disabled = false; $("#mcErr").textContent = err.message?.startsWith("ID")||err.message?.startsWith("その") ? err.message : errMsg(err); }
   });
 }
 function managerSection(){
-  let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">会長・スタッフID</h3><p class="note" style="margin-top:0">会長・トレーナー・選手など、一人ずつ専用のIDを作れます（IDは自由に決められます）。権限はすべて会長と同じです。このIDを入れたスマホは、所属者・試合予定・チケット・手順書・ランキングの編集や、申請の承認ができるようになります（合言葉・リーダーID・会長IDの管理はあなただけ）。IDを削除すると、すぐに権限がなくなります。</p>`;
+  let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">会長・スタッフID</h3><p class="note" style="margin-top:0">会長・トレーナー・選手など、一人ずつ専用のIDを作れます（IDは自由に決められます）。権限はすべて会長と同じです。このIDを入れたスマホは、所属者・試合予定・チケット・手順書・ランキングの編集や、申請の承認ができるようになります（合言葉・リーダーIDの管理は管理者だけ。専用IDは管理者と会長が作れます）。IDを削除すると、すぐに権限がなくなります。</p>`;
   h += state.managerCodes.length ? `<div class="list">${state.managerCodes.map(c=>{ const n=state.managerDevices.filter(d=>d.code===c.id).length;
     return `<div class="card"><div class="row"><div class="grow"><div style="font-size:20px;font-weight:900;letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace">${esc(fmtCode(c.id))}</div><div class="sub">${c.role?`<b>${esc(c.role)}</b> `:""}${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div><button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div></div>`; }).join("")}</div>` : `<div class="empty">まだIDはありません。</div>`;
   return h + `<div style="margin-top:10px"><button class="btn primary" data-act="mcode-new">＋ 専用IDを作る</button></div>`;
 }
 function viewCodesSection(){
+  if(state.isChief) return managerSection();
   if(!state.isOwner) return "";
   let h = managerSection() + `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">閲覧用の合言葉</h3><p class="note" style="margin-top:0">アプリを開くときに必要な合言葉です。ジムの人だけに伝えてください。削除すると、その合言葉で入った端末はすぐ見られなくなります（新しい合言葉を入れ直せば見られます）。</p>`;
   h += state.viewCodes.length ? `<div class="list">${state.viewCodes.map(c=>{ const n=state.viewerDevices.filter(d=>d.code===c.id).length;
@@ -1421,6 +1428,7 @@ function memberForm(m, mode){
       <div><label class="btn" style="display:inline-block">顔写真を選ぶ<input type="file" id="fPhoto" accept="image/*" hidden></label>
       ${admin&&m.photo?`<div><button class="btn sm danger" id="rmPhoto" style="margin-top:6px">写真を外す</button></div>`:""}</div></div>
     ${admin?`<div class="facer" id="facer" hidden></div>`:""}
+    ${state.canIds && mode==="edit" && m.id?`<div class="facer" id="idBox"></div>`:""}
     <div class="two"><label class="f">名前（姓）<input id="fSei" maxlength="20" value="${esc(m.sei)}"></label><label class="f">名前（名）<input id="fMei" maxlength="20" value="${esc(m.mei)}"></label></div>
     <label class="f">ふりがな<input id="fKana" maxlength="40" value="${esc(m.kana)}" placeholder="まつだ たろう"></label>
     <label class="f">分類<select id="fCat">${opt(CATEGORIES,catOf(m))}</select></label>
@@ -1448,6 +1456,19 @@ function memberForm(m, mode){
     $("#faceReset").addEventListener("click", ()=>{ face = {x:50,y:50,z:1}; drawFacer(); drawPv(); });
   };
   drawPv(); drawFacer();
+  const drawIdBox = ()=>{ const el = $("#idBox"); if(!el) return;
+    const mine = state.managerCodes.filter(c=>c.memberId===m.id);
+    el.innerHTML = `<div class="facer-h">🔑 この人の専用ID <span style="font-weight:400;color:var(--muted)">（会長と同じ権限）</span></div>
+      ${mine.length?mine.map(c=>`<div class="row" style="margin:4px 0"><b style="font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.06em">${esc(c.id)}</b><span class="sub" style="margin:0">使用中 ${state.managerDevices.filter(d=>d.code===c.id).length}台</span></div>`).join(""):`<div class="sub" style="margin:0 0 6px">まだありません</div>`}
+      <div class="row" style="gap:6px;flex-wrap:nowrap;margin-top:6px"><input id="mIdCode" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="例：SATO2026" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;font-family:ui-monospace,Menlo,monospace"><button type="button" class="btn sm" id="mIdRand">おまかせ</button><button type="button" class="btn sm primary" id="mIdMake">作る</button></div>
+      <div class="err" id="mIdErr" style="margin:4px 0 0"></div>`;
+    $("#mIdRand").addEventListener("click", ()=>{ $("#mIdCode").value = makeCode(); });
+    $("#mIdMake").addEventListener("click", async ()=>{ const code = normMCode($("#mIdCode").value);
+      $("#mIdMake").disabled = true;
+      try{ await createStaffCode(code, m, `${m.sei} ${m.mei||""}`.trim()); state.managerCodes = state.managerCodes.concat([{id:code, memberId:m.id, label:m.sei}]); toast(`専用ID ${code} を作りました`); drawIdBox(); }
+      catch(err){ $("#mIdMake").disabled = false; $("#mIdErr").textContent = err.message?.startsWith("ID")||err.message?.startsWith("その") ? err.message : errMsg(err); } });
+  };
+  drawIdBox();
   const syncGrade = ()=>{ const n = GRADES[$("#fCat").value]; $("#fGradeWrap").hidden = !n;
     if(n){ const cur = $("#fGrade").value || String(m.grade||""); $("#fGrade").innerHTML = `<option value="">選んでください</option>`+Array.from({length:n},(_,i)=>`<option value="${i+1}" ${String(i+1)===cur?"selected":""}>${i+1}年生</option>`).join(""); } };
   $("#fCat").addEventListener("change", syncGrade); syncGrade();
