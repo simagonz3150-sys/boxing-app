@@ -243,6 +243,23 @@ JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (�
 回答する人を選んでください|Please choose who is replying|请选择回复人|회신할 사람을 고르세요
 回答する人を選ぶ（自分）|Choose who is replying (you)|选择回复人（自己）|회신할 사람 선택 (본인)
 イベントの日を見る|See the event day|查看活动当天|이벤트 날 보기
+本人の確認|Confirm it's you|本人确认|본인 확인
+合言葉|Passphrase|口令|암호
+本人だけが知っている短い言葉（2〜8文字）|A short word only you know (2–8 characters)|只有本人知道的短词（2〜8个字）|본인만 아는 짧은 말(2~8자)
+例：abc／ねこ／123|e.g. abc / cat / 123|例：abc／猫／123|예: abc／고양이／123
+初めての方は、ここで入れた合言葉があなたの合言葉として登録されます。次から別のスマホで回答・採点するときも同じ合言葉を入れます。忘れたときは会長・トレーナーに聞いてください。|If this is your first time, what you enter here becomes your passphrase. Use the same one next time on another phone. If you forget it, ask the head coach or a trainer.|第一次使用时，这里输入的口令将登记为您的口令。下次用其他手机回复或评分时也输入同样的口令。忘记时请询问会长或教练。|처음이라면 여기에 입력한 암호가 본인 암호로 등록됩니다. 다음에 다른 휴대폰에서 회신·채점할 때도 같은 암호를 입력합니다. 잊으면 회장·트레이너에게 물어보세요.
+決定|OK|确定|확인
+合言葉は2〜8文字で入れてください|Enter 2–8 characters|请输入2〜8个字|2~8자로 입력해 주세요
+合言葉が違います。わからないときは会長・トレーナーに聞いてください|Wrong passphrase. Ask the head coach or a trainer if you don't know it|口令不正确。不知道时请询问会长或教练|암호가 다릅니다. 모르면 회장·트레이너에게 물어보세요
+合言葉を登録しました|Passphrase saved|口令已登记|암호를 등록했습니다
+確認できました|Confirmed|已确认|확인되었습니다
+もう一度、本人の合言葉を入れてください|Please enter your passphrase again|请再次输入本人口令|본인 암호를 다시 입력해 주세요
+🗳 投票・採点用の合言葉|🗳 Passphrase for voting/scoring|🗳 投票・评分用口令|🗳 투표·채점용 암호
+（本人確認用）|(identity check)|（本人确认用）|(본인 확인용)
+リセット|Reset|重置|초기화
+リセットすると、本人が次に選んだときに新しい合言葉を決め直します（今までのスマホも確認し直しになります）。|After a reset, the member sets a new passphrase the next time they pick their name (all phones must re-confirm).|重置后，本人下次选择时重新设定口令（之前的手机也需重新确认）。|초기화하면 본인이 다음에 이름을 고를 때 새 암호를 정합니다(기존 휴대폰도 다시 확인 필요).
+まだ決まっていません（本人が最初に回答・採点するときに決めます）|Not set yet (the member sets it the first time they reply or score)|尚未设定（本人首次回复或评分时设定）|아직 없음(본인이 처음 회신·채점할 때 정합니다)
+合言葉をリセットしました|Passphrase reset|口令已重置|암호를 초기화했습니다
 📝 スコアカード入力|📝 Enter scorecard|📝 填写记分卡|📝 스코어카드 입력
 📝 スコアカード|📝 Scorecard|📝 记分卡|📝 스코어카드
 📊 記録|📊 Records|📊 记录|📊 기록

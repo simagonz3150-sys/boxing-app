@@ -368,7 +368,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, getDoc, serverTimestamp, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, getDoc, serverTimestamp, writeBatch, deleteField, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
@@ -911,6 +911,33 @@ function viewScore(){
     ${state.isAdmin?`<div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-act="open-scores" data-id="${ev.id}" data-k="${esc(b.key)}">📊 みんなのスコア記録を見る</button></div>`:`<p class="note" style="text-align:center">採点は自動で保存されます。記録は会長・トレーナー・選手が見られます。</p>`}`;
   return h;
 }
+/* ---------- 自分を選ぶ（投票・採点）：本人の合言葉で確認 ---------- */
+const pinOkKey = mid => "mbgPinOk_"+(auth.currentUser?.uid||"")+"_"+mid;
+const pinOk = mid => { try{ return localStorage.getItem(pinOkKey(mid))==="1"; }catch(e){ return false; } };
+function setMe(mid){ try{ localStorage.setItem("mbgScorer", mid); }catch(err){} }
+function chooseMe(mid){
+  if(state.isAdmin || pinOk(mid)){ setMe(mid); closeSheet(); render(); return; }
+  const m = state.members.find(x=>x.id===mid);
+  openSheet(`<h3>本人の確認</h3><div style="display:flex;align-items:center;gap:10px;margin:6px 0 12px"><span class="sc-av" style="width:48px;height:48px">${m?.photo?faceImg(m):`<i>${esc((m?.sei||"?").slice(0,1))}</i>`}</span><b style="font-size:17px">${m?nameHtml(m):""}</b></div>
+    <label class="f">合言葉 <small>本人だけが知っている短い言葉（2〜8文字）</small><input id="pinIn" maxlength="8" autocomplete="off" autocapitalize="off" placeholder="例：abc／ねこ／123" style="font-size:20px;letter-spacing:.1em;text-align:center"></label>
+    <p class="note">初めての方は、ここで入れた合言葉があなたの合言葉として登録されます。次から別のスマホで回答・採点するときも同じ合言葉を入れます。忘れたときは会長・トレーナーに聞いてください。</p>
+    <div class="err" id="pinErr"></div>
+    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="pinGo">決定</button></div>`);
+  $("#pinIn").focus();
+  $("#pinGo").addEventListener("click", async ()=>{
+    const pin = $("#pinIn").value.trim(); if(pin.length<2 || pin.length>8){ $("#pinErr").textContent = "合言葉は2〜8文字で入れてください"; return; }
+    $("#pinGo").disabled = true; const uid = auth.currentUser?.uid; const aref = doc(db,"pinAuth",uid+"_"+mid);
+    let created = false;
+    try{ await setDoc(aref, {memberId: mid, pin, at: serverTimestamp()}); }
+    catch(e1){
+      try{ await setDoc(doc(db,"memberPins",mid), {pin, at: serverTimestamp()}); created = true; await setDoc(aref, {memberId: mid, pin, at: serverTimestamp()}); }
+      catch(e2){ $("#pinGo").disabled = false; $("#pinErr").textContent = created ? errMsg(e2) : "合言葉が違います。わからないときは会長・トレーナーに聞いてください"; return; }
+    }
+    try{ localStorage.setItem(pinOkKey(mid), "1"); }catch(e){}
+    setMe(mid); closeSheet(); toast(created ? "合言葉を登録しました" : "確認できました"); render();
+  });
+}
+function needMe(title){ const me = scorerId(); if(me && (state.isAdmin || pinOk(me))) return me; scorerSheet(title); return ""; }
 function scorerSheet(title){
   let q = "", cat = "すべて";
   const cats = ["すべて", ...CATEGORIES.filter(c=>state.members.some(m=>catOf(m)===c))];
@@ -924,7 +951,7 @@ function scorerSheet(title){
     <div class="sc-cats" id="scCats"></div><div class="sc-list" id="scList"></div>`);
   $("#scQ").addEventListener("input", e=>{ q = e.target.value; draw(); });
   $("#scCats").addEventListener("click", e=>{ const b = e.target.closest("[data-sccat]"); if(!b) return; cat = b.dataset.sccat; draw(); });
-  $("#scList").addEventListener("click", e=>{ const b = e.target.closest("[data-scm]"); if(!b) return; try{ localStorage.setItem("mbgScorer", b.dataset.scm); }catch(err){} closeSheet(); render(); });
+  $("#scList").addEventListener("click", e=>{ const b = e.target.closest("[data-scm]"); if(!b) return; chooseMe(b.dataset.scm); });
   draw();
 }
 function roundSheet(r){
@@ -932,13 +959,13 @@ function roundSheet(r){
   const col = (arr, cls, head) => `<div class="sc-col ${cls}"><div class="sc-h">${head}</div>${arr.map(([v,l])=>`<button type="button" data-scv="${v}" class="${v?"":"clr"}"><b>${v||"✕"}</b><small>${esc(v?l:"取り消し")}</small></button>`).join("")}</div>`;
   openSheet(`<h3>${r}ラウンドの採点</h3><div class="sc-cols">${col(SC_RED,"r",`🔴 ${esc(bi.red)}`)}${col(SC_MID,"m","⚪ 互角など")}${col(SC_BLUE,"b",`🔵 ${esc(bi.blue)}`)}</div>`);
   document.querySelectorAll("[data-scv]").forEach(btn=>btn.addEventListener("click", async ()=>{
-    const v = btn.dataset.scv, me = scorerId(); const id = scDocId(ev.id, b.key, me);
+    const v = btn.dataset.scv, me = needMe("採点する人を選ぶ"); if(!me) return; const id = scDocId(ev.id, b.key, me);
     const val = v ? v.split("-").map(Number) : null;
     const loc = scLocal(id); if(val) loc[r] = val; else delete loc[r]; scLocalSet(id, loc);
     const rem = (state.scores||[]).find(x=>x.id===id); if(rem){ rem.s = {...(rem.s||{})}; if(val) rem.s[r] = val; else delete rem.s[r]; }
     closeSheet(); render();
     try{ await setDoc(doc(db,"scorecards",id), {eventId: ev.id, boutKey: b.key, scorerId: me, at: serverTimestamp(), s: {[r]: val ? val : deleteField()}}, {merge:true}); toast(val?`${r}R ${v} を保存しました`:"取り消しました"); }
-    catch(err){ toast("保存できませんでした："+errMsg(err)); }
+    catch(err){ if(err?.code==="permission-denied"){ try{ localStorage.removeItem(pinOkKey(me)); }catch(e){} toast("もう一度、本人の合言葉を入れてください"); scorerSheet("採点する人を選ぶ"); } else toast("保存できませんでした："+errMsg(err)); }
   }));
 }
 function viewScores(){
@@ -1401,12 +1428,12 @@ function calEventCard(c){
   return h;
 }
 async function saveRsvp(calId, ans){
-  const me = scorerId(); if(!me){ scorerSheet("回答する人を選ぶ"); return; }
+  const me = needMe("回答する人を選ぶ（自分）"); if(!me) return;
   const id = `${calId}__${me}`; const cur = (state.rsvp||[]).find(r=>r.id===id);
   const v = cur && cur.ans===ans ? "" : ans;
   state.rsvp = (state.rsvp||[]).filter(r=>r.id!==id).concat(v?[{id, calId, memberId:me, ans:v}]:[]); render();
   try{ await setDoc(doc(db,"rsvp",id), {calId, memberId: me, ans: v, at: serverTimestamp()}); toast(v?`「${v}」で回答しました`:"回答を取り消しました"); }
-  catch(err){ toast("保存できませんでした："+errMsg(err)); }
+  catch(err){ if(err?.code==="permission-denied"){ try{ localStorage.removeItem(pinOkKey(me)); }catch(e){} toast("もう一度、本人の合言葉を入れてください"); scorerSheet("回答する人を選ぶ（自分）"); } else toast("保存できませんでした："+errMsg(err)); }
 }
 function viewCalendar(){
   const today = todayStr();
@@ -1831,6 +1858,7 @@ function memberForm(m, mode){
     <p class="photo-ask">ジムのみんながお互いの顔と名前を覚えられるよう、顔写真のご登録をお願いいたします。お顔がはっきり写っている写真だと助かります。</p>
     ${admin?`<div class="facer" id="facer" hidden></div>`:""}
     ${state.canIds && mode==="edit" && m.id?`<div class="facer" id="idBox"></div>`:""}
+    ${state.isAdmin && mode==="edit" && m.id?`<div class="facer" id="pinBox"><div class="facer-h">🗳 投票・採点用の合言葉</div><div class="sub" style="margin:0">読み込み中…</div></div>`:""}
     <div class="seg wide" style="margin-bottom:12px"><button type="button" data-nat="jp" class="${m.foreign?"":"on"}">日本の方</button><button type="button" data-nat="fg" class="${m.foreign?"on":""}">外国の方 / Foreign</button></div>
     <div id="natJp" ${m.foreign?"hidden":""}>
     <div class="two"><label class="f">名前（姓）<input id="fSei" maxlength="20" value="${esc(m.foreign?"":m.sei)}"></label><label class="f">名前（名）<input id="fMei" maxlength="20" value="${esc(m.foreign?"":m.mei)}"></label></div>
@@ -1877,6 +1905,16 @@ function memberForm(m, mode){
       catch(err){ $("#mIdMake").disabled = false; $("#mIdErr").textContent = err.message?.startsWith("ID")||err.message?.startsWith("その") ? err.message : errMsg(err); } });
   };
   drawIdBox();
+  const drawPinBox = async ()=>{ const el = $("#pinBox"); if(!el) return;
+    let pin = ""; try{ const d = await getDoc(doc(db,"memberPins",m.id)); pin = d.exists() ? d.data().pin : ""; }catch(e){ pin = null; }
+    el.innerHTML = `<div class="facer-h">🗳 投票・採点用の合言葉 <span style="font-weight:400;color:var(--muted)">（本人確認用）</span></div>
+      ${pin===null?`<div class="sub" style="margin:0">読み込めませんでした</div>`:pin?`<div class="row"><b style="font-size:20px;letter-spacing:.12em;font-family:ui-monospace,Menlo,monospace">${esc(pin)}</b><span class="grow"></span><button type="button" class="btn sm danger" id="pinReset">リセット</button></div><p class="note" style="margin:4px 0 0">リセットすると、本人が次に選んだときに新しい合言葉を決め直します（今までのスマホも確認し直しになります）。</p>`:`<div class="sub" style="margin:0">まだ決まっていません（本人が最初に回答・採点するときに決めます）</div>`}`;
+    $("#pinReset")?.addEventListener("click", async ()=>{ try{
+        const qs = await getDocs(query(collection(db,"pinAuth"), where("memberId","==",m.id))); const bt = writeBatch(db);
+        qs.forEach(d=>bt.delete(d.ref)); bt.delete(doc(db,"memberPins",m.id)); await bt.commit(); toast("合言葉をリセットしました"); drawPinBox();
+      }catch(e){ toast(errMsg(e)); } });
+  };
+  drawPinBox();
   const syncGrade = ()=>{ const n = GRADES[$("#fCat").value]; $("#fGradeWrap").hidden = !n;
     if(n){ const cur = $("#fGrade").value || String(m.grade||""); $("#fGrade").innerHTML = `<option value="">選んでください</option>`+Array.from({length:n},(_,i)=>`<option value="${i+1}" ${String(i+1)===cur?"selected":""}>${i+1}年生</option>`).join(""); } };
   $("#fCat").addEventListener("change", syncGrade); syncGrade();
@@ -2077,7 +2115,7 @@ document.addEventListener("click", async e=>{
     case "sc-pick-scorer": scorerSheet(); break;
     case "rsvp": saveRsvp(id, t.dataset.v); break;
     case "rsvp-who": scorerSheet("回答する人を選ぶ（自分）"); break;
-    case "sc-round": roundSheet(Number(t.dataset.r)); break;
+    case "sc-round": if(needMe("採点する人を選ぶ")) roundSheet(Number(t.dataset.r)); break;
     case "open-corner": state.cornerEventId=id; state.tab="corner"; render(); window.scrollTo(0,0); break;
     case "back-events": state.tab="events"; render(); window.scrollTo(0,0); break;
     case "support-new": supportPicker(); break;
@@ -2175,11 +2213,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 });
 render();
 </script>
-<script src="i18n.js?v=12"></script>
+<script src="i18n.js?v=13"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261201-10";
+  const APP_VER = "20261201-11";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
