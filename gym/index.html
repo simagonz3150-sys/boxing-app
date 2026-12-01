@@ -287,7 +287,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
   </div>
 </header>
 <main class="wrap" id="view"><div class="loading">読み込み中…</div></main>
-<footer><button id="adminBtn">管理者ログイン</button><button id="mgrBtn" hidden style="margin-left:14px">会長IDを入力</button></footer>
+<footer><button id="adminBtn">管理者ログイン</button><button id="mgrBtn" hidden style="margin-left:14px">会長・スタッフIDを入力</button></footer>
 <button class="btn primary fab" id="fab" hidden></button>
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
@@ -474,7 +474,8 @@ onAuthStateChanged(auth, async user=>{
   if(user && user.isAnonymous){
     try{ const d = await getDoc(doc(db,"leaders",user.uid)); state.isLeader = d.exists(); }catch(e){ state.isLeader = false; }
     try{ const d = await getDoc(doc(db,"viewers",user.uid)); viewer = d.exists(); }catch(e){ viewer = false; }
-    try{ const d = await getDoc(doc(db,"managers",user.uid)); state.isManager = d.exists(); }catch(e){ state.isManager = false; }
+    try{ const d = await getDoc(doc(db,"managers",user.uid)); state.isManager = d.exists();
+      if(d.exists()){ try{ const c = await getDoc(doc(db,"managerCodes",d.data().code)); state.managerRole = c.exists() ? (c.data().role||"会長") : "会長"; }catch(e){ state.managerRole = "会長"; } } }catch(e){ state.isManager = false; }
   }
   state.isAdmin = state.isOwner || state.isManager;
   state.access = (state.isAdmin || state.isLeader || viewer) ? "ok" : "gate";
@@ -495,8 +496,8 @@ onAuthStateChanged(auth, async user=>{
   }
   if(!state.isOwner && unsubCodes){ unsubCodes(); unsubLeaders(); unsubCodes=unsubLeaders=null; state.leaderCodes=[]; state.leaderDevices=[]; }
   $("#adminBadge").hidden = !state.isAdmin;
-  $("#adminBadge").textContent = state.isOwner ? "管理者" : "会長";
-  $("#adminBtn").textContent = state.isOwner ? "ログアウト" : state.isManager ? "会長の権限をやめる" : "管理者ログイン";
+  $("#adminBadge").textContent = state.isOwner ? "管理者" : (state.managerRole || "会長");
+  $("#adminBtn").textContent = state.isOwner ? "ログアウト" : state.isManager ? "このスマホの権限をやめる" : "管理者ログイン";
   $("#mgrBtn").hidden = state.isAdmin || state.access!=="ok";
   if(state.isAdmin && !unsubPending){
     unsubPending = onSnapshot(collection(db,"pending"), snap=>{
@@ -1332,11 +1333,40 @@ function viewManual(){
 }
 
 const normCode = s => (s||"").toUpperCase().replace(/[^A-Z0-9ぁ-んァ-ヶ一-龠]/g,"");
+const normMCode = s => (s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+const MC_CATS = ["会長","トレーナー","プロ選手","練習生（プロ志望）"];
+function mcodeForm(){
+  openSheet(`<h3>専用IDを作る</h3>
+    <label class="f">誰のID？<select id="mcWho"><option value="">選んでください</option>${MC_CATS.map(cat=>{ const ms = state.members.filter(m=>catOf(m)===cat); return ms.length?`<optgroup label="${cat}">${ms.map(m=>`<option value="${m.id}">${esc(m.sei)} ${esc(m.mei||"")}</option>`).join("")}</optgroup>`:""; }).join("")}<option value="_other">一覧にいない人（名前を入力）</option></select></label>
+    <label class="f" id="mcOtherW" hidden>名前<input id="mcOther" maxlength="20" placeholder="例：佐藤 健一"></label>
+    <label class="f">ID <small>英字と数字で4〜20文字。自由に決められます</small><input id="mcCode" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="例：SATO2026" style="letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace"></label>
+    <div class="row" style="margin:-6px 0 10px"><button type="button" class="btn sm" id="mcRand">おまかせで作る</button><span class="sub" style="margin:0">小文字で入れても大文字になります</span></div>
+    <p class="note">権限は会長と同じです（所属者・試合予定・カレンダーなどの編集、申請の承認）。他の人に推測されにくいIDにしてください。</p>
+    <div class="err" id="mcErr"></div>
+    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="mcSave">作る</button></div>`);
+  $("#mcWho").addEventListener("change", ()=>{ $("#mcOtherW").hidden = $("#mcWho").value!=="_other"; });
+  $("#mcRand").addEventListener("click", ()=>{ $("#mcCode").value = makeCode(); });
+  $("#mcSave").addEventListener("click", async ()=>{
+    const who = $("#mcWho").value, code = normMCode($("#mcCode").value);
+    const m = state.members.find(x=>x.id===who);
+    const label = who==="_other" ? $("#mcOther").value.trim() : m ? `${m.sei} ${m.mei||""}`.trim() : "";
+    if(!label){ $("#mcErr").textContent = "誰のIDか選んでください"; return; }
+    if(code.length<4 || code.length>20){ $("#mcErr").textContent = "IDは英字と数字で4〜20文字にしてください"; return; }
+    if(state.managerCodes.some(c=>c.id===code)){ $("#mcErr").textContent = "そのIDはもう使われています。別のIDにしてください"; return; }
+    $("#mcSave").disabled = true;
+    try{ await setDoc(doc(db,"managerCodes",code), {label, role: m ? (catOf(m)==="練習生（プロ志望）"?"練習生":catOf(m)) : "スタッフ", memberId: m?.id||"", createdAt: serverTimestamp()});
+      openSheet(`<h3>専用IDができました</h3><div class="sub" style="text-align:center">${esc(label)} さん</div><div style="font-size:28px;font-weight:900;letter-spacing:.08em;text-align:center;margin:14px 0 18px;font-family:ui-monospace,Menlo,monospace;word-break:break-all">${esc(code)}</div>
+        <p class="note">本人に伝えてください。アプリの一番下の「会長・スタッフIDを入力」から入れます（先に合言葉で開いておく必要があります）。</p>
+        <div class="row"><button class="btn" id="mcCopy">コピー</button><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>`);
+      $("#mcCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText(code).then(()=>toast("コピーしました"),()=>{}); });
+    }catch(err){ $("#mcSave").disabled = false; $("#mcErr").textContent = errMsg(err); }
+  });
+}
 function managerSection(){
-  let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">会長ID</h3><p class="note" style="margin-top:0">このIDを入れたスマホは、所属者・試合予定・チケット・手順書・ランキングの編集や、申請の承認ができるようになります（合言葉・リーダーID・会長IDの管理はあなただけ）。IDを削除すると、すぐに権限がなくなります。</p>`;
+  let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">会長・スタッフID</h3><p class="note" style="margin-top:0">会長・トレーナー・選手など、一人ずつ専用のIDを作れます（IDは自由に決められます）。権限はすべて会長と同じです。このIDを入れたスマホは、所属者・試合予定・チケット・手順書・ランキングの編集や、申請の承認ができるようになります（合言葉・リーダーID・会長IDの管理はあなただけ）。IDを削除すると、すぐに権限がなくなります。</p>`;
   h += state.managerCodes.length ? `<div class="list">${state.managerCodes.map(c=>{ const n=state.managerDevices.filter(d=>d.code===c.id).length;
-    return `<div class="card"><div class="row"><div class="grow"><div style="font-size:20px;font-weight:900;letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace">${esc(fmtCode(c.id))}</div><div class="sub">${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div><button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div></div>`; }).join("")}</div>` : `<div class="empty">まだ会長IDはありません。</div>`;
-  return h + `<div style="margin-top:10px"><button class="btn primary" data-act="mcode-new">＋ 会長IDを作る</button></div>`;
+    return `<div class="card"><div class="row"><div class="grow"><div style="font-size:20px;font-weight:900;letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace">${esc(fmtCode(c.id))}</div><div class="sub">${c.role?`<b>${esc(c.role)}</b> `:""}${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div><button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div></div>`; }).join("")}</div>` : `<div class="empty">まだIDはありません。</div>`;
+  return h + `<div style="margin-top:10px"><button class="btn primary" data-act="mcode-new">＋ 専用IDを作る</button></div>`;
 }
 function viewCodesSection(){
   if(!state.isOwner) return "";
@@ -1580,14 +1610,15 @@ document.addEventListener("click", async e=>{
       break;
     }
     case "vcode-new": vcodeForm(); break;
-    case "mcode-new": { const code = makeCode();
+    case "mcode-new": mcodeForm(); break;
+    case "mcode-old": { const code = makeCode();
       try{ await setDoc(doc(db,"managerCodes",code), {label:"会長", createdAt: serverTimestamp()});
         openSheet(`<h3>会長IDができました</h3><div style="font-size:30px;font-weight:900;letter-spacing:.1em;text-align:center;margin:18px 0;font-family:ui-monospace,Menlo,monospace">${fmtCode(code)}</div>
           <p class="note">会長に伝えてください。会長はアプリの一番下の「会長IDを入力」から入れます（先に合言葉で開いておく必要があります）。</p>
           <div class="row"><button class="btn" id="mcCopy">コピー</button><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>`);
         $("#mcCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText(fmtCode(code)).then(()=>toast("コピーしました"),()=>{}); });
       }catch(err){ toast(errMsg(err)); } break; }
-    case "mcode-del": confirmSheet(`会長ID ${fmtCode(id)} を削除しますか？このIDを使っている人の権限がなくなります。`, "削除", async ()=>{ const b=writeBatch(db); b.delete(doc(db,"managerCodes",id)); state.managerDevices.filter(d=>d.code===id).forEach(d=>b.delete(doc(db,"managers",d.id))); await b.commit(); toast("削除しました"); }); break;
+    case "mcode-del": confirmSheet(`ID ${fmtCode(id)} を削除しますか？このIDを使っている人の権限がなくなります。`, "削除", async ()=>{ const b=writeBatch(db); b.delete(doc(db,"managerCodes",id)); state.managerDevices.filter(d=>d.code===id).forEach(d=>b.delete(doc(db,"managers",d.id))); await b.commit(); toast("削除しました"); }); break;
     case "vcode-del": confirmSheet(`合言葉「${id}」を削除しますか？`, "削除", async ()=>{ const b=writeBatch(db); b.delete(doc(db,"viewCodes",id)); state.viewerDevices.filter(d=>d.code===id).forEach(d=>b.delete(doc(db,"viewers",d.id))); await b.commit(); toast("削除しました"); }); break;
     case "open-tickets": state.ticketEventId=id; state.tab="tickets"; render(); window.scrollTo(0,0); break;
     case "ticket-new": ticketForm({}); break;
@@ -1668,21 +1699,21 @@ document.addEventListener("click", async e=>{
 $("#fab").addEventListener("click", e=>{ /* handled by data-act */ });
 $("#adminBtn").addEventListener("click", ()=>{
   if(state.isOwner) confirmSheet("ログアウトしますか？", "ログアウト", ()=>signOut(auth));
-  else if(state.isManager) confirmSheet("このスマホの会長の権限をやめますか？", "やめる", async ()=>{ try{ await deleteDoc(doc(db,"managers",auth.currentUser.uid)); }catch(e){} state.isManager=false; state.isAdmin=false; toast("会長の権限をやめました"); location.reload(); });
+  else if(state.isManager) confirmSheet("このスマホの権限をやめますか？", "やめる", async ()=>{ try{ await deleteDoc(doc(db,"managers",auth.currentUser.uid)); }catch(e){} state.isManager=false; state.isAdmin=false; toast("会長の権限をやめました"); location.reload(); });
   else loginForm();
 });
 $("#mgrBtn").addEventListener("click", ()=>{
-  openSheet(`<h3>会長IDを入力</h3><p class="note">管理者から受け取った会長IDを入れると、このスマホで所属者の編集や申請の承認などができるようになります。一度入れれば次からは入力不要です。</p>
-    <label class="f">会長ID<input id="mgCode" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX" style="letter-spacing:.1em;font-family:ui-monospace,Menlo,monospace"></label>
+  openSheet(`<h3>会長・スタッフIDを入力</h3><p class="note">管理者から受け取った自分専用のIDを入れると、このスマホで所属者の編集や申請の承認などができるようになります。一度入れれば次からは入力不要です。</p>
+    <label class="f">ID<input id="mgCode" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="例：SATO2026" style="letter-spacing:.1em;font-family:ui-monospace,Menlo,monospace"></label>
     <div class="err" id="mgErr"></div>
     <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="mgGo">決定</button></div>`);
   $("#mgGo").addEventListener("click", async ()=>{
     const code = $("#mgCode").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
-    if(code.length!==8){ $("#mgErr").textContent="IDは8文字です"; return; }
+    if(code.length<4 || code.length>20){ $("#mgErr").textContent="IDは英字と数字で4〜20文字です"; return; }
     $("#mgGo").disabled = true;
     try{ if(!auth.currentUser) await signInAnonymously(auth);
       await setDoc(doc(db,"managers",auth.currentUser.uid), {code, at: serverTimestamp()});
-      toast("会長の権限が付きました"); setTimeout(()=>location.reload(), 600); }
+      toast("権限が付きました"); setTimeout(()=>location.reload(), 600); }
     catch(e){ $("#mgGo").disabled=false; $("#mgErr").textContent = (e?.code||"").includes("permission") ? "IDが違うか、使えなくなっています。" : errMsg(e); }
   });
 });
