@@ -1,0 +1,141 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>MBGアプリ 登録のしかた</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<style>
+@page{size:A4;margin:14mm 14mm 16mm}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans CJK JP","Noto Sans JP","Hiragino Sans",sans-serif;color:#1b1b1b;font-size:10.5pt;line-height:1.65;margin:0}
+.cover{height:262mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always}
+.cover img{width:46mm;border-radius:10mm}
+.cover h1{font-size:26pt;margin:10mm 0 2mm;font-weight:900}
+.cover .sub{font-size:13pt;color:#6d6a64}
+.cover .toc{margin-top:16mm;text-align:left;border:1px solid #e3dfd8;border-radius:4mm;padding:6mm 10mm;font-size:11.5pt}
+.cover .toc b{color:#c8231e}
+.cover .date{margin-top:12mm;font-size:9pt;color:#8f897e}
+h2.part{background:#141414;color:#fff;font-size:16pt;font-weight:900;padding:4mm 6mm;border-radius:3mm;margin:0 0 4mm}
+h2.part span{display:inline-block;background:#c8231e;border-radius:2mm;padding:0 3mm;margin-right:3mm;font-size:12pt;vertical-align:2px}
+.lead{background:#f4f2ee;border-radius:3mm;padding:3mm 5mm;margin:0 0 5mm;font-size:10pt}
+.step{display:grid;grid-template-columns:1fr 44mm;gap:6mm;align-items:start;margin:0 0 4mm;break-inside:avoid;page-break-inside:avoid}
+.step.wide{grid-template-columns:1fr 52mm 52mm}
+.step h3{margin:0 0 1.5mm;font-size:12.5pt;font-weight:900;display:flex;align-items:center;gap:2.5mm}
+.step h3 .n{flex:none;width:7.5mm;height:7.5mm;border-radius:50%;background:#c8231e;color:#fff;display:inline-grid;place-items:center;font-size:10.5pt}
+.step p{margin:0 0 1.5mm}
+.step ul{margin:0 0 1.5mm;padding-left:5mm}
+.step li{margin:0 0 .8mm}
+.step img{width:44mm;border:1px solid #d9d4cb;border-radius:3mm;display:block}
+.btn{display:inline-block;background:#c8231e;color:#fff;font-weight:700;border-radius:99px;padding:0 2.5mm;font-size:9.5pt}
+.btn.w{background:#fff;color:#1b1b1b;border:1px solid #bbb}
+.note{font-size:9pt;color:#6d6a64;background:#faf9f6;border-left:3px solid #c8231e;padding:1.5mm 3mm;margin:2mm 0 0}
+.box{border:1px solid #e3dfd8;border-radius:3mm;padding:3mm 5mm;margin:0 0 5mm;break-inside:avoid}
+.box h4{margin:0 0 1mm;font-size:11pt}
+table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:1mm 0}
+td,th{border:1px solid #e3dfd8;padding:1.5mm 2.5mm;text-align:left;vertical-align:top}
+th{background:#f4f2ee;width:28%}
+.pb{page-break-before:always}
+.url{font-family:ui-monospace,Menlo,monospace;font-size:9.5pt;background:#f4f2ee;border-radius:1.5mm;padding:.5mm 2mm}
+.hs{border:2px solid #141414;border-radius:4mm;padding:4mm 5mm;margin:0 0 4mm;break-inside:avoid;page-break-inside:avoid}
+.hs h3{margin:0 0 1.5mm;font-size:12.5pt;font-weight:900;display:flex;align-items:center;gap:2.5mm}
+.hs h3 .n{flex:none;width:7.5mm;height:7.5mm;border-radius:50%;background:#c8231e;color:#fff;display:inline-grid;place-items:center;font-size:10.5pt}
+.hs p{margin:0 0 2mm}
+.hs-grid{display:grid;grid-template-columns:1fr 1fr 30mm;gap:4mm;align-items:start}
+.hs-col{background:#f4f2ee;border-radius:3mm;padding:2.5mm 3.5mm}
+.hs-h{font-weight:900;font-size:11pt;margin-bottom:1mm}
+.hs-col ol{margin:0;padding-left:5mm}
+.hs-col li{margin:0 0 1.2mm;font-size:9.8pt}
+.sm{font-size:8.5pt;color:#6d6a64}
+.ico{display:inline-block;border:1px solid #888;border-radius:1mm;padding:0 1mm;font-size:8.5pt}
+.hs-phone{background:linear-gradient(160deg,#3b5b7a,#6b4b8a);border-radius:4mm;padding:4mm 2mm 3mm;text-align:center;color:#fff;font-size:8pt;line-height:1.3}
+.hs-phone img{width:15mm;height:15mm;border-radius:3.5mm;display:block;margin:0 auto 1.5mm;background:#fff}
+
+@media screen{
+  body{background:#f4f2ee;padding:0 0 40px}
+  .topbar{position:sticky;top:0;z-index:5;background:#141414;color:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+  .topbar a{color:#fff;text-decoration:none;font-weight:900;font-size:15px;border:1px solid #555;border-radius:99px;padding:6px 14px}
+  .topbar .grow{flex:1}
+  .topbar .pdf{font-weight:700;font-size:12px}
+  .wrapg{max-width:760px;margin:0 auto;padding:16px;background:#fff}
+  .step,.step.wide{grid-template-columns:1fr !important}
+  .step img{width:min(62vw,260px) !important;margin:0 auto}
+  .hs-grid{grid-template-columns:1fr !important}
+  .hs-icon{display:flex;flex-direction:column;align-items:center}
+  .hs-phone{width:120px}
+  .pb{page-break-before:auto}
+}
+@media print{.topbar{display:none}}
+</style></head><body>
+<div class="topbar"><a href="./">アプリを開く →</a><span class="grow"></span></div>
+<div class="wrapg">
+
+<div style="display:flex;align-items:center;gap:4mm;margin:0 0 4mm"><img src="guide/logo.png" style="width:14mm;border-radius:3mm"><div><div style="font-size:16pt;font-weight:900;line-height:1.2">MBGアプリ 使い方マニュアル</div><div style="font-size:9pt;color:#6d6a64">松田ジム・2026年12月版</div></div></div>
+<h2 class="part"><span>第1部</span>所属者の登録のしかた</h2>
+<p class="lead">ジムの所属者（会長・トレーナー・プロ選手・練習生・一般会員・学生）は、このアプリから自分で登録を申し込みます。ログインやアカウント作成は不要です。送った内容は管理者が確認してから一覧に載ります。</p>
+
+<div class="step"><div>
+  <h3><span class="n">1</span>アプリを開いて合言葉を入れる</h3>
+  <p>管理者から送られたリンクを開きます。</p>
+  <p class="url">simagonz3150-sys.github.io/boxing-app/gym/</p>
+  <p>MBGのロゴと入力欄が出たら、ジムで聞いた<b>合言葉</b>を入れて <span class="btn">開く</span> を押します。</p>
+  <p class="note">合言葉は一度入れれば、そのスマホでは次から入力不要です。合言葉はジムの人以外に教えないでください。</p>
+</div><img src="guide/g01_gate.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">2</span>「＋ 登録する」を押す</h3>
+  <p>アプリを開くと最初はカレンダーが出ます。上の <span class="btn w">所属者</span> タブを押し、右下の赤い <span class="btn">＋ 登録する</span> を押します。</p>
+  <p>上の分類ボタン（トレーナー・プロ選手・中学生など）を押すと、その分類の人だけを表示できます。</p>
+</div><img src="guide/g03_members.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">3</span>自分の情報を入れて送信する</h3>
+  <table>
+    <tr><th>顔写真</th><td>「顔写真を選ぶ」から撮影、または写真を選ぶ（必須）。顔が真ん中に来るように</td></tr>
+    <tr><th>日本の方／外国の方</th><td>名前の上で切り替えます</td></tr>
+    <tr><th>名前</th><td>日本の方：姓と名を分けて入力</td></tr>
+    <tr><th>ふりがな</th><td>日本の方：ひらがなで入力（姓と名の間に空白）</td></tr>
+    <tr><th>外国の方</th><td>名前をパスポートと同じローマ字で入力（例：John Smith）。カタカナは自動で入ります（直せます）。ニックネーム・通称も入れられます</td></tr>
+    <tr><th>分類</th><td>会長／トレーナー／プロ選手／練習生（プロ志望）／一般会員／大学生／高校生／中学生／小学生</td></tr>
+    <tr><th>学年</th><td>学生を選んだときだけ表示。今の学年を選ぶ</td></tr>
+    <tr><th>年齢・階級</th><td>年齢は数字だけ。階級は決まっていれば選ぶ</td></tr>
+  </table>
+  <p>入力できたら <span class="btn">送信する</span> を押します。</p>
+</div><img src="guide/g04_foreign.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">4</span>管理者の確認を待つ</h3>
+  <p>「送信しました」と出たら完了です。管理者が確認すると「所属者」の一覧に載ります。</p>
+  <ul>
+    <li>送信したあとは、自分で内容を直すことはできません</li>
+    <li>名前の間違い・写真の差し替え・削除をしたいときは、管理者に伝えてください</li>
+  </ul>
+</div><div></div></div>
+
+<div class="hs">
+  <h3><span class="n">5</span>ホーム画面に追加して、アプリのように使う</h3>
+  <p>ホーム画面に追加すると、<b>「MBGアプリ」のアイコン</b>からすぐ開けます。ブラウザのアドレス欄が消えて、普通のアプリのように全画面で使えます。</p>
+  <div class="hs-grid">
+    <div class="hs-col"><div class="hs-h">iPhone（Safari）</div>
+      <ol>
+        <li><b>Safari</b>でアプリのリンクを開く<br><span class="sm">LINEで開いた場合は、右下の「…」→「Safariで開く」</span></li>
+        <li>画面下の<b>共有ボタン</b>（<span class="ico">□↑</span>）を押す</li>
+        <li>メニューを下にスクロールして<b>「ホーム画面に追加」</b>を押す</li>
+        <li>名前が「MBGアプリ」になっているのを確認して、右上の<b>「追加」</b></li>
+      </ol></div>
+    <div class="hs-col"><div class="hs-h">Android（Chrome）</div>
+      <ol>
+        <li><b>Chrome</b>でアプリのリンクを開く</li>
+        <li>右上の<b>「︙」</b>（メニュー）を押す</li>
+        <li><b>「ホーム画面に追加」</b>（または「アプリをインストール」）を押す</li>
+        <li><b>「追加」</b>（または「インストール」）を押す</li>
+      </ol></div>
+    <div class="hs-icon"><div class="hs-phone"><img src="guide/logo.png" alt=""><div>MBGアプリ</div></div><div class="sm" style="text-align:center;margin-top:1.5mm">ホーム画面に<br>このアイコンが出ます</div></div>
+  </div>
+  <p class="note">合言葉は、ホーム画面のアイコンから開いたときにもう一度だけ入力が必要になることがあります。アイコンを削除してもアプリのデータは消えません。</p>
+</div>
+
+
+<div class="box"><h4>🌐 言語の切り替え（English・中文・한국어）</h4>
+<p style="margin:0">画面の上の <span class="btn w">日本語</span> <span class="btn w">English</span> <span class="btn w">中文</span> <span class="btn w">한국어</span> を押すと、ボタンや見出しがその言語になります。English・한국어 では名前がローマ字（例：Tomoki Shimabukuro）で出ます。「📘 使い方」も選んだ言語のマニュアルが開きます。選んだ言語はそのスマホで覚えています。</p>
+<p class="note">予定のメモなど、自分たちで入力した文章は日本語のままです。</p></div>
+
+</div>
+</body></html>
