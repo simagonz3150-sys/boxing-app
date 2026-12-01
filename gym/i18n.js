@@ -227,6 +227,7 @@ JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (�
 📨 登録の案内を送る|📨 Send registration invite|📨 发送注册通知|📨 등록 안내 보내기
 アプリのリンク・合言葉・登録のしかたを1つの文にしました。言語を選んで「コピー」し、LINEなどに貼り付けて送ってください。|The app link, passcode and steps in one message. Choose a language, tap "Copy" and paste it into LINE etc.|已将应用链接・口令・注册方法整理成一段文字。选择语言后点击“复制”，粘贴到LINE等发送。|앱 링크・암호・등록 방법을 하나의 문장으로 만들었습니다. 언어를 고르고 "복사"해서 LINE 등에 붙여 보내세요.
 📋 コピー|📋 Copy|📋 复制|📋 복사
+ジムのみんながお互いの顔と名前を覚えられるよう、顔写真のご登録をお願いいたします。お顔がはっきり写っている写真だと助かります。|So that everyone at the gym can learn each other's faces and names, we kindly ask you to add a photo of your face. A photo where your face is clearly visible would be very helpful.|为了让拳馆的大家能互相记住长相和名字，敬请登记您的照片。如能使用脸部清晰的照片，将不胜感激。|체육관 모두가 서로의 얼굴과 이름을 기억할 수 있도록 얼굴 사진 등록을 부탁드립니다. 얼굴이 잘 보이는 사진이면 큰 도움이 됩니다.
 LINEで送る|Send by LINE|用LINE发送|LINE으로 보내기
 ✉️ メール|✉️ Email|✉️ 邮件|✉️ 메일
 📤 その他|📤 Other|📤 其他|📤 기타
