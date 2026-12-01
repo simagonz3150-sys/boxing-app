@@ -48,9 +48,13 @@
   .fgrid{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0 4px}
   .frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
   .flabel{font-size:12px;color:var(--sub);width:36px;flex:none;white-space:nowrap}
+  .ctbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .ctb{display:block;text-align:center;padding:13px 8px;border-radius:12px;font-weight:700;font-size:14px;text-decoration:none;color:#fff}
+  .ctb.line{background:#06c755}.ctb.sms{background:#34c759}.ctb.mail{background:#2f6fde}.ctb.copy{background:#f1efea;color:var(--ink)}
   .minis{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
   .minis .mini{border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:99px;padding:6px 10px;font-size:12px;font-weight:600;min-height:32px}
   .minis .mini.done{background:var(--st4b);color:var(--st4);border-color:transparent}
+  .minis .mini.msg{background:#06c755;color:#fff;border-color:transparent}
   .minis .mini.warn{background:var(--accent-soft);color:var(--accent);border-color:transparent}
   .chip b{font-weight:600;margin-left:4px}
   .list{background:#fff;border-radius:var(--radius);border:1px solid var(--line);overflow:hidden;margin-top:8px}
@@ -616,10 +620,11 @@ function ticketRowHTML({ c, t }){
             <button class="pill ${t.guide === '未案内' ? 's0' : PILL[t.attend]}" onclick="toggleSt('${esc(c.id)}','attend')">${t.attend}</button>
             <button class="pill ${t.guide === '未案内' || (t.paid === '未入金' && !tQty(t)) ? 's0' : PILL[t.paid]}" onclick="toggleSt('${esc(c.id)}','paid')">${t.paid}</button>
           </div>
-          ${tQty(t) ? `<div class="minis" onclick="event.stopPropagation()">
-            <button class="mini ${t.ship === '配送済' ? 'done' : 'warn'}" onclick="toggleFlag('${esc(c.id)}','ship')">${t.ship === '配送済' ? '✓ 配送済' : '未達'}</button>
-            ${FLAGS.map(([f, l]) => `<button class="mini ${t[f] === '済' ? 'done' : ''}" onclick="toggleFlag('${esc(c.id)}','${f}')">${t[f] === '済' ? '✓ ' : ''}${l}</button>`).join('')}
-          </div>` : ''}
+          <div class="minis" onclick="event.stopPropagation()">
+            ${tQty(t) ? `<button class="mini ${t.ship === '配送済' ? 'done' : 'warn'}" onclick="toggleFlag('${esc(c.id)}','ship')">${t.ship === '配送済' ? '✓ 配送済' : '未達'}</button>
+            ${FLAGS.map(([f, l]) => `<button class="mini ${t[f] === '済' ? 'done' : ''}" onclick="toggleFlag('${esc(c.id)}','${f}')">${t[f] === '済' ? '✓ ' : ''}${l}</button>`).join('')}` : ''}
+            <button class="mini msg" onclick="openContact('${esc(c.id)}')">💬 連絡</button>
+          </div>
         </div>
       </div>`;
 }
@@ -736,7 +741,7 @@ function renderTicketSheet(){
   openSheet(`
     <h2>${esc(c.name)}<span class="muted" style="font-weight:400"> ${esc(c.honorific)}</span></h2>
     <div class="muted">${esc(ev.title)}・${esc(c.group||'')}</div>
-    ${c.phone ? `<div class="links"><a href="tel:${esc(c.phone)}">📞 電話する</a><a href="sms:${esc(c.phone)}">💬 SMS</a></div>` : ''}
+    <div class="links">${c.phone ? `<a href="tel:${esc(c.phone)}">📞 電話する</a>` : ''}<a href="#" onclick="event.preventDefault();openContact('${esc(c.id)}')">💬 メッセージを送る</a></div>
     <div class="sec"><label>① 案内</label>${seg('guide', GUIDE)}</div>
     <div class="sec"><label>② 参加</label>${seg('attend', ATTEND)}</div>
     <div class="sec"><label>③ 入金</label>${seg('paid', PAID)}</div>
@@ -960,7 +965,7 @@ function openCustomer(id){
   const f = (k, label, attrs='') => `<div class="f"><label class="fl">${label}</label><input class="inp" id="c_${k}" value="${esc(c[k])}" ${attrs}></div>`;
   openSheet(`
     <h2>${id ? '顧客を編集' : '顧客を追加'}</h2>
-    ${c.phone ? `<div class="links"><a href="tel:${esc(c.phone)}">📞 電話する</a><a href="sms:${esc(c.phone)}">💬 SMS</a></div>` : ''}
+    ${id ? `<div class="links">${c.phone ? `<a href="tel:${esc(c.phone)}">📞 電話する</a>` : ''}<a href="#" onclick="event.preventDefault();openContact('${esc(id)}')">💬 メッセージを送る</a></div>` : ''}
     <div class="two">${f('name','氏名 *')}${f('kana','ふりがな')}</div>
     <div class="two">
       <div class="f"><label class="fl">敬称</label><select class="inp" id="c_honorific">
@@ -969,6 +974,7 @@ function openCustomer(id){
     </div>
     <datalist id="glist">${groups().map(g => `<option value="${esc(g)}">`).join('')}</datalist>
     <div class="two">${f('phone','電話番号','type="tel" inputmode="tel"')}${f('email','メール','type="email"')}</div>
+    ${f('lineId','LINE ID（任意・わかれば）','placeholder="例：taro_123　IDが分かるとトークを直接開けます" autocapitalize="off"')}
     ${f('zip','郵便番号','inputmode="numeric" placeholder="4600000"')}
     ${f('addr1','住所（都道府県〜番地）','placeholder="例：愛知県名古屋市中区栄1-2-3"')}
     ${f('addr2','建物名・部屋番号（任意）','placeholder="例：サンプルマンション101号室"')}
@@ -990,7 +996,7 @@ function openCustomer(id){
     </div>`);
 }
 function saveCustomerSheet(id){
-  const keys = ['name','kana','honorific','group','phone','email','zip','addr1','addr2','company','memo'];
+  const keys = ['name','kana','honorific','group','phone','email','lineId','zip','addr1','addr2','company','memo'];
   const c = { ...(S.customers.find(x => x.id === id) || {}) };
   keys.forEach(k => c[k] = $('#c_' + k).value.trim());
   if (!c.name) { toast('氏名を入力してください'); return; }
@@ -1738,6 +1744,78 @@ function backCanvas(me){
     ctx.fillText('〒' + fmtZip(zip), mm(10), mm(H - 13)); }
   return cv;
 }
+/* ===== 顧客へのメッセージ（LINE・SMS・メール） ===== */
+let CT = null;
+const MSG_TYPES = ['案内', '郵送報告', 'お礼', '入金のお願い', '自由に書く'];
+function msgText(type, c, t, ev, me){
+  const nm = `${c.name ? String(c.name).split(/\s+/)[0] : ''}${c.honorific === '様' ? 'さん' : (c.honorific || 'さん')}`;
+  const my = me && me.name ? String(me.name).replace(/\s+/g, '').slice(0, 2) : '';
+  const dt = ev && ev.date ? new Date(ev.date + 'T00:00:00') : null;
+  const d = dt ? `${dt.getMonth() + 1}月${dt.getDate()}日（${'日月火水木金土'[dt.getDay()]}）` : '';
+  const title = ev ? String(ev.title || '') : '';
+  const seats = t && t.items.length ? t.items.map(i => `${i.seat}${i.qty > 1 ? '×' + i.qty : ''}${i.no ? '（' + i.no + '）' : ''}`).join('、') : '';
+  const amt = t ? tAmt(t) : 0;
+  const prices = seatsFor(S.eventId).map(x => `・${x.name} ${num(x.price).toLocaleString('ja-JP')}円`).join('\n');
+  const head = `${nm}\nお疲れ様です、${my || '島袋'}です。\n`;
+  switch (type) {
+    case '案内': return `${head}${d}に${title}${ev && ev.venue ? '（' + ev.venue + '）' : ''}で試合をします！\nよければ応援に来てもらえるとうれしいです。\n${prices ? '\nチケット\n' + prices + '\n' : ''}\nご検討よろしくお願いします！`;
+    case '郵送報告': return `${head}チケットを郵送しました！数日で届くと思います。${seats ? '\n座席：' + seats : ''}\n届いたら一言もらえるとありがたいです。\n${d}、応援よろしくお願いします！`;
+    case 'お礼': return `${head}先日は${title ? title + 'に' : ''}応援に来ていただき、本当にありがとうございました！\nおかげで最後まで戦い抜くことができました。\nこれからも応援よろしくお願いします！`;
+    case '入金のお願い': return `${head}チケット代${amt ? ' ' + amt.toLocaleString('ja-JP') + '円' : ''}${seats ? '（' + seats + '）' : ''}のお支払いをお願いできますでしょうか。\nご都合のよいときで大丈夫です。よろしくお願いします！`;
+    default: return `${head}`;
+  }
+}
+function openContact(cid){
+  const c = S.customers.find(x => x.id === cid); if (!c) return;
+  const t = getTicket(cid);
+  CT = { cid, type: CT && CT.cid === cid ? CT.type : (t && tQty(t) ? (t.ship === '配送済' ? 'お礼' : '郵送報告') : '案内') };
+  CT.text = msgText(CT.type, c, t, S.events.find(e => e.id === S.eventId), PR.me);
+  renderContact();
+  if (!PR.me) getAll(['profile']).then(d => { PR.me = (d.profile || []).find(x => x.id === 'me') || {}; if (CT && CT.cid === cid && $('#ct_text')) { CT.text = msgText(CT.type, c, t, S.events.find(e => e.id === S.eventId), PR.me); renderContact(); } }).catch(() => {});
+}
+function setMsgType(type){
+  const c = S.customers.find(x => x.id === CT.cid);
+  CT.type = type; CT.text = msgText(type, c, getTicket(CT.cid), S.events.find(e => e.id === S.eventId), PR.me); renderContact();
+}
+function renderContact(){
+  const c = S.customers.find(x => x.id === CT.cid);
+  const tel = String(c.phone || '').replace(/[^\d+]/g, '');
+  openSheet(`
+    <h2>${esc(c.name)}<span class="muted" style="font-weight:400"> ${esc(c.honorific)}</span>へ連絡</h2>
+    <div class="sec"><label>文面のひな形</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${MSG_TYPES.map(m =>
+      `<button class="chip ${CT.type === m ? 'on' : ''}" onclick="setMsgType('${m}')">${m}</button>`).join('')}</div></div>
+    <textarea class="inp" id="ct_text" style="min-height:190px;line-height:1.6" oninput="CT.text=this.value">${esc(CT.text)}</textarea>
+    <div class="muted" style="margin-top:4px">文面はここで自由に直せます。</div>
+    <div class="ctbtns">
+      <a class="ctb line" href="#" onclick="event.preventDefault();sendLine()">LINEで送る</a>
+      ${tel ? `<a class="ctb sms" href="#" onclick="event.preventDefault();sendSms('${esc(tel)}')">メッセージ（SMS）</a>` : ''}
+      ${c.email ? `<a class="ctb mail" href="mailto:${esc(c.email)}?body=" onclick="this.href='mailto:${esc(c.email)}?body='+encodeURIComponent(CT.text)" target="_blank">メール</a>` : ''}
+      <a class="ctb copy" href="#" onclick="event.preventDefault();copyMsg()">文面をコピー</a>
+    </div>
+    <div class="muted" style="margin-top:10px;line-height:1.7">
+      ${c.lineId ? '・LINE：まずトークが開きます（文面はコピー済み）。貼り付けて送ってください。' : '・LINE：送る相手を選ぶ画面が開き、文面が入った状態になります。LINE IDを顧客情報に入れると、その人のトークを直接開けます。'}<br>
+      ${tel ? '・SMS：その人宛てのメッセージ画面が文面入りで開きます。' : '・電話番号が未登録のため、SMSは使えません。'}
+    </div>`);
+}
+function openOut(url){ const w = window.open(url, '_blank'); if (!w) location.href = url; }
+function copyMsg(silent){
+  const text = CT.text;
+  const done = () => { if (!silent) toast('文面をコピーしました'); };
+  try { navigator.clipboard.writeText(text).then(done, () => { fallbackCopy(text); done(); }); }
+  catch (e) { fallbackCopy(text); done(); }
+}
+function fallbackCopy(text){ const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); }
+function sendLine(){
+  const c = S.customers.find(x => x.id === CT.cid);
+  if (c.lineId) { copyMsg(true); toast('文面をコピーしました。トークに貼り付けてください'); openOut('https://line.me/R/ti/p/~' + encodeURIComponent(String(c.lineId).replace(/^@?~?/, ''))); }
+  else openOut('https://line.me/R/msg/text/?' + encodeURIComponent(CT.text));
+}
+function sendSms(tel){
+  // iPhone は「&body=」、Android は「?body=」
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  location.href = `sms:${tel}${ios ? '&' : '?'}body=${encodeURIComponent(CT.text)}`;
+}
+
 /* ===== チケット代を渡す封筒（内訳・興行名・日付・自分の名前） ===== */
 let PAY = null;
 const payPref = () => { try { return Object.assign({ mode: 'A', unpaid: true }, JSON.parse(localStorage.getItem('pay_pref') || '{}')); } catch (e) { return { mode: 'A', unpaid: true }; } };
