@@ -224,6 +224,13 @@ JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (�
 試合のあと|After the fight|赛后|경기 후
 ＋ 項目を追加|＋ Add item|＋ 添加项目|＋ 항목 추가
 休|Off|休|휴
+日本の方|Japanese|日本人|일본인
+外国の方 / Foreign|Foreign|外国人 / Foreign|외국인 / Foreign
+名前（ローマ字） / Name|Name (alphabet)|姓名（罗马字）|이름 (알파벳)
+パスポートと同じ書き方 / as in passport|as in your passport|与护照相同|여권과 같이
+カタカナ表記 / Katakana|Katakana|片假名|가타카나
+自動で入ります。直せます|Filled in automatically; you can edit it|自动填写，可修改|자동 입력, 수정 가능
+ニックネーム・通称 / Nickname|Nickname|昵称・通称|닉네임・통칭
 取り込む|Import|导入|가져오기
 ボクシングモバイルの試合予定を取り込む・更新する|Import / update fights from Boxing Mobile|从Boxing Mobile导入・更新比赛日程|복싱 모바일 경기 일정 가져오기・업데이트
 ボクシングモバイルの選手を取り込む|Import boxers from Boxing Mobile|从Boxing Mobile导入选手|복싱 모바일 선수 가져오기
@@ -282,6 +289,12 @@ function rules(t, L){
     if(L==="en") return `${f} fights ${w}W${wk||""}${l?` ${l}L${lk||""}`:""}${dr?` ${dr}D`:""}`;
     if(L==="ko") return `${f}전 ${w}승${wk||""}${l?` ${l}패${lk||""}`:""}${dr?` ${dr}무`:""}`;
     return `${f}战${w}胜${wk||""}${l?`${l}负${lk||""}`:""}${dr?`${dr}平`:""}`; });
+  const hd = t.match(/^(.+)（(\d+)）$/); if(hd && dict[L].has(hd[1])) return `${dict[L].get(hd[1])} (${hd[2]})`;
+  t = t.replace(/^戦績：/, dict[L].get("戦績：")||"");
+  t = t.replace(/(\d+)歳/g, (m,n)=> L==="en" ? `${n} yrs` : L==="ko" ? `${n}세` : `${n}岁`);
+  t = t.replace(/(小学|中学|高校|大学)(\d)年/g, (m,k,n)=>{ const i = ["小学","中学","高校","大学"].indexOf(k);
+    return L==="en" ? `${["Elementary","Junior high","High school","University"][i]} yr ${n}` : L==="ko" ? `${["초등","중학","고교","대학"][i]} ${n}학년` : `${["小学","初中","高中","大学"][i]}${n}年级`; });
+  t = t.replace(/([^\s・]+)出身/g, (m,pl)=> L==="en" ? `from ${pl}` : L==="ko" ? `${pl} 출신` : `${pl}人`);
   for(const [a,b] of phr[L]) if(t.includes(a)) t = t.split(a).join(b);
   t = t.replace(/(\d+)回戦/g, (m,n)=> L==="en" ? ` ${n} rounds` : L==="ko" ? ` ${n}라운드` : `${n}回合`);
   t = t.replace(/(\d+)位/g, (m,n)=> L==="en" ? ` #${n}` : L==="ko" ? ` ${n}위` : `第${n}名`);
@@ -318,7 +331,12 @@ function walk(root, L){
 let L = "ja"; try{ L = localStorage.getItem("mbgLang") || "ja"; }catch(e){}
 if(!COL[L]) L = "ja";
 let queued = false;
-const run = () => { queued = false; walk(document.body, L); document.documentElement.lang = L==="ja"?"ja":L; };
+function names(){
+  const roman = L==="en" || L==="ko";
+  document.querySelectorAll("[data-en]").forEach(el=>{ if(!el.hasAttribute("data-ja")) el.setAttribute("data-ja", el.textContent);
+    const v = roman ? el.getAttribute("data-en") : el.getAttribute("data-ja"); if(el.textContent !== v) el.textContent = v; });
+}
+const run = () => { queued = false; names(); walk(document.body, L); document.documentElement.lang = L==="ja"?"ja":L; };
 const mo = new MutationObserver(() => { if(L!=="ja" && !queued){ queued = true; requestAnimationFrame(run); } });
 function start(){ mo.observe(document.body, {childList:true, subtree:true, characterData:true}); if(L!=="ja") run(); mark(); }
 const mark = () => document.querySelectorAll(".langbar button").forEach(b=>b.classList.toggle("on", b.dataset.lang===L));
