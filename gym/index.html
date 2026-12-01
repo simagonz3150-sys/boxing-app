@@ -20,14 +20,15 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{max-width:100%;overflow-x:hidden;margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,textarea,select{font:inherit;color:inherit}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}
 main.wrap{padding-bottom:120px}
 header.top{background:#141414;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 0 0;position:sticky;top:0;z-index:5}
 .brand{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;min-width:0}
 .blogo{width:30px;height:30px;border-radius:8px;flex:none;background:#fff}
-.brand h1{font-size:19px;font-weight:900;margin:0;letter-spacing:.02em;white-space:nowrap;flex:none}
+.brand h1{font-size:19px;font-weight:900;margin:0;letter-spacing:.02em;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.brand .grow{min-width:4px}
 .brand .badge{font-size:11px;background:var(--accent);padding:2px 8px;border-radius:99px;font-weight:700;white-space:nowrap;flex:none}
 .brand .grow{flex:1}
 .langbar{display:flex;align-items:center;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
@@ -232,6 +233,10 @@ details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:16p
 /* manual */
 .hguide{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:#fff;text-decoration:none;border:1px solid #555;border-radius:99px;padding:4px 9px}
 @media (max-width:360px){.brand h1{font-size:17px}.hguide{padding:4px 7px;font-size:11px}}
+html[lang="en"] .brand h1,html[lang="ko"] .brand h1{font-size:17px}
+/* 外国語ではこども用も同じマニュアルなので「こども」ボタンは出さない */
+html:not([lang="ja"]) .hguide[href*="kids"],html:not([lang="ja"]) .hguide.kids{display:none}
+html[lang="en"] .hguide,html[lang="ko"] .hguide,html[lang="zh-CN"] .hguide{padding:4px 7px;font-size:11px}
 .guide-btn{display:block;margin:18px 0 0;padding:12px 14px;background:#141414;color:#fff;border-radius:14px;text-decoration:none;font-weight:900;font-size:15px}
 .guide-btn small{display:block;font-weight:400;font-size:12px;color:#bbb;margin-top:2px}
 .mjump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
@@ -293,7 +298,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><img class="blogo" src="apple-touch-icon.png?v=1" alt=""><h1>松田ジム</h1><span class="badge" id="adminBadge" hidden>管理者</span><span class="grow"></span><a class="hguide" href="guide.html?v=2">📘 使い方</a><a class="hguide" href="guide-kids.html?v=2">🔰 こども</a></div>
+    <div class="brand"><img class="blogo" src="apple-touch-icon.png?v=1" alt=""><h1>松田ジム</h1><span class="badge" id="adminBadge" hidden>管理者</span><span class="grow"></span><a class="hguide" href="guide.html?v=2">📘 使い方</a><a class="hguide kids" href="guide-kids.html?v=2">🔰 こども</a></div>
     <div class="langbar notranslate" translate="no"><span class="lg-ic">🌐</span><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="zh-CN">中文</button><button type="button" data-lang="ko">한국어</button></div>
     <nav class="tabs" id="tabs"></nav>
   </div>
@@ -1938,7 +1943,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261201-3";
+  const APP_VER = "20261201-5";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
