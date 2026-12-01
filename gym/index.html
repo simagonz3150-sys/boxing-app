@@ -391,6 +391,10 @@ let unsubPending = null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const WD = ["日","月","火","水","木","金","土"];
+const curLang = () => { try{ return localStorage.getItem("mbgLang") || "ja"; }catch(e){ return "ja"; } };
+const WD_L = {en:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], "zh-CN":["日","一","二","三","四","五","六"], ko:["일","월","화","수","목","금","토"]};
+const HRS_L = {en:["Weekdays","Sat","Sun","Holidays"], "zh-CN":["平日","周六","周日","节假日"], ko:["평일","토","일","공휴일"]};
+window.addEventListener("mbglang", ()=>render());
 function fmtDate(d){ if(!d) return ""; const t=new Date(d+"T00:00:00"); if(isNaN(t)) return d; return `${t.getFullYear()}年${t.getMonth()+1}月${t.getDate()}日（${WD[t.getDay()]}）`; }
 function todayStr(){ const t=new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; }
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>t.style.display="none",2600); }
@@ -1143,9 +1147,9 @@ function viewCalendar(){
       ${CAL_FILTERS.map(([k,col])=>`<button type="button" class="cflt ${calShow(k)?"on":""}" data-act="cal-flt" data-k="${k}" style="--c:${col}"><i class="cbox">${calShow(k)?"✓":""}</i>${k}</button>`).join("")}
       ${CAL_FILTERS.some(([k])=>!calShow(k))?`<button type="button" class="cflt all" data-act="cal-flt" data-k="*">全部表示</button>`:""}
 </div>
-    <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b>平日</b><span>17:00〜21:00</span><b>土</b><span>16:00〜 一斉練習</span><b>日</b><span>定休日</span><b>祝日</b><span>プロのみ（練習希望者要相談）</span></div>
+    <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b class="notranslate" translate="no">${(HRS_L[curLang()]||["平日"])[0]}</b><span>17:00〜21:00</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,"土"])[1]}</b><span>16:00〜 一斉練習</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,"日"])[2]}</b><span>定休日</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,0,"祝日"])[3]}</b><span>プロのみ（練習希望者要相談）</span></div>
       ${state.calMonth!==today.slice(0,7)?`<button class="btn sm" data-act="cal-today" style="padding:2px 8px;margin-left:6px">今日</button>`:""}</div>
-    <div class="cal">${["日","月","火","水","木","金","土"].map((w,i)=>`<div class="cw ${i===0?"sun":i===6?"sat":""}">${w}</div>`).join("")}`;
+    <div class="cal">${(WD_L[curLang()]||WD).map((w,i)=>`<div class="cw notranslate ${i===0?"sun":i===6?"sat":""}" translate="no">${w}</div>`).join("")}`;
   for(let i=0;i<42;i++){
     const d = new Date(start); d.setDate(start.getDate()+i); const ds = ymd(d);
     if(i>=35 && d.getMonth()!==mo-1) break;
@@ -1156,7 +1160,7 @@ function viewCalendar(){
         if(x.kind==="スパーリング"){ const ids = sparMemberIds(x.c); if(ids.length) return `<span class="ct-sp">${ids.map(id=>{ const m=state.members.find(z=>z.id===id); return `<i>${esc((m?.sei||"?").slice(0,1))}</i>`; }).join("")}</span>`; }
         return `<span class="ct" style="background:${c}">${esc(label)}</span>`; }));
     h += `<button class="cd ${d.getMonth()!==mo-1?"out":""} ${ds===today?"today":""} ${ds===state.calDay?"sel":""} ${off?"off":""} ${d.getDay()===0||hol?"sun":d.getDay()===6?"sat":""}" data-act="cal-day" data-d="${ds}">
-      <span class="cn">${d.getDate()}</span>${tags.slice(0,3).join("")}${tags.length>3?`<span class="cmore">+${tags.length-3}</span>`:""}</button>`;
+      <span class="cn notranslate" translate="no">${d.getDate()}</span>${tags.slice(0,3).join("")}${tags.length>3?`<span class="cmore">+${tags.length-3}</span>`:""}</button>`;
   }
   h += `</div>`;
   const sel = state.calDay, items = dayItems(sel), hr = hoursOf(sel);
@@ -1770,7 +1774,7 @@ render();
   document.addEventListener("click", e => { const b = e.target.closest(".langbar button"); if(!b) return; const lang = b.dataset.lang; if(lang===cur) return;
     cur = lang; try{ localStorage.setItem(KEY, lang); }catch(e){} mark();
     if(lang==="ja"){ clearCookie(); location.reload(); return; }
-    setCookie("/ja/"+lang); load(); apply(lang); });
+    setCookie("/ja/"+lang); window.dispatchEvent(new Event("mbglang")); load(); apply(lang); });
   mark();
   if(cur!=="ja"){ setCookie("/ja/"+cur); load(); apply(cur); }
 })();
