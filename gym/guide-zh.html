@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>使用手册｜MBG应用</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<style>
+@page{size:A4;margin:14mm 14mm 16mm}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans CJK JP","Noto Sans JP","Hiragino Sans",sans-serif;color:#1b1b1b;font-size:10.5pt;line-height:1.65;margin:0}
+.cover{height:262mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always}
+.cover img{width:46mm;border-radius:10mm}
+.cover h1{font-size:26pt;margin:10mm 0 2mm;font-weight:900}
+.cover .sub{font-size:13pt;color:#6d6a64}
+.cover .toc{margin-top:16mm;text-align:left;border:1px solid #e3dfd8;border-radius:4mm;padding:6mm 10mm;font-size:11.5pt}
+.cover .toc b{color:#c8231e}
+.cover .date{margin-top:12mm;font-size:9pt;color:#8f897e}
+h2.part{background:#141414;color:#fff;font-size:16pt;font-weight:900;padding:4mm 6mm;border-radius:3mm;margin:0 0 4mm}
+h2.part span{display:inline-block;background:#c8231e;border-radius:2mm;padding:0 3mm;margin-right:3mm;font-size:12pt;vertical-align:2px}
+.lead{background:#f4f2ee;border-radius:3mm;padding:3mm 5mm;margin:0 0 5mm;font-size:10pt}
+.step{display:grid;grid-template-columns:1fr 44mm;gap:6mm;align-items:start;margin:0 0 4mm;break-inside:avoid;page-break-inside:avoid}
+.step.wide{grid-template-columns:1fr 52mm 52mm}
+.step h3{margin:0 0 1.5mm;font-size:12.5pt;font-weight:900;display:flex;align-items:center;gap:2.5mm}
+.step h3 .n{flex:none;width:7.5mm;height:7.5mm;border-radius:50%;background:#c8231e;color:#fff;display:inline-grid;place-items:center;font-size:10.5pt}
+.step p{margin:0 0 1.5mm}
+.step ul{margin:0 0 1.5mm;padding-left:5mm}
+.step li{margin:0 0 .8mm}
+.step img{width:44mm;border:1px solid #d9d4cb;border-radius:3mm;display:block}
+.btn{display:inline-block;background:#c8231e;color:#fff;font-weight:700;border-radius:99px;padding:0 2.5mm;font-size:9.5pt}
+.btn.w{background:#fff;color:#1b1b1b;border:1px solid #bbb}
+.note{font-size:9pt;color:#6d6a64;background:#faf9f6;border-left:3px solid #c8231e;padding:1.5mm 3mm;margin:2mm 0 0}
+.box{border:1px solid #e3dfd8;border-radius:3mm;padding:3mm 5mm;margin:0 0 5mm;break-inside:avoid}
+.box h4{margin:0 0 1mm;font-size:11pt}
+table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:1mm 0}
+td,th{border:1px solid #e3dfd8;padding:1.5mm 2.5mm;text-align:left;vertical-align:top}
+th{background:#f4f2ee;width:28%}
+.pb{page-break-before:always}
+.url{font-family:ui-monospace,Menlo,monospace;font-size:9.5pt;background:#f4f2ee;border-radius:1.5mm;padding:.5mm 2mm}
+.hs{border:2px solid #141414;border-radius:4mm;padding:4mm 5mm;margin:0 0 4mm;break-inside:avoid;page-break-inside:avoid}
+.hs h3{margin:0 0 1.5mm;font-size:12.5pt;font-weight:900;display:flex;align-items:center;gap:2.5mm}
+.hs h3 .n{flex:none;width:7.5mm;height:7.5mm;border-radius:50%;background:#c8231e;color:#fff;display:inline-grid;place-items:center;font-size:10.5pt}
+.hs p{margin:0 0 2mm}
+.hs-grid{display:grid;grid-template-columns:1fr 1fr 30mm;gap:4mm;align-items:start}
+.hs-col{background:#f4f2ee;border-radius:3mm;padding:2.5mm 3.5mm}
+.hs-h{font-weight:900;font-size:11pt;margin-bottom:1mm}
+.hs-col ol{margin:0;padding-left:5mm}
+.hs-col li{margin:0 0 1.2mm;font-size:9.8pt}
+.sm{font-size:8.5pt;color:#6d6a64}
+.ico{display:inline-block;border:1px solid #888;border-radius:1mm;padding:0 1mm;font-size:8.5pt}
+.hs-phone{background:linear-gradient(160deg,#3b5b7a,#6b4b8a);border-radius:4mm;padding:4mm 2mm 3mm;text-align:center;color:#fff;font-size:8pt;line-height:1.3}
+.hs-phone img{width:15mm;height:15mm;border-radius:3.5mm;display:block;margin:0 auto 1.5mm;background:#fff}
+
+@media screen{
+  body{background:#f4f2ee;padding:0 0 40px}
+  .topbar{position:sticky;top:0;z-index:5;background:#141414;color:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+  .topbar a{color:#fff;text-decoration:none;font-weight:900;font-size:15px;border:1px solid #555;border-radius:99px;padding:6px 14px}
+  .topbar .grow{flex:1}
+  .topbar .pdf{font-weight:700;font-size:12px}
+  .wrapg{max-width:760px;margin:0 auto;padding:16px;background:#fff}
+  .step,.step.wide{grid-template-columns:1fr !important}
+  .step img{width:min(62vw,260px) !important;margin:0 auto}
+  .hs-grid{grid-template-columns:1fr !important}
+  .hs-icon{display:flex;flex-direction:column;align-items:center}
+  .hs-phone{width:120px}
+  .pb{page-break-before:auto}
+}
+@media print{.topbar{display:none}}
+</style></head><body>
+<div class="topbar"><a href="./">← 返回应用</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=4" target="_blank" rel="noopener">PDF（日语）</a></div>
+<div class="wrapg">
+
+<div style="display:flex;align-items:center;gap:4mm;margin:0 0 4mm"><img src="guide/logo.png" style="width:14mm;border-radius:3mm"><div><div style="font-size:16pt;font-weight:900;line-height:1.2">MBG应用 使用手册</div><div style="font-size:9pt;color:#6d6a64">松田拳馆・2026年11月版</div></div></div>
+<h2 class="part"><span>第1部分</span>成员注册方法</h2>
+<p class="lead">拳馆的成员（会长・教练・职业选手・练习生・普通会员・学生）通过本应用自行申请注册。无需登录或创建账户。提交的内容经管理员确认后才会显示在列表中。</p>
+
+<div class="step"><div>
+  <h3><span class="n">1</span>打开应用并输入口令</h3>
+  <p>打开管理员发来的链接。</p>
+  <p class="url">simagonz3150-sys.github.io/boxing-app/gym/</p>
+  <p>出现MBG标志和输入框后，输入在拳馆得知的<b>口令</b>，然后点击 <span class="btn">打开</span> 。</p>
+  <p class="note">口令在同一部手机上输入一次后，下次无需再输入。请不要告诉拳馆以外的人。</p>
+</div><img src="guide/01_gate.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">2</span>点击“＋ 注册”</h3>
+  <p>在“成员”页面，点击右下角红色的 <span class="btn">＋ 注册</span> 。</p>
+  <p>点击上方的分类按钮（教练・职业选手・初中生等），可以只显示该分类的人。</p>
+</div><img src="guide/02_members.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">3</span>填写个人信息并提交</h3>
+  <table>
+    <tr><th>照片</th><td>通过“选择照片”拍摄或选择照片（必填）。请让脸位于中间</td></tr>
+    <tr><th>姓名</th><td>分别输入姓和名（外国人请选“外国人”，用字母输入姓名）</td></tr>
+    <tr><th>读音</th><td>用平假名输入（仅限日本人）</td></tr>
+    <tr><th>分类</th><td>会长／教练／职业选手／练习生（志向职业）／普通会员／大学生／高中生／初中生／小学生</td></tr>
+    <tr><th>年级</th><td>仅在选择学生时显示。选择现在的年级</td></tr>
+    <tr><th>年龄・级别</th><td>年龄只填数字。如有级别请选择</td></tr>
+  </table>
+  <p>填写完成后，点击 <span class="btn">提交</span> 。</p>
+</div><img src="guide/03_form.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">4</span>等待管理员确认</h3>
+  <p>出现“已提交”即完成。管理员确认后会显示在“成员”列表中。</p>
+  <ul>
+    <li>提交后无法自行修改内容</li>
+    <li>如需更正姓名、更换照片或删除，请联系管理员</li>
+  </ul>
+</div><div></div></div>
+
+<div class="hs">
+  <h3><span class="n">5</span>添加到主屏幕，像应用一样使用</h3>
+  <p>添加到主屏幕后，可以从<b>“MBG应用”图标</b>直接打开。浏览器的地址栏会消失，像普通应用一样全屏使用。</p>
+  <div class="hs-grid">
+    <div class="hs-col"><div class="hs-h">iPhone（Safari）</div>
+      <ol>
+        <li><b>Safari</b>中打开应用链接<br><span class="sm">如果在LINE中打开，点击右下角“…”→“在Safari中打开”</span></li>
+        <li>在页面下方的<b>分享按钮</b>（<span class="ico">□↑</span>）</li>
+        <li>向下滚动菜单，点击<b>“添加到主屏幕”</b> </li>
+        <li>确认名称为“MBGアプリ”后，点击右上角的<b>“添加”</b></li>
+      </ol></div>
+    <div class="hs-col"><div class="hs-h">Android（Chrome）</div>
+      <ol>
+        <li><b>Chrome</b>中打开应用链接</li>
+        <li>点击右上角的<b>「︙」</b>（菜单）</li>
+        <li><b>“添加到主屏幕”</b>（或“安装应用”）</li>
+        <li><b>“添加”</b>（或“安装”）</li>
+      </ol></div>
+    <div class="hs-icon"><div class="hs-phone"><img src="guide/logo.png" alt=""><div>MBG应用</div></div><div class="sm" style="text-align:center;margin-top:1.5mm">主屏幕上<br>会出现这个图标</div></div>
+  </div>
+  <p class="note">从主屏幕图标打开时，可能需要再输入一次口令。删除图标不会删除应用数据。</p>
+</div>
+
+<h2 class="part pb"><span>第2部分</span>成为负责人后</h2>
+<p class="lead">负责人负责决定每场比赛的<b>支援成员</b>（谁・在哪场比赛・担任什么角色）。从管理员处获得“负责人ID”后，即可操作支援成员页面。</p>
+
+<div class="box"><h4>负责人可以做的事</h4>
+<table>
+<tr><th>可以</th><td>添加・移除支援成员／分配角色／填写前往现场的计划／勾选和编辑确认事项／添加和重命名角色</td></tr>
+<tr><th>不可以</th><td>编辑成员・比赛日程・门票・手册・排名（仅限管理员）</td></tr>
+</table></div>
+
+<div class="step"><div>
+  <h3><span class="n">1</span>打开比赛的“👥 支援”</h3>
+  <p>在“比赛日程”页面，点击负责比赛日期右侧的 <span class="btn w">👥 支援</span> 。</p>
+  <p class="note">结束的比赛会移到“已结束”。记录会保留。</p>
+</div><img src="guide/04_events.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">2</span>输入负责人ID（仅第一次）</h3>
+  <p>在支援成员页面最下方，点击 <span class="btn w">输入负责人ID</span> ，输入从管理员处获得的8位ID（例：ABCD-2345），然后点击 <span class="btn">确定</span>。</p>
+  <p>标题旁出现“有编辑权限”即成功。该手机下次无需再输入。</p>
+  <p class="note">请不要把负责人ID告诉他人。管理员删除ID后将立即无法操作。</p>
+</div><img src="guide/06_leader_enter.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">3</span>添加支援成员</h3>
+  <p>点击右下角的 <span class="btn">＋ 添加成员</span> ，会显示带照片的成员。按分类筛选，勾选帮忙的人，然后点击 <span class="btn">添加N人</span>。</p>
+  <p>要移除时，打开下方的“成员列表・移除”，点击 <b>移除</b> （成员注册不会被删除）。</p>
+</div><img src="guide/10_picker.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">4</span>填写前往现场的计划</h3>
+  <p>在页面最上方“前往现场的计划”中点击 <span class="btn w">编辑</span> 进行填写。</p>
+  <ul>
+    <li><b>一起去的成员</b>：集合地点・集合时间</li>
+    <li><b>现场集合的成员</b>：集合时间（地点可选）</li>
+    <li><b>成员分配</b>：逐个点击“一起／现场／未定”</li>
+  </ul>
+</div><img src="guide/11_plan.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">5</span>分配角色</h3>
+  <p><b>共通事项</b>（负责人・场地布置等整场比赛一个）和<b>每场比赛的选手</b>（计时员・水桶等）两部分。</p>
+  <p>点击各角色右侧的 <span class="btn w">选择</span> ，勾选负责的人，然后点击 <span class="btn">确定</span>。</p>
+  <p>在共通事项中被设为“负责人”的人，名字在每一行都会显示为<b style="color:#c8231e">红色</b>。</p>
+</div><img src="guide/07_support_top.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">6</span>勾选确认事项</h3>
+  <p>每场比赛标题下方有带复选框的确认事项。完成后点击勾选（立即保存）。</p>
+  <p>会显示“确认事项 3/5”这样的进度，全部完成后数字变绿。</p>
+</div><img src="guide/08_support_mid.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">7</span>添加项目・修改名称</h3>
+  <p>在页面下方的 <span class="btn w">编辑确认事项</span>・<span class="btn w">编辑角色项目</span> 中，可以添加・删除・排序（↑）・修改名称。</p>
+  <p>修改名称后，已分配的人和勾选会保留。</p>
+  <p class="note">项目在所有比赛中通用。修改后其他比赛的显示也会改变。</p>
+</div><img src="guide/13_roles.jpg" alt=""></div>
+
+<div class="box"><h4>遇到问题时</h4>
+<table>
+<tr><th>出现“此负责人ID已无法使用”</th><td>ID已被删除或更改。请向管理员索取新ID</td></tr>
+<tr><th>回到了口令页面</th><td>口令已更改。请向管理员询问新口令</td></tr>
+<tr><th>想取消负责人身份</th><td>在支援成员页面最下方点击“取消此手机的负责人身份”</td></tr>
+</table></div>
+</div>
+</body></html>

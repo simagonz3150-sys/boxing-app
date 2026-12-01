@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>사용 설명서｜MBG 앱</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<style>
+@page{size:A4;margin:14mm 14mm 16mm}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans CJK JP","Noto Sans JP","Hiragino Sans",sans-serif;color:#1b1b1b;font-size:10.5pt;line-height:1.65;margin:0}
+.cover{height:262mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always}
+.cover img{width:46mm;border-radius:10mm}
+.cover h1{font-size:26pt;margin:10mm 0 2mm;font-weight:900}
+.cover .sub{font-size:13pt;color:#6d6a64}
+.cover .toc{margin-top:16mm;text-align:left;border:1px solid #e3dfd8;border-radius:4mm;padding:6mm 10mm;font-size:11.5pt}
+.cover .toc b{color:#c8231e}
+.cover .date{margin-top:12mm;font-size:9pt;color:#8f897e}
+h2.part{background:#141414;color:#fff;font-size:16pt;font-weight:900;padding:4mm 6mm;border-radius:3mm;margin:0 0 4mm}
+h2.part span{display:inline-block;background:#c8231e;border-radius:2mm;padding:0 3mm;margin-right:3mm;font-size:12pt;vertical-align:2px}
+.lead{background:#f4f2ee;border-radius:3mm;padding:3mm 5mm;margin:0 0 5mm;font-size:10pt}
+.step{display:grid;grid-template-columns:1fr 44mm;gap:6mm;align-items:start;margin:0 0 4mm;break-inside:avoid;page-break-inside:avoid}
+.step.wide{grid-template-columns:1fr 52mm 52mm}
+.step h3{margin:0 0 1.5mm;font-size:12.5pt;font-weight:900;display:flex;align-items:center;gap:2.5mm}
+.step h3 .n{flex:none;width:7.5mm;height:7.5mm;border-radius:50%;background:#c8231e;color:#fff;display:inline-grid;place-items:center;font-size:10.5pt}
+.step p{margin:0 0 1.5mm}
+.step ul{margin:0 0 1.5mm;padding-left:5mm}
+.step li{margin:0 0 .8mm}
+.step img{width:44mm;border:1px solid #d9d4cb;border-radius:3mm;display:block}
+.btn{display:inline-block;background:#c8231e;color:#fff;font-weight:700;border-radius:99px;padding:0 2.5mm;font-size:9.5pt}
+.btn.w{background:#fff;color:#1b1b1b;border:1px solid #bbb}
+.note{font-size:9pt;color:#6d6a64;background:#faf9f6;border-left:3px solid #c8231e;padding:1.5mm 3mm;margin:2mm 0 0}
+.box{border:1px solid #e3dfd8;border-radius:3mm;padding:3mm 5mm;margin:0 0 5mm;break-inside:avoid}
+.box h4{margin:0 0 1mm;font-size:11pt}
+table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:1mm 0}
+td,th{border:1px solid #e3dfd8;padding:1.5mm 2.5mm;text-align:left;vertical-align:top}
+th{background:#f4f2ee;width:28%}
+.pb{page-break-before:always}
+.url{font-family:ui-monospace,Menlo,monospace;font-size:9.5pt;background:#f4f2ee;border-radius:1.5mm;padding:.5mm 2mm}
+.hs{border:2px solid #141414;border-radius:4mm;padding:4mm 5mm;margin:0 0 4mm;break-inside:avoid;page-break-inside:avoid}
+.hs h3{margin:0 0 1.5mm;font-size:12.5pt;font-weight:900;display:flex;align-items:center;gap:2.5mm}
+.hs h3 .n{flex:none;width:7.5mm;height:7.5mm;border-radius:50%;background:#c8231e;color:#fff;display:inline-grid;place-items:center;font-size:10.5pt}
+.hs p{margin:0 0 2mm}
+.hs-grid{display:grid;grid-template-columns:1fr 1fr 30mm;gap:4mm;align-items:start}
+.hs-col{background:#f4f2ee;border-radius:3mm;padding:2.5mm 3.5mm}
+.hs-h{font-weight:900;font-size:11pt;margin-bottom:1mm}
+.hs-col ol{margin:0;padding-left:5mm}
+.hs-col li{margin:0 0 1.2mm;font-size:9.8pt}
+.sm{font-size:8.5pt;color:#6d6a64}
+.ico{display:inline-block;border:1px solid #888;border-radius:1mm;padding:0 1mm;font-size:8.5pt}
+.hs-phone{background:linear-gradient(160deg,#3b5b7a,#6b4b8a);border-radius:4mm;padding:4mm 2mm 3mm;text-align:center;color:#fff;font-size:8pt;line-height:1.3}
+.hs-phone img{width:15mm;height:15mm;border-radius:3.5mm;display:block;margin:0 auto 1.5mm;background:#fff}
+
+@media screen{
+  body{background:#f4f2ee;padding:0 0 40px}
+  .topbar{position:sticky;top:0;z-index:5;background:#141414;color:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+  .topbar a{color:#fff;text-decoration:none;font-weight:900;font-size:15px;border:1px solid #555;border-radius:99px;padding:6px 14px}
+  .topbar .grow{flex:1}
+  .topbar .pdf{font-weight:700;font-size:12px}
+  .wrapg{max-width:760px;margin:0 auto;padding:16px;background:#fff}
+  .step,.step.wide{grid-template-columns:1fr !important}
+  .step img{width:min(62vw,260px) !important;margin:0 auto}
+  .hs-grid{grid-template-columns:1fr !important}
+  .hs-icon{display:flex;flex-direction:column;align-items:center}
+  .hs-phone{width:120px}
+  .pb{page-break-before:auto}
+}
+@media print{.topbar{display:none}}
+</style></head><body>
+<div class="topbar"><a href="./">← 앱으로 돌아가기</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=4" target="_blank" rel="noopener">PDF (일본어)</a></div>
+<div class="wrapg">
+
+<div style="display:flex;align-items:center;gap:4mm;margin:0 0 4mm"><img src="guide/logo.png" style="width:14mm;border-radius:3mm"><div><div style="font-size:16pt;font-weight:900;line-height:1.2">MBG 앱 사용 설명서</div><div style="font-size:9pt;color:#6d6a64">마쓰다 체육관・2026년 11월판</div></div></div>
+<h2 class="part"><span>제1부</span>소속 등록 방법</h2>
+<p class="lead">체육관 소속(회장・트레이너・프로 선수・연습생・일반 회원・학생)은 이 앱에서 직접 등록을 신청합니다. 로그인이나 계정 만들기는 필요 없습니다. 보낸 내용은 관리자가 확인한 뒤 목록에 올라갑니다.</p>
+
+<div class="step"><div>
+  <h3><span class="n">1</span>앱을 열고 암호 입력</h3>
+  <p>관리자가 보낸 링크를 엽니다.</p>
+  <p class="url">simagonz3150-sys.github.io/boxing-app/gym/</p>
+  <p>MBG 로고와 입력란이 나오면, 체육관에서 들은<b>암호</b>를 입력하고 <span class="btn">열기</span> 를 누릅니다.</p>
+  <p class="note">암호는 한 번 입력하면 그 휴대폰에서는 다음부터 필요 없습니다. 체육관 사람 이외에는 알려주지 마세요.</p>
+</div><img src="guide/01_gate.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">2</span>"＋ 등록" 누르기</h3>
+  <p>"소속" 화면에서 오른쪽 아래 빨간 <span class="btn">＋ 등록</span> 를 누릅니다.</p>
+  <p>위쪽의 분류 버튼(트레이너・프로 선수・중학생 등)을 누르면 그 분류만 표시됩니다.</p>
+</div><img src="guide/02_members.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">3</span>내 정보를 입력하고 보내기</h3>
+  <table>
+    <tr><th>사진</th><td>"사진 선택"에서 촬영하거나 사진을 고릅니다(필수). 얼굴이 가운데 오도록</td></tr>
+    <tr><th>이름</th><td>성과 이름을 나눠서 입력 (외국인은 "외국인"을 선택해 알파벳으로 입력)</td></tr>
+    <tr><th>읽는 법</th><td>히라가나로 입력 (일본인만)</td></tr>
+    <tr><th>분류</th><td>회장／트레이너／프로 선수／연습생(프로 지망)／일반 회원／대학생／고등학생／중학생／초등학생</td></tr>
+    <tr><th>학년</th><td>학생을 골랐을 때만 표시. 현재 학년 선택</td></tr>
+    <tr><th>나이・체급</th><td>나이는 숫자만. 체급이 정해져 있으면 선택</td></tr>
+  </table>
+  <p>입력이 끝나면 <span class="btn">보내기</span> 를 누릅니다.</p>
+</div><img src="guide/03_form.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">4</span>관리자 확인 기다리기</h3>
+  <p>"보냈습니다"가 나오면 완료입니다. 관리자가 확인하면 "소속" 목록에 올라갑니다.</p>
+  <ul>
+    <li>보낸 뒤에는 직접 내용을 고칠 수 없습니다</li>
+    <li>이름 수정・사진 교체・삭제가 필요하면 관리자에게 알려주세요</li>
+  </ul>
+</div><div></div></div>
+
+<div class="hs">
+  <h3><span class="n">5</span>홈 화면에 추가해서 앱처럼 쓰기</h3>
+  <p>홈 화면에 추가하면<b>"MBG 앱" 아이콘</b>에서 바로 열 수 있습니다. 브라우저 주소창이 사라지고 일반 앱처럼 전체 화면으로 쓸 수 있습니다.</p>
+  <div class="hs-grid">
+    <div class="hs-col"><div class="hs-h">iPhone（Safari）</div>
+      <ol>
+        <li><b>Safari</b>에서 앱 링크 열기<br><span class="sm">LINE에서 열었다면 오른쪽 아래 "…" → "Safari로 열기"</span></li>
+        <li>화면 아래의<b>공유 버튼</b>（<span class="ico">□↑</span>)을 누르기</li>
+        <li>메뉴를 아래로 스크롤해서<b>"홈 화면에 추가"</b>누르기</li>
+        <li>이름이 "MBGアプリ"인지 확인하고 오른쪽 위<b>"추가"</b></li>
+      </ol></div>
+    <div class="hs-col"><div class="hs-h">Android（Chrome）</div>
+      <ol>
+        <li><b>Chrome</b>에서 앱 링크 열기</li>
+        <li>오른쪽 위<b>「︙」</b>(메뉴) 누르기</li>
+        <li><b>"홈 화면에 추가"</b>(또는 "앱 설치") 누르기</li>
+        <li><b>"추가"</b>(또는 "설치") 누르기</li>
+      </ol></div>
+    <div class="hs-icon"><div class="hs-phone"><img src="guide/logo.png" alt=""><div>MBG 앱</div></div><div class="sm" style="text-align:center;margin-top:1.5mm">홈 화면에<br>이 아이콘이 나옵니다</div></div>
+  </div>
+  <p class="note">홈 화면 아이콘으로 열 때 암호를 한 번 더 입력해야 할 수 있습니다. 아이콘을 지워도 앱 데이터는 사라지지 않습니다.</p>
+</div>
+
+<h2 class="part pb"><span>제2부</span>리더가 되면</h2>
+<p class="lead">리더는 경기마다<b>지원 멤버</b>(누가・어느 경기에서・어떤 역할을 할지)를 정하는 사람입니다. 관리자에게 "리더 ID"를 받으면 지원 멤버 화면을 조작할 수 있습니다.</p>
+
+<div class="box"><h4>리더가 할 수 있는 것</h4>
+<table>
+<tr><th>가능</th><td>지원 멤버 추가・제외／역할 배정／현지 이동 계획 입력／확인 항목 체크와 편집／역할 추가・이름 변경</td></tr>
+<tr><th>불가</th><td>소속・경기 일정・티켓・매뉴얼・랭킹 편집 (관리자만)</td></tr>
+</table></div>
+
+<div class="step"><div>
+  <h3><span class="n">1</span>경기의 "👥 지원" 열기</h3>
+  <p>"경기 일정" 탭에서 담당 경기 날짜 오른쪽의 <span class="btn w">👥 지원</span> 를 누릅니다.</p>
+  <p class="note">끝난 경기는 "지난 경기"로 옮겨집니다. 기록은 그대로 남습니다.</p>
+</div><img src="guide/04_events.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">2</span>리더 ID 입력 (처음 한 번만)</h3>
+  <p>지원 멤버 화면 맨 아래의 <span class="btn w">리더 ID 입력</span> 를 누르고, 관리자에게 받은 8자리 ID(예: ABCD-2345)를 입력한 뒤 <span class="btn">확인</span>。</p>
+  <p>제목 옆에 "편집 권한 있음"이 나오면 성공입니다. 그 휴대폰에서는 다음부터 필요 없습니다.</p>
+  <p class="note">리더 ID는 다른 사람에게 알려주지 마세요. 관리자가 ID를 지우면 바로 조작할 수 없게 됩니다.</p>
+</div><img src="guide/06_leader_enter.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">3</span>지원 멤버 추가</h3>
+  <p>오른쪽 아래 <span class="btn">＋ 멤버 추가</span> 를 누르면 소속이 사진과 함께 나옵니다. 분류로 좁히고 도와줄 사람을 체크한 뒤 <span class="btn">N명 추가</span>。</p>
+  <p>제외할 때는 화면 아래 "멤버 목록・제외"를 열고 <b>제외</b> 를 누릅니다 (소속 등록은 사라지지 않습니다).</p>
+</div><img src="guide/10_picker.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">4</span>현지 이동 계획 입력</h3>
+  <p>화면 맨 위 "현지 이동 계획"의 <span class="btn w">편집</span> 에서 입력합니다.</p>
+  <ul>
+    <li><b>함께 가는 멤버</b>: 집합 장소・집합 시간</li>
+    <li><b>현지 집합 멤버</b>: 집합 시간 (장소는 선택)</li>
+    <li><b>멤버 배정</b>: 한 명씩 "함께／현지／미정"을 탭</li>
+  </ul>
+</div><img src="guide/11_plan.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">5</span>역할 배정</h3>
+  <p><b>공통 사항</b>(리더・경기장 설치 등 경기 전체에서 하나)과<b>각 경기 선수별</b>(타임키퍼・물통 등)로 나뉩니다.</p>
+  <p>각 역할 오른쪽의 <span class="btn w">선택</span> 을 누르고 담당자를 체크한 뒤 <span class="btn">확인</span>。</p>
+  <p>공통 사항의 "리더"가 된 사람은 어느 줄에서든 이름이<b style="color:#c8231e">빨갛게</b>표시됩니다.</p>
+</div><img src="guide/07_support_top.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">6</span>확인 항목 체크</h3>
+  <p>각 경기 제목 바로 아래에 체크박스가 있는 확인 항목이 있습니다. 끝난 것을 탭해서 체크합니다 (바로 저장).</p>
+  <p>"확인 항목 3/5"처럼 진행 상황이 나오고, 모두 끝나면 숫자가 초록색이 됩니다.</p>
+</div><img src="guide/08_support_mid.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">7</span>항목 추가・이름 변경</h3>
+  <p>화면 아래의 <span class="btn w">확인 항목 편집</span>・<span class="btn w">역할 항목 편집</span> 에서 항목 추가・삭제・순서 변경(↑)・이름 변경을 할 수 있습니다.</p>
+  <p>이름을 바꿔도 배정된 사람과 체크는 그대로 남습니다.</p>
+  <p class="note">항목은 모든 경기에서 공통입니다. 바꾸면 다른 경기 표시도 바뀝니다.</p>
+</div><img src="guide/13_roles.jpg" alt=""></div>
+
+<div class="box"><h4>곤란할 때</h4>
+<table>
+<tr><th>"이 리더 ID는 사용할 수 없습니다"가 나옴</th><td>ID가 삭제・변경되었습니다. 관리자에게 새 ID를 받으세요</td></tr>
+<tr><th>암호 화면으로 돌아갔음</th><td>암호가 변경되었습니다. 관리자에게 새 암호를 물어보세요</td></tr>
+<tr><th>리더를 그만두고 싶음</th><td>지원 멤버 화면 맨 아래 "이 휴대폰의 리더 그만두기"</td></tr>
+</table></div>
+</div>
+</body></html>

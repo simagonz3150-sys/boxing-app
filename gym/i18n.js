@@ -331,12 +331,17 @@ function walk(root, L){
 let L = "ja"; try{ L = localStorage.getItem("mbgLang") || "ja"; }catch(e){}
 if(!COL[L]) L = "ja";
 let queued = false;
+const GUIDE = {en:"guide-en.html", "zh-CN":"guide-zh.html", ko:"guide-ko.html"};
+function guides(){
+  document.querySelectorAll("a.hguide").forEach(a=>{ if(!a.dataset.hrefJa) a.dataset.hrefJa = a.getAttribute("href");
+    const v = L==="ja" ? a.dataset.hrefJa : GUIDE[L]+"?v=1"; if(a.getAttribute("href")!==v) a.setAttribute("href", v); });
+}
 function names(){
   const roman = L==="en" || L==="ko";
   document.querySelectorAll("[data-en]").forEach(el=>{ if(!el.hasAttribute("data-ja")) el.setAttribute("data-ja", el.textContent);
     const v = roman ? el.getAttribute("data-en") : el.getAttribute("data-ja"); if(el.textContent !== v) el.textContent = v; });
 }
-const run = () => { queued = false; names(); walk(document.body, L); document.documentElement.lang = L==="ja"?"ja":L; };
+const run = () => { queued = false; guides(); names(); walk(document.body, L); document.documentElement.lang = L==="ja"?"ja":L; };
 const mo = new MutationObserver(() => { if(L!=="ja" && !queued){ queued = true; requestAnimationFrame(run); } });
 function start(){ mo.observe(document.body, {childList:true, subtree:true, characterData:true}); if(L!=="ja") run(); mark(); }
 const mark = () => document.querySelectorAll(".langbar button").forEach(b=>b.classList.toggle("on", b.dataset.lang===L));

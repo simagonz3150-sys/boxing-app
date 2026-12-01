@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>User Guide | MBG App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<style>
+@page{size:A4;margin:14mm 14mm 16mm}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans CJK JP","Noto Sans JP","Hiragino Sans",sans-serif;color:#1b1b1b;font-size:10.5pt;line-height:1.65;margin:0}
+.cover{height:262mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always}
+.cover img{width:46mm;border-radius:10mm}
+.cover h1{font-size:26pt;margin:10mm 0 2mm;font-weight:900}
+.cover .sub{font-size:13pt;color:#6d6a64}
+.cover .toc{margin-top:16mm;text-align:left;border:1px solid #e3dfd8;border-radius:4mm;padding:6mm 10mm;font-size:11.5pt}
+.cover .toc b{color:#c8231e}
+.cover .date{margin-top:12mm;font-size:9pt;color:#8f897e}
+h2.part{background:#141414;color:#fff;font-size:16pt;font-weight:900;padding:4mm 6mm;border-radius:3mm;margin:0 0 4mm}
+h2.part span{display:inline-block;background:#c8231e;border-radius:2mm;padding:0 3mm;margin-right:3mm;font-size:12pt;vertical-align:2px}
+.lead{background:#f4f2ee;border-radius:3mm;padding:3mm 5mm;margin:0 0 5mm;font-size:10pt}
+.step{display:grid;grid-template-columns:1fr 44mm;gap:6mm;align-items:start;margin:0 0 4mm;break-inside:avoid;page-break-inside:avoid}
+.step.wide{grid-template-columns:1fr 52mm 52mm}
+.step h3{margin:0 0 1.5mm;font-size:12.5pt;font-weight:900;display:flex;align-items:center;gap:2.5mm}
+.step h3 .n{flex:none;width:7.5mm;height:7.5mm;border-radius:50%;background:#c8231e;color:#fff;display:inline-grid;place-items:center;font-size:10.5pt}
+.step p{margin:0 0 1.5mm}
+.step ul{margin:0 0 1.5mm;padding-left:5mm}
+.step li{margin:0 0 .8mm}
+.step img{width:44mm;border:1px solid #d9d4cb;border-radius:3mm;display:block}
+.btn{display:inline-block;background:#c8231e;color:#fff;font-weight:700;border-radius:99px;padding:0 2.5mm;font-size:9.5pt}
+.btn.w{background:#fff;color:#1b1b1b;border:1px solid #bbb}
+.note{font-size:9pt;color:#6d6a64;background:#faf9f6;border-left:3px solid #c8231e;padding:1.5mm 3mm;margin:2mm 0 0}
+.box{border:1px solid #e3dfd8;border-radius:3mm;padding:3mm 5mm;margin:0 0 5mm;break-inside:avoid}
+.box h4{margin:0 0 1mm;font-size:11pt}
+table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:1mm 0}
+td,th{border:1px solid #e3dfd8;padding:1.5mm 2.5mm;text-align:left;vertical-align:top}
+th{background:#f4f2ee;width:28%}
+.pb{page-break-before:always}
+.url{font-family:ui-monospace,Menlo,monospace;font-size:9.5pt;background:#f4f2ee;border-radius:1.5mm;padding:.5mm 2mm}
+.hs{border:2px solid #141414;border-radius:4mm;padding:4mm 5mm;margin:0 0 4mm;break-inside:avoid;page-break-inside:avoid}
+.hs h3{margin:0 0 1.5mm;font-size:12.5pt;font-weight:900;display:flex;align-items:center;gap:2.5mm}
+.hs h3 .n{flex:none;width:7.5mm;height:7.5mm;border-radius:50%;background:#c8231e;color:#fff;display:inline-grid;place-items:center;font-size:10.5pt}
+.hs p{margin:0 0 2mm}
+.hs-grid{display:grid;grid-template-columns:1fr 1fr 30mm;gap:4mm;align-items:start}
+.hs-col{background:#f4f2ee;border-radius:3mm;padding:2.5mm 3.5mm}
+.hs-h{font-weight:900;font-size:11pt;margin-bottom:1mm}
+.hs-col ol{margin:0;padding-left:5mm}
+.hs-col li{margin:0 0 1.2mm;font-size:9.8pt}
+.sm{font-size:8.5pt;color:#6d6a64}
+.ico{display:inline-block;border:1px solid #888;border-radius:1mm;padding:0 1mm;font-size:8.5pt}
+.hs-phone{background:linear-gradient(160deg,#3b5b7a,#6b4b8a);border-radius:4mm;padding:4mm 2mm 3mm;text-align:center;color:#fff;font-size:8pt;line-height:1.3}
+.hs-phone img{width:15mm;height:15mm;border-radius:3.5mm;display:block;margin:0 auto 1.5mm;background:#fff}
+
+@media screen{
+  body{background:#f4f2ee;padding:0 0 40px}
+  .topbar{position:sticky;top:0;z-index:5;background:#141414;color:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+  .topbar a{color:#fff;text-decoration:none;font-weight:900;font-size:15px;border:1px solid #555;border-radius:99px;padding:6px 14px}
+  .topbar .grow{flex:1}
+  .topbar .pdf{font-weight:700;font-size:12px}
+  .wrapg{max-width:760px;margin:0 auto;padding:16px;background:#fff}
+  .step,.step.wide{grid-template-columns:1fr !important}
+  .step img{width:min(62vw,260px) !important;margin:0 auto}
+  .hs-grid{grid-template-columns:1fr !important}
+  .hs-icon{display:flex;flex-direction:column;align-items:center}
+  .hs-phone{width:120px}
+  .pb{page-break-before:auto}
+}
+@media print{.topbar{display:none}}
+</style></head><body>
+<div class="topbar"><a href="./">← Back to app</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=4" target="_blank" rel="noopener">PDF (Japanese)</a></div>
+<div class="wrapg">
+
+<div style="display:flex;align-items:center;gap:4mm;margin:0 0 4mm"><img src="guide/logo.png" style="width:14mm;border-radius:3mm"><div><div style="font-size:16pt;font-weight:900;line-height:1.2">MBG App User Guide</div><div style="font-size:9pt;color:#6d6a64">Matsuda Gym · November 2026 edition</div></div></div>
+<h2 class="part"><span>Part 1</span>How to register as a member</h2>
+<p class="lead">Everyone at the gym (president, trainers, pro boxers, trainees, members and students) registers themselves in this app. No login or account is needed. An admin checks what you send before it appears in the list.</p>
+
+<div class="step"><div>
+  <h3><span class="n">1</span>Open the app and enter the passcode</h3>
+  <p>Open the link sent by the admin.</p>
+  <p class="url">simagonz3150-sys.github.io/boxing-app/gym/</p>
+  <p>When the MBG logo and an input box appear, enter the<b>passcode</b>you got at the gym and tap <span class="btn">Open</span> .</p>
+  <p class="note">You only need to enter the passcode once on each phone. Please don't share it with anyone outside the gym.</p>
+</div><img src="guide/01_gate.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">2</span>Tap "＋ Register"</h3>
+  <p>On the "Members" screen, tap the red <span class="btn">＋ Register</span> .</p>
+  <p>Tap a category button at the top (Trainer, Pro boxer, Junior high, etc.) to show only that group.</p>
+</div><img src="guide/02_members.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">3</span>Enter your details and send</h3>
+  <table>
+    <tr><th>Photo</th><td>Take or choose a photo with "Choose photo" (required). Keep your face in the center</td></tr>
+    <tr><th>Name</th><td>Enter last and first name separately (foreign members: choose "Foreign" and type your name in the alphabet)</td></tr>
+    <tr><th>Reading</th><td>Hiragana (Japanese members only)</td></tr>
+    <tr><th>Category</th><td>President / Trainer / Pro boxer / Trainee (pro hopeful) / Member / University / High school / Junior high / Elementary</td></tr>
+    <tr><th>Grade</th><td>Shown only for students. Choose your current grade</td></tr>
+    <tr><th>Age / weight class</th><td>Age in numbers only. Choose a weight class if you have one</td></tr>
+  </table>
+  <p>When you're done, tap <span class="btn">Send</span> .</p>
+</div><img src="guide/03_form.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">4</span>Wait for the admin to check</h3>
+  <p>When you see "Sent", you're done. After the admin checks it, you'll appear in the "Members" list.</p>
+  <ul>
+    <li>You can't change your details yourself after sending</li>
+    <li>To fix your name, change your photo or delete your entry, tell the admin</li>
+  </ul>
+</div><div></div></div>
+
+<div class="hs">
+  <h3><span class="n">5</span>Add it to your home screen and use it like an app</h3>
+  <p>Once added to your home screen, you can open it right away from the<b>"MBG App" icon</b>. The browser address bar disappears and it works full screen like a normal app.</p>
+  <div class="hs-grid">
+    <div class="hs-col"><div class="hs-h">iPhone（Safari）</div>
+      <ol>
+        <li><b>Safari</b>: open the app link<br><span class="sm">If you opened it in LINE, tap "…" at the bottom right → "Open in Safari"</span></li>
+        <li>Use<b>Share button</b>（<span class="ico">□↑</span>) at the bottom</li>
+        <li>Scroll down the menu and tap<b>"Add to Home Screen"</b> </li>
+        <li>Check that the name is "MBGアプリ" and tap<b>"Add"</b></li>
+      </ol></div>
+    <div class="hs-col"><div class="hs-h">Android（Chrome）</div>
+      <ol>
+        <li><b>Chrome</b>: open the app link</li>
+        <li>Tap<b>「︙」</b>(menu) at the top right</li>
+        <li><b>"Add to Home Screen"</b>(or "Install app")</li>
+        <li><b>"Add"</b>(or "Install")</li>
+      </ol></div>
+    <div class="hs-icon"><div class="hs-phone"><img src="guide/logo.png" alt=""><div>MBG App</div></div><div class="sm" style="text-align:center;margin-top:1.5mm">This icon appears<br>on your home screen</div></div>
+  </div>
+  <p class="note">You may need to enter the passcode once more when opening from the home screen icon. Deleting the icon does not delete any app data.</p>
+</div>
+
+<h2 class="part pb"><span>Part 2</span>If you become a leader</h2>
+<p class="lead">The leader decides the<b>support members</b>for each event (who does which role in which bout). With a "leader ID" from the admin, you can edit the support members screen.</p>
+
+<div class="box"><h4>What a leader can do</h4>
+<table>
+<tr><th>Can</th><td>Add/remove support members / assign roles / enter the travel plan / tick and edit checklists / add and rename roles</td></tr>
+<tr><th>Cannot</th><td>Edit members, fights, tickets, manual or rankings (admins only)</td></tr>
+</table></div>
+
+<div class="step"><div>
+  <h3><span class="n">1</span>Open "👥 Support" for the fight</h3>
+  <p>On the "Fights" tab, tap <span class="btn w">👥 Support</span> .</p>
+  <p class="note">Finished fights move to "Past". The records are kept.</p>
+</div><img src="guide/04_events.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">2</span>Enter your leader ID (first time only)</h3>
+  <p>At the bottom of the support members screen, tap <span class="btn w">Enter leader ID</span> , enter the 8-character ID from the admin (e.g. ABCD-2345) and tap <span class="btn">OK</span>。</p>
+  <p>If "Can edit" appears next to the heading, it worked. You won't need to enter it again on that phone.</p>
+  <p class="note">Don't share your leader ID. If the admin deletes the ID, editing stops immediately.</p>
+</div><img src="guide/06_leader_enter.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">3</span>Add support members</h3>
+  <p>Tap <span class="btn">＋ Add member</span> to see members with photos. Filter by category, tick the helpers and tap <span class="btn">Add N people</span>。</p>
+  <p>To remove someone, open "Member list / remove" at the bottom and tap <b>Remove</b> (their member registration is not deleted).</p>
+</div><img src="guide/10_picker.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">4</span>Enter the travel plan</h3>
+  <p>Use <span class="btn w">Edit</span> under "Travel plan" at the top of the screen.</p>
+  <ul>
+    <li><b>Going together</b>: meeting place and time</li>
+    <li><b>Meeting at venue</b>: meeting time (place optional)</li>
+    <li><b>Assigning members</b>: tap "Together / At venue / TBD" for each person</li>
+  </ul>
+</div><img src="guide/11_plan.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">5</span>Assign roles</h3>
+  <p><b>Common tasks</b>(one for the whole event, e.g. leader, venue setup) and<b>per boxer for each bout</b>(timekeeper, water bucket, etc.).</p>
+  <p>Tap <span class="btn w">Choose</span> next to each role, tick the people in charge and tap <span class="btn">OK</span>。</p>
+  <p>The person set as "Leader" in common tasks is shown<b style="color:#c8231e">in red</b>on every row.</p>
+</div><img src="guide/07_support_top.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">6</span>Tick the checklist</h3>
+  <p>Each bout has a checklist with checkboxes just below its heading. Tap items when done (saved instantly).</p>
+  <p>Progress shows like "Checklist 3/5", and the number turns green when everything is done.</p>
+</div><img src="guide/08_support_mid.jpg" alt=""></div>
+
+<div class="step"><div>
+  <h3><span class="n">7</span>Add items / rename</h3>
+  <p>Use <span class="btn w">Edit checklist</span>・<span class="btn w">Edit roles</span> at the bottom to add, delete, reorder (↑) or rename items.</p>
+  <p>Renaming keeps assigned people and ticks.</p>
+  <p class="note">Items are shared by all events; changes affect other events too.</p>
+</div><img src="guide/13_roles.jpg" alt=""></div>
+
+<div class="box"><h4>Troubleshooting</h4>
+<table>
+<tr><th>"This leader ID can no longer be used" appears</th><td>The ID was deleted or changed. Ask the admin for a new one</td></tr>
+<tr><th>You're back at the passcode screen</th><td>The passcode was changed. Ask the admin for the new one</td></tr>
+<tr><th>You want to stop being a leader</th><td>At the bottom of the support members screen: "Stop being leader on this phone"</td></tr>
+</table></div>
+</div>
+</body></html>
