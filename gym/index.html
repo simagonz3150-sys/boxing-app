@@ -29,6 +29,7 @@ header.top{background:#141414;color:#fff;padding:calc(14px + env(safe-area-inset
 .blogo{width:30px;height:30px;border-radius:8px;flex:none;background:#fff}
 .brand h1{font-size:19px;font-weight:900;margin:0;letter-spacing:.02em;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .brand .grow{min-width:4px}
+html[lang="ja"] .brand h1{flex:none}
 .brand .badge{font-size:11px;background:var(--accent);padding:2px 8px;border-radius:99px;font-weight:700;white-space:nowrap;flex:none}
 .brand .grow{flex:1}
 .langbar{display:flex;align-items:center;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
@@ -156,6 +157,13 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .chk.chc{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .chk.chc .chk-t{flex:1;min-width:0}
 .chseg{flex:none;display:inline-flex}.chseg button{padding:7px 14px;font-size:15px;font-weight:800}
+.rsvp{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.rsvp-h{font-weight:900;font-size:13px;color:#1f7a4d}
+.rsvp-sum{display:flex;gap:14px;font-size:13px;margin:4px 0}
+.rsvp-me{display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:#f3f8f4;border-radius:10px;padding:8px;margin:6px 0}
+.rsvp-me>.sub{flex-basis:100%;margin-bottom:2px!important}
+.rsvp-me .btn.on{background:#141414;color:#fff;border-color:#141414}
+.rsvp-list{display:flex;gap:8px;align-items:flex-start;margin-top:6px}.rsvp-k{flex:none;font-size:12px;font-weight:800;width:56px;padding-top:4px}
 .cgrid{display:grid;grid-template-columns:96px 1fr;gap:6px 8px;align-items:center;margin-top:10px}
 .cgrid dt{font-size:12px;font-weight:900;color:#4a4740}
 .cgrid dd{margin:0;min-width:0}
@@ -515,6 +523,7 @@ function startData(){
   dataUnsubs.push(onSnapshot(collection(db,"calendar"), snap=>{
     state.cal = snap.docs.map(d=>({id:d.id,...d.data()})); state.ready.cal = true; render();
   }, ()=>{ state.ready.cal = true; render(); }));
+  dataUnsubs.push(onSnapshot(collection(db,"rsvp"), snap=>{ state.rsvp = snap.docs.map(d=>({id:d.id,...d.data()})); if(state.tab==="calendar") render(); }, ()=>{}));
   dataUnsubs.push(onSnapshot(collection(db,"events"), snap=>{
     state.events = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.time||"").localeCompare(b.time||""));
     state.ready.events = true; render();
@@ -902,7 +911,7 @@ function viewScore(){
     ${state.isAdmin?`<div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-act="open-scores" data-id="${ev.id}" data-k="${esc(b.key)}">📊 みんなのスコア記録を見る</button></div>`:`<p class="note" style="text-align:center">採点は自動で保存されます。記録は会長・トレーナー・選手が見られます。</p>`}`;
   return h;
 }
-function scorerSheet(){
+function scorerSheet(title){
   let q = "", cat = "すべて";
   const cats = ["すべて", ...CATEGORIES.filter(c=>state.members.some(m=>catOf(m)===c))];
   const draw = ()=>{
@@ -911,7 +920,7 @@ function scorerSheet(){
     $("#scCats").innerHTML = cats.map(c=>`<button type="button" class="${c===cat?"on":""}" data-sccat="${esc(c)}">${esc(c)}</button>`).join("");
     $("#scList").innerHTML = list.map(m=>`<button type="button" class="sc-mem" data-scm="${m.id}"><span class="sc-av">${m.photo?faceImg(m):`<i>${esc((m.sei||"?").slice(0,1))}</i>`}</span><span class="sc-nm">${nameHtml(m)}<small>${esc(catOf(m))}</small></span></button>`).join("") || `<div class="empty">見つかりません</div>`;
   };
-  openSheet(`<h3>採点する人を選ぶ</h3><input id="scQ" placeholder="🔍 名前・ふりがなで検索" autocomplete="off" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;margin-bottom:8px">
+  openSheet(`<h3>${esc(title||"採点する人を選ぶ")}</h3><input id="scQ" placeholder="🔍 名前・ふりがなで検索" autocomplete="off" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;margin-bottom:8px">
     <div class="sc-cats" id="scCats"></div><div class="sc-list" id="scList"></div>`);
   $("#scQ").addEventListener("input", e=>{ q = e.target.value; draw(); });
   $("#scCats").addEventListener("click", e=>{ const b = e.target.closest("[data-sccat]"); if(!b) return; cat = b.dataset.sccat; draw(); });
@@ -1259,9 +1268,9 @@ function leaderEnterForm(){
 }
 
 /* ---------- カレンダー：試合（試合予定から自動）・ジム休み・スパーリング・その他 ---------- */
-const CAL_TYPES = { "休み":{c:"#8f897e",short:"休"}, "スパーリング":{c:"#2a6fdb",short:"スパー"}, "その他":{c:"#1f7a4d",short:"予定"} };
+const CAL_TYPES = { "休み":{c:"#8f897e",short:"休"}, "スパーリング":{c:"#2a6fdb",short:"スパー"}, "その他":{c:"#1f7a4d",short:"イベント"}, "締切":{c:"#1f7a4d",short:"〆"} };
 /* 表示する予定の種類（アプリを開き直すと全部表示に戻る＝保存しない） */
-const CAL_FILTERS = [["試合","#c62828"],["ジム休み","#8f897e"],["スパーリング","#2a6fdb"],["その他","#1f7a4d"],["祝日プロのみ","#d98b1a"],["会長不在","#8a4fc7"]];
+const CAL_FILTERS = [["試合","#c62828"],["ジム休み","#8f897e"],["スパーリング","#2a6fdb"],["イベント","#1f7a4d"],["祝日プロのみ","#d98b1a"],["会長不在","#8a4fc7"]];
 const calHidden = new Set();
 const calShow = k => !calHidden.has(k);
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -1298,6 +1307,7 @@ function dayItems(date){
   const out = [];
   state.events.filter(e=>e.date===date).forEach(e=>out.push({kind:"試合", ev:e}));
   state.cal.filter(c=>c.date===date && !isHours(c)).sort((a,b)=>(a.time||"").localeCompare(b.time||"")).forEach(c=>out.push({kind:c.type||"その他", c}));
+  state.cal.filter(c=>c.rsvp && c.deadline===date && !isHours(c)).forEach(c=>out.push({kind:"締切", c}));
   return out;
 }
 const isClosed = date => effHours(date).closed || state.cal.some(c=>c.date===date && c.type==="休み");
@@ -1367,6 +1377,37 @@ function sparHtml(c){
   return `<div class="spars">${c.spars.map(sp=>`<div class="spar"><div class="spar-me">${sp.kind==="gym" ? `<span class="extp"><b>${esc(sp.gym||"")}</b>${sp.gym&&sp.name?" ":""}${esc(sp.name||"")}${sp.name?" 選手":""}</span>` : (sp.memberId?mchip(sp.memberId):"<span class='bnone'>未定</span>")}</div>
     <div class="spar-ops">${(sp.opponents||[]).map(o=>`<div class="spar-op"><span class="vs">vs</span>${o.kind==="member"? (o.memberId?mchip(o.memberId):"未定") : `<b>${esc(o.gym||"")}</b>${o.gym?"　":""}${esc(o.name||"")}${o.name?" 選手":""}`}${o.rounds?`<span class="rd">${esc(o.rounds)}R</span>`:""}</div>`).join("") || "<span class='bnone'>対戦相手 未定</span>"}</div></div>`).join("")}</div>`;
 }
+/* ---------- イベント（忘年会など）と出欠 ---------- */
+const RSVP = [["出席","✓ 出席","#1f7a4d"],["欠席","✕ 欠席","#c62828"],["未定","△ 未定","#8f897e"]];
+const rsvpOf = c => (state.rsvp||[]).filter(r=>r.calId===c.id && r.ans);
+function rsvpSummary(c){
+  const rs = rsvpOf(c);
+  return `<div class="rsvp-sum">${RSVP.map(([k,l,col])=>`<span style="color:${col}"><b>${l}</b> ${rs.filter(r=>r.ans===k).length}</span>`).join("")}</div>`;
+}
+function calEventCard(c){
+  const rs = rsvpOf(c), me = scorerId(), mine = rs.find(r=>r.memberId===me), meM = state.members.find(m=>m.id===me);
+  const closed = c.rsvp && c.deadline && c.deadline < ymd(new Date());
+  let h = `<div class="card cal-item" style="border-left:5px solid #1f7a4d"><div class="ci-type" style="color:#1f7a4d">🎉 ${esc(c.label||"イベント")}${c.time?`<span class="ci-time">${esc(c.time)} 開始</span>`:""}</div>
+    ${c.title&&c.title!==c.label?`<div style="font-weight:900">${esc(c.title)}</div>`:""}
+    ${c.place?`<div class="sub" style="margin:0">📍 ${esc(c.place)}</div>`:""}
+    ${c.memo?`<div class="sub">${esc(c.memo)}</div>`:""}`;
+  if(c.rsvp){
+    h += `<div class="rsvp"><div class="rsvp-h">📮 出欠${c.deadline?`<span class="sub" style="margin:0 0 0 6px">回答期限 ${esc(fmtDate(c.deadline))}${closed?"（締切済み）":""}</span>`:""}</div>${rsvpSummary(c)}
+      <div class="rsvp-me">${meM?`<span class="sub" style="margin:0">${nameHtml(meM)} さん</span><span class="grow"></span>${RSVP.map(([k,l])=>`<button class="btn sm ${mine?.ans===k?"on":""}" data-act="rsvp" data-id="${c.id}" data-v="${k}" ${closed&&!state.isAdmin?"disabled":""}>${l}</button>`).join("")}<button class="btn sm" data-act="rsvp-who" style="padding:4px 8px">変更</button>`
+        : `<span style="font-weight:700">回答する人を選んでください</span><span class="grow"></span><button class="btn sm primary" data-act="rsvp-who">👤 選ぶ</button>`}</div>
+      ${RSVP.map(([k,l])=>{ const ids = rs.filter(r=>r.ans===k).map(r=>r.memberId).sort((a,b)=>state.members.findIndex(m=>m.id===a)-state.members.findIndex(m=>m.id===b)); return ids.length?`<div class="rsvp-list"><span class="rsvp-k">${l}</span><div class="tags">${ids.map(mchip).join("")}</div></div>`:""; }).join("")}</div>`;
+  }
+  h += `${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="cal-edit" data-id="${c.id}">編集</button><button class="btn sm danger" data-act="cal-del" data-id="${c.id}">削除</button></div>`:""}</div>`;
+  return h;
+}
+async function saveRsvp(calId, ans){
+  const me = scorerId(); if(!me){ scorerSheet("回答する人を選ぶ"); return; }
+  const id = `${calId}__${me}`; const cur = (state.rsvp||[]).find(r=>r.id===id);
+  const v = cur && cur.ans===ans ? "" : ans;
+  state.rsvp = (state.rsvp||[]).filter(r=>r.id!==id).concat(v?[{id, calId, memberId:me, ans:v}]:[]); render();
+  try{ await setDoc(doc(db,"rsvp",id), {calId, memberId: me, ans: v, at: serverTimestamp()}); toast(v?`「${v}」で回答しました`:"回答を取り消しました"); }
+  catch(err){ toast("保存できませんでした："+errMsg(err)); }
+}
 function viewCalendar(){
   const today = todayStr();
   if(!state.calMonth) state.calMonth = today.slice(0,7);
@@ -1384,10 +1425,11 @@ function viewCalendar(){
   for(let i=0;i<42;i++){
     const d = new Date(start); d.setDate(start.getDate()+i); const ds = ymd(d);
     if(i>=35 && d.getMonth()!==mo-1) break;
-    const items = dayItems(ds).filter(x=>x.kind!=="休み" && calShow(x.kind==="試合"||x.kind==="スパーリング"?x.kind:"その他")); const off = isClosed(ds), eh = effHours(ds), hol = holidayOf(ds);
+    const items = dayItems(ds).filter(x=>x.kind!=="休み" && calShow(x.kind==="試合"||x.kind==="スパーリング"?x.kind:"イベント")); const off = isClosed(ds), eh = effHours(ds), hol = holidayOf(ds);
     const irregularOff = off && !(eh.base && eh.closed); const sunOpen = new Date(ds+"T00:00:00").getDay()===0 && !off;
     const ab = calShow("会長不在") && absentOf(ds); const tags = (ab?[`<span class="ct" style="background:#8a4fc7">会長不在</span>`]:[]).concat(irregularOff&&calShow("ジム休み")?[`<span class="ct" style="background:#8f897e">休</span>`]:[]).concat(hol&&!off&&calShow("祝日プロのみ")?[`<span class="ct" style="background:#d98b1a">プロ</span>`]:[]).concat(sunOpen?[`<span class="ct" style="background:#4a7bd0">営業</span>`]:[]).concat(items.map(x=>{ const c = x.kind==="試合" ? "var(--accent)" : (CAL_TYPES[x.kind]||CAL_TYPES["その他"]).c;
-        const label = x.kind==="試合" ? "試合" : x.kind==="スパーリング" ? `スパー${sparCount(x.c)||""}` : (x.c.title||"予定");
+        const label = x.kind==="試合" ? "試合" : x.kind==="スパーリング" ? `スパー${sparCount(x.c)||""}` : x.kind==="締切" ? `〆${x.c.label||x.c.title||"出欠"}` : (x.c.label||x.c.title||"イベント");
+        if(x.kind==="締切") return `<span class="ct" style="background:#fff;color:#1f7a4d;border:1px solid #1f7a4d">${esc(label)}</span>`;
         if(x.kind==="スパーリング"){ const ids = sparMemberIds(x.c); if(ids.length) return `<span class="ct-sp">${ids.map(id=>{ const m=state.members.find(z=>z.id===id); return `<i>${esc((m?.sei||"?").slice(0,1))}</i>`; }).join("")}</span>`; }
         return `<span class="ct" style="background:${c}">${esc(label)}</span>`; }));
     h += `<button class="cd ${d.getMonth()!==mo-1?"out":""} ${ds===today?"today":""} ${ds===state.calDay?"sel":""} ${off?"off":""} ${d.getDay()===0||hol?"sun":d.getDay()===6?"sat":""}" data-act="cal-day" data-d="${ds}">
@@ -1400,12 +1442,14 @@ function viewCalendar(){
   h += `<div class="card hours ${isClosed(sel)?"closed":""}"><span class="ci-type" style="margin:0">${isClosed(sel)?"🚪 休み":"🕐 営業"}</span><span class="grow" style="font-weight:900">${hoursHtml(eh)}${holN?`<div class="sub" style="margin:0;font-weight:400">${esc(holN)}</div>`:""}${eh.base?`<div class="sub" style="margin:0;font-weight:400">基本の営業時間</div>`:`<div class="sub" style="margin:0;font-weight:400;color:#4a7bd0">この日だけの設定</div>`}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}</div>`;
   const abs = calShow("会長不在") && absentOf(sel);
   if(abs) h += `<div class="card absent"><span class="ci-type" style="margin:0;color:#8a4fc7">👤 会長不在</span><span class="grow"><b>${esc(absentText(abs))}</b>${abs.note?`<div class="sub" style="margin:0">${esc(abs.note)}</div>`:""}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}</div>`;
-  const list = items.filter(x=>x.kind!=="休み" && calShow(x.kind==="試合"||x.kind==="スパーリング"?x.kind:"その他"));
+  const list = items.filter(x=>x.kind!=="休み" && calShow(x.kind==="試合"||x.kind==="スパーリング"?x.kind:"イベント"));
   h += list.length ? `<div class="list" style="margin-top:8px">${list.map(x=>{
       if(x.kind==="試合"){ const e=x.ev; return `<div class="card cal-item" style="border-left:5px solid var(--accent)"><div class="ci-type" style="color:var(--accent)">🥊 試合</div><div style="font-weight:900">${esc(e.title||"試合")}</div><div class="sub">${e.time?esc(e.time)+" 開始・":""}${esc(e.venue||"")}</div>
         ${boutsOf(e).length?`<div class="sub">${boutsOf(e).map(b=>esc((b.label?b.label+" ":"")+b.fighter)).join("<br>")}</div>`:""}
         <div class="admin-actions" style="justify-content:flex-start"><button class="btn sm" data-act="cal-goevent">試合予定で見る</button></div></div>`; }
       const c = x.c, t = CAL_TYPES[x.kind]||CAL_TYPES["その他"];
+      if(x.kind==="締切") return `<div class="card cal-item" style="border-left:5px dashed #1f7a4d"><div class="ci-type" style="color:#1f7a4d">📮 出欠の回答期限</div><div style="font-weight:900">${esc(c.title||c.label||"イベント")}（${esc(fmtDate(c.date))}）</div>${rsvpSummary(c)}<div class="admin-actions" style="justify-content:flex-start"><button class="btn sm" data-act="cal-day" data-d="${c.date}">イベントの日を見る</button></div></div>`;
+      if(x.kind!=="スパーリング") return calEventCard(c);
       return `<div class="card cal-item" style="border-left:5px solid ${t.c}"><div class="ci-type" style="color:${t.c}">${x.kind==="スパーリング"?"🥊 スパーリング":"📌 "+esc(c.title||"予定")}${c.time?`<span class="ci-time">${esc(c.time)} 開始</span>`:""}</div>
         ${x.kind==="スパーリング"&&c.title?`<div style="font-weight:900">${esc(c.title)}</div>`:""}
         ${x.kind==="スパーリング"?`<div class="sub" style="margin:0">📍 ${esc(c.place||"松田ジム")}</div>`:""}
@@ -1439,14 +1483,14 @@ function calForm(c, opts={}){
       <div class="seg wide" id="hSeg">${[["none","基本どおり"],["open","時間を変える"],["closed","休みにする"]].map(([v,l])=>`<button type="button" data-h="${v}">${l}</button>`).join("")}</div>
       <div id="hRanges" style="margin-top:8px"></div></div>
     ${opts.hoursOnly?"":`<div class="fsec"><div class="fsec-h">📌 予定</div>
-      <div class="seg wide" id="tSeg">${[["スパーリング","スパーリング"],["その他","その他"],["なし","予定なし"]].map(([v,l])=>`<button type="button" data-t="${v}">${l}</button>`).join("")}</div>
+      <div class="seg wide" id="tSeg">${[["スパーリング","スパーリング"],["その他","イベント"],["なし","予定なし"]].map(([v,l])=>`<button type="button" data-t="${v}">${l}</button>`).join("")}</div>
       <div id="tBody" style="margin-top:10px"></div></div>`}
     <div class="err" id="cErr"></div>
     <div class="row" style="margin-top:8px"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="cSave">保存</button></div></div>`);
   c = {...c};
   const syncInputs = ()=>{
     if($("#absFrom")) absFrom = $("#absFrom").value; if($("#absTo")) absTo = $("#absTo").value; if($("#absNote")) absNote = $("#absNote").value;
-    if($("#hNote")) hNote = $("#hNote").value; if($("#cTime")) c.time = $("#cTime").value; if($("#cPlace")) c.place = $("#cPlace").value; if($("#cMemo")) c.memo = $("#cMemo").value; if($("#cTitle")) c.title = $("#cTitle").value;
+    if($("#hNote")) hNote = $("#hNote").value; if($("#cTime")) c.time = $("#cTime").value; if($("#cPlace")) c.place = $("#cPlace").value; if($("#cMemo")) c.memo = $("#cMemo").value; if($("#cTitle")) c.title = $("#cTitle").value; if($("#cLabel")) c.label = $("#cLabel").value; if($("#cDeadline")) c.deadline = $("#cDeadline").value;
     document.querySelectorAll("[data-r]").forEach(el=>{ const [i,k]=el.dataset.r.split(":"); ranges[i][k]=el.value; });
     document.querySelectorAll("[data-sp]").forEach(el=>{ const [i,k]=el.dataset.sp.split(":"); spars[i][k]=el.value; });
     document.querySelectorAll("[data-op]").forEach(el=>{ const [i,j,k]=el.dataset.op.split(":"); spars[i].opponents[j][k]=el.value; });
@@ -1485,8 +1529,12 @@ function calForm(c, opts={}){
       h += `<button type="button" class="btn" id="spAdd" style="width:100%;margin:4px 0 12px">＋ スパーリングする人を追加</button>`;
       h += `<label class="f">メモ <small>任意</small><textarea id="cMemo" maxlength="200" style="min-height:60px">${esc(c.memo)}</textarea></label>`;
     } else if(type==="その他"){
-      h += `<div class="two"><label class="f">タイトル<input id="cTitle" maxlength="40" value="${esc(c.title)}" placeholder="例：出稽古・ジム大掃除"></label><label class="f">開始時間 <small>任意</small><input type="time" id="cTime" value="${esc((c.time||"").replace(/[^0-9:]/g,"").slice(0,5))}"></label></div>
-        <label class="f">メモ <small>任意</small><textarea id="cMemo" maxlength="200" style="min-height:60px">${esc(c.memo)}</textarea></label>`;
+      h += `<label class="f">カレンダーに表示する名前 <small>短く（6文字くらい）</small><input id="cLabel" maxlength="10" value="${esc(c.label||"")}" placeholder="例：忘年会"></label>
+        <label class="f">イベント名 <small>任意・詳しく</small><input id="cTitle" maxlength="40" value="${esc(c.title)}" placeholder="例：2026年 松田ジム忘年会"></label>
+        <div class="two"><label class="f">開始時間 <small>任意</small><input type="time" id="cTime" value="${esc((c.time||"").replace(/[^0-9:]/g,"").slice(0,5))}"></label><label class="f">場所 <small>任意</small><input id="cPlace" maxlength="40" value="${esc(c.place||"")}" placeholder="例：〇〇屋"></label></div>
+        <label class="f">メモ <small>任意</small><textarea id="cMemo" maxlength="200" style="min-height:60px" placeholder="例：会費 3,000円／ご家族の参加もOK">${esc(c.memo)}</textarea></label>
+        <div class="fsec" style="border-color:#1f7a4d"><div class="row"><div class="fsec-h" style="color:#1f7a4d;margin:0">📮 出欠を取る</div><span class="grow"></span><span class="seg"><button type="button" data-rsvp="1" class="${c.rsvp?"on":""}">取る</button><button type="button" data-rsvp="0" class="${c.rsvp?"":"on"}">取らない</button></span></div>
+        ${c.rsvp?`<label class="f" style="margin:10px 0 0">回答期限 <small>カレンダーにも「〆」で出ます</small><input type="date" id="cDeadline" value="${esc(c.deadline||"")}"></label>`:""}</div>`;
     }
     $("#tBody").innerHTML = h;
   };
@@ -1494,6 +1542,7 @@ function calForm(c, opts={}){
     const t = e.target.closest("button"); if(!t) return;
     syncInputs();
     if(t.id==="absTog"){ absOn = !absOn; drawAbs(); return; }
+    if(t.dataset.rsvp!==undefined){ c.rsvp = t.dataset.rsvp==="1"; drawType(); return; }
     if(t.dataset.abs){ absAll = t.dataset.abs==="1"; drawAbs(); return; }
     if(t.dataset.h){ hMode = t.dataset.h; drawHours(); return; }
     if(t.id==="rAdd"){ ranges.push({from:"",to:""}); drawHours(); return; }
@@ -1529,7 +1578,12 @@ function calForm(c, opts={}){
           data.spars = spars.filter(sp=>((sp.kind||"member")==="gym" ? (sp.gym||sp.name) : sp.memberId) || (sp.opponents||[]).some(o=>o.memberId||o.gym||o.name)).map(sp=>({kind:sp.kind||"member", memberId:(sp.kind||"member")==="member"?(sp.memberId||""):"", gym:(sp.kind||"member")==="gym"?(sp.gym||"").trim():"", name:(sp.kind||"member")==="gym"?(sp.name||"").trim():"", opponents:(sp.opponents||[]).filter(o=>o.memberId||o.gym||o.name||o.rounds).map(o=>({kind:o.kind||"gym", memberId:o.kind==="member"?(o.memberId||""):"", gym:o.kind==="member"?"":(o.gym||"").trim(), name:o.kind==="member"?"":(o.name||"").trim(), rounds:o.rounds?Number(o.rounds):""}))}));
           if(!data.spars.length){ if(isNew && (absOn || hMode!=="none")){ data.skip = true; } else { $("#cErr").textContent="スパーリングする人を選んでください"; return; } }
         }
-        if(type==="その他" && !data.title){ $("#cErr").textContent="タイトルを入れてください"; return; }
+        if(type==="その他"){
+          data.label = ($("#cLabel")?.value||"").trim(); data.place = ($("#cPlace")?.value||"").trim(); data.rsvp = !!c.rsvp; data.deadline = c.rsvp ? ($("#cDeadline")?.value||"") : "";
+          if(!data.label && !data.title){ $("#cErr").textContent="カレンダーに表示する名前を入れてください"; return; }
+          if(!data.label) data.label = data.title.slice(0,8);
+          if(data.rsvp && data.deadline && data.deadline > date){ $("#cErr").textContent="回答期限はイベントの日より前にしてください"; return; }
+        }
         if(!data.skip){ b.set(ref, data); n++; }
       }
     }
@@ -2021,6 +2075,8 @@ document.addEventListener("click", async e=>{
     case "open-score": state.scoreCtx = {evId:id, key:t.dataset.k}; state.tab="score"; render(); window.scrollTo(0,0); break;
     case "open-scores": state.scoresEventId = id; state.scoresKey = t.dataset.k || ""; state.tab="scores"; render(); window.scrollTo(0,0); break;
     case "sc-pick-scorer": scorerSheet(); break;
+    case "rsvp": saveRsvp(id, t.dataset.v); break;
+    case "rsvp-who": scorerSheet("回答する人を選ぶ（自分）"); break;
     case "sc-round": roundSheet(Number(t.dataset.r)); break;
     case "open-corner": state.cornerEventId=id; state.tab="corner"; render(); window.scrollTo(0,0); break;
     case "back-events": state.tab="events"; render(); window.scrollTo(0,0); break;
@@ -2119,11 +2175,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 });
 render();
 </script>
-<script src="i18n.js?v=11"></script>
+<script src="i18n.js?v=12"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261201-8";
+  const APP_VER = "20261201-10";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

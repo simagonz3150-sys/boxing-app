@@ -28,7 +28,6 @@ MBGアプリ|MBG App|MBG应用|MBG 앱
 試合|Fight|比赛|경기
 ジム休み|Gym closed|休馆|휴관
 スパーリング|Sparring|对练|스파링
-その他|Other|其他|기타
 祝日プロのみ|Holiday: pros only|节假日仅限职业|공휴일 프로만
 会長不在|President away|会长不在|회장 부재
 全部表示|Show all|全部显示|모두 보기
@@ -224,6 +223,26 @@ JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (�
 試合のあと|After the fight|赛后|경기 후
 ＋ 項目を追加|＋ Add item|＋ 添加项目|＋ 항목 추가
 休|Off|休|휴
+イベント|Event|活动|이벤트
+その他|Other|其他|기타
+🎉 イベント|🎉 Event|🎉 活动|🎉 이벤트
+カレンダーに表示する名前|Name shown on calendar|日历上显示的名称|캘린더에 표시할 이름
+短く（6文字くらい）|keep it short|简短（6个字左右）|짧게 (6자 정도)
+イベント名|Event name|活动名称|이벤트 이름
+任意・詳しく|optional, full name|可选・详细|선택・자세히
+📮 出欠を取る|📮 Take attendance|📮 统计出席|📮 출석 확인
+取る|Yes|统计|받기
+取らない|No|不统计|안 받기
+回答期限|Reply by|回复截止|회신 기한
+カレンダーにも「〆」で出ます|also shown on the calendar with 〆|也会以“〆”显示在日历上|캘린더에도 "〆"로 표시
+📮 出欠|📮 Attendance|📮 出席情况|📮 출석
+📮 出欠の回答期限|📮 Attendance reply deadline|📮 出席回复截止|📮 출석 회신 기한
+✓ 出席|✓ Attending|✓ 出席|✓ 참석
+✕ 欠席|✕ Not attending|✕ 缺席|✕ 불참
+△ 未定|△ Undecided|△ 未定|△ 미정
+回答する人を選んでください|Please choose who is replying|请选择回复人|회신할 사람을 고르세요
+回答する人を選ぶ（自分）|Choose who is replying (you)|选择回复人（自己）|회신할 사람 선택 (본인)
+イベントの日を見る|See the event day|查看活动当天|이벤트 날 보기
 📝 スコアカード入力|📝 Enter scorecard|📝 填写记分卡|📝 스코어카드 입력
 📝 スコアカード|📝 Scorecard|📝 记分卡|📝 스코어카드
 📊 記録|📊 Records|📊 记录|📊 기록
