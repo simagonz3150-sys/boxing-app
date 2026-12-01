@@ -1948,8 +1948,6 @@ function payCanvas(d, me){
   y += bh + mm(5);
   ctx.font = f(7.5 * k); ctx.fillStyle = '#444'; ctx.textAlign = 'left';
   if (d.pref.mode === 'B') { ctx.fillText(`選手取り分（${d.rate}%）¥${n(d.share)} は後日精算`, L, y); y += mm(4.5); }
-  if (d.pref.unpaid && d.unpaidAmt) ctx.fillText(`※ 合計には未入金分 ¥${n(d.unpaidAmt)}（${d.unpaidQty}枚）を含みます`, L, y);
-  if (!d.pref.unpaid && d.unpaidAmt) ctx.fillText(`※ 入金済の分のみ（未入金 ¥${n(d.unpaidAmt)}・${d.unpaidQty}枚は含まず）`, L, y);
   // 自分の名前（右下）
   ctx.fillStyle = '#111'; ctx.textAlign = 'right';
   const today = new Date();
