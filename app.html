@@ -48,6 +48,12 @@
   .fgrid{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0 4px}
   .frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
   .flabel{font-size:12px;color:var(--sub);width:36px;flex:none;white-space:nowrap}
+  .needbox{margin-top:8px;border-radius:14px;padding:12px 14px;background:#fff4e5;border:1px solid #f5d4a3}
+  .needbox.ok{background:#eaf6ee;border-color:#cde9d6;color:#1e6b3a;font-size:14px;font-weight:600}
+  .needhd{font-size:14px;font-weight:700;color:#9a5a00;margin-bottom:6px}
+  .needrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed #f0cf9c;font-size:14px}
+  .needrow .muted{font-size:12px}
+  .needrow b{color:#c0392b}
   .cpbox{margin:4px 0 12px}
   .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
   .cpchk input{width:20px;height:20px}
@@ -821,7 +827,29 @@ function stockSummaryHTML(eid){
   const free = all.filter(k => !k.customerId).length;
   return `<button class="stockbar" onclick="openStock()">
     <span>🎟 手元のチケット</span>
-    <span>${all.length ? `残り <b>${free}</b> / ${all.length}枚` : 'まだ登録していません'} ›</span></button>`;
+    <span>${all.length ? `残り <b>${free}</b> / ${all.length}枚` : 'まだ登録していません'} ›</span></button>
+    ${orderNeedHTML(eid)}`;
+}
+/* 取り寄せが必要な枚数：参加「決定」の人のチケット枚数 − 手元のチケットの枚数（席種ごと） */
+function orderNeed(eid){
+  const need = new Map(), have = new Map();
+  S.tickets.filter(t => t.eventId === eid && t.attend === '決定').forEach(t =>
+    t.items.forEach(i => { if (i.qty) need.set(i.seat, (need.get(i.seat) || 0) + i.qty); }));
+  stockOf(eid).forEach(k => have.set(k.seat, (have.get(k.seat) || 0) + 1));
+  const order = seatsFor(eid).map(x => x.name);
+  return [...need].map(([seat, n]) => ({ seat, need: n, have: have.get(seat) || 0, short: n - (have.get(seat) || 0) }))
+    .filter(r => r.short > 0)
+    .sort((a, b) => ((order.indexOf(a.seat) + 1) || 99) - ((order.indexOf(b.seat) + 1) || 99));
+}
+function orderNeedHTML(eid){
+  const rows = orderNeed(eid);
+  if (!S.tickets.some(t => t.eventId === eid && t.attend === '決定' && tQty(t) > 0)) return '';
+  if (!rows.length) return `<div class="needbox ok">✅ 取り寄せは不要です（決定の分は手元のチケットで足りています）</div>`;
+  const total = rows.reduce((s, r) => s + r.short, 0);
+  return `<div class="needbox">
+    <div class="needhd">📦 取り寄せが必要なチケット　<b>あと${total}枚</b></div>
+    ${rows.map(r => `<div class="needrow"><span>${esc(r.seat)}</span><span class="muted">決定 ${r.need}枚 − 手元 ${r.have}枚</span><b>あと${r.short}枚</b></div>`).join('')}
+  </div>`;
 }
 /* 在庫の管理画面 */
 function openStock(){ renderStock(); }
