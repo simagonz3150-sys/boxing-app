@@ -62,9 +62,20 @@ th{background:#f4f2ee;width:28%}
   .hs-phone{width:120px}
   .pb{page-break-before:auto}
 }
+.toc{background:#fff;border:1px solid #e3dfd8;border-radius:3mm;padding:4mm 5mm;margin:0 0 6mm}
+.toc h2{font-size:13pt;margin:0 0 2mm;font-weight:900}
+.toc ol{margin:0;padding:0;list-style:none}
+.toc>ol>li{margin:2mm 0}
+.toc>ol>li>a{font-weight:900;color:#141414;text-decoration:none;font-size:11.5pt}
+.toc>ol>li>a b{display:inline-block;background:#c8231e;color:#fff;border-radius:1.5mm;padding:0 2mm;margin-right:2mm;font-size:9pt;vertical-align:1px}
+.toc ol ol{margin:1mm 0 0 4mm;display:flex;flex-wrap:wrap;gap:1mm 3mm}
+.toc ol ol a{color:#5d5a54;font-size:9.5pt;text-decoration:none;border-bottom:1px dotted #bbb}
+.totoc{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));background:#141414;color:#fff;border-radius:99px;padding:9px 14px;font-weight:800;font-size:13px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:10}
+h2.part,.step h3{scroll-margin-top:60px}
+@media print{.totoc{display:none}.toc ol ol{display:none}}
 @media print{.topbar{display:none}}
 </style></head><body>
-<div class="topbar"><a href="./">← アプリに戻る</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=7" target="_blank" rel="noopener">PDFで見る</a></div>
+<div class="topbar"><a href="./">← アプリに戻る</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=8" target="_blank" rel="noopener">PDFで見る</a></div>
 <div class="wrapg">
 
 <div style="display:flex;align-items:center;gap:4mm;margin:0 0 4mm"><img src="guide/logo.png" style="width:14mm;border-radius:3mm"><div><div style="font-size:16pt;font-weight:900;line-height:1.2">MBGアプリ 使い方マニュアル</div><div style="font-size:9pt;color:#6d6a64">松田ジム・2026年12月版</div></div></div>
@@ -313,4 +324,28 @@ th{background:#f4f2ee;width:28%}
 <tr><th>並び順</th><td>会長 → トレーナー → プロ選手 → 練習生 → 一般会員 → 大学生 → 高校生 → 中学生 → 小学生</td></tr>
 </table></div>
 </div>
+<script>
+/* 目次を見出しから自動で作る（翻訳版でも同じ） */
+(function(){
+  var L = (document.documentElement.lang||"ja").slice(0,2);
+  var T = {ja:["目次","▲ 目次"], en:["Contents","▲ Contents"], zh:["目录","▲ 目录"], ko:["목차","▲ 목차"]}[L] || ["Contents","▲"];
+  var parts = document.querySelectorAll("h2.part"); if(!parts.length) return;
+  var html = '<nav class="toc" id="toc"><h2>'+T[0]+'</h2><ol>';
+  parts.forEach(function(h, i){
+    h.id = "p"+(i+1);
+    var span = h.querySelector("span"); var title = h.textContent.replace(span?span.textContent:"","").trim();
+    html += '<li><a href="#p'+(i+1)+'"><b>'+(span?span.textContent:"")+'</b>'+title+'</a><ol>';
+    var el = h.nextElementSibling, k = 0;
+    while(el && !(el.matches && el.matches("h2.part"))){
+      var h3 = el.querySelector && el.querySelector("h3");
+      if(h3){ k++; h3.id = "p"+(i+1)+"s"+k; var n = h3.querySelector(".n"); html += '<li><a href="#'+h3.id+'">'+(n?n.textContent+". ":"")+h3.textContent.replace(n?n.textContent:"","").trim()+'</a></li>'; }
+      el = el.nextElementSibling;
+    }
+    html += '</ol></li>';
+  });
+  html += '</ol></nav>';
+  parts[0].insertAdjacentHTML("beforebegin", html);
+  document.body.insertAdjacentHTML("beforeend", '<a class="totoc" href="#toc">'+T[1]+'</a>');
+})();
+</script>
 </body></html>

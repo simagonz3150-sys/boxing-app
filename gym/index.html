@@ -341,7 +341,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><img class="blogo" src="apple-touch-icon.png?v=1" alt=""><h1>松田ジム</h1><span class="badge" id="adminBadge" hidden>管理者</span><span class="grow"></span><a class="hguide" href="guide.html?v=2">📘 使い方</a><a class="hguide kids" href="guide-kids.html?v=2">🔰 こども</a></div>
+    <div class="brand"><img class="blogo" src="apple-touch-icon.png?v=1" alt=""><h1>松田ジム</h1><span class="badge" id="adminBadge" hidden>管理者</span><span class="grow"></span><a class="hguide" href="guide.html?v=3">📘 使い方</a><a class="hguide kids" href="guide-kids.html?v=3">🔰 こども</a></div>
     <div class="langbar notranslate" translate="no"><span class="lg-ic">🌐</span><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="zh-CN">中文</button><button type="button" data-lang="ko">한국어</button></div>
     <nav class="tabs" id="tabs"></nav>
   </div>
@@ -598,7 +598,7 @@ function render(){
       <input id="gCode" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="合言葉">
       <div class="err" id="gErr"></div>
       <button class="btn primary" id="gGo" style="width:100%;padding:13px">開く</button>
-      <a href="guide.html?v=2" style="display:inline-block;margin-top:16px;font-size:13px;color:var(--muted)">📘 使い方マニュアル</a><br><a href="guide-kids.html?v=2" style="display:inline-block;margin-top:8px;font-size:13px;color:var(--muted)">🔰 小学生・中学生用のつかいかた</a></div>`;
+      <a href="guide.html?v=3" style="display:inline-block;margin-top:16px;font-size:13px;color:var(--muted)">📘 使い方マニュアル</a><br><a href="guide-kids.html?v=3" style="display:inline-block;margin-top:8px;font-size:13px;color:var(--muted)">🔰 小学生・中学生用のつかいかた</a></div>`;
     if(state.access==="gate"){ const go = async ()=>{
         const code = normCode($("#gCode").value);
         if(code.length<4){ $("#gErr").textContent="合言葉を入れてください"; return; }
@@ -2101,11 +2101,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 });
 render();
 </script>
-<script src="i18n.js?v=10"></script>
+<script src="i18n.js?v=11"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261201-6";
+  const APP_VER = "20261201-7";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
