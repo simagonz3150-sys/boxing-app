@@ -224,6 +224,40 @@ JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (�
 試合のあと|After the fight|赛后|경기 후
 ＋ 項目を追加|＋ Add item|＋ 添加项目|＋ 항목 추가
 休|Off|休|휴
+📝 スコアカード入力|📝 Enter scorecard|📝 填写记分卡|📝 스코어카드 입력
+📝 スコアカード|📝 Scorecard|📝 记分卡|📝 스코어카드
+📊 記録|📊 Records|📊 记录|📊 기록
+📊 スコア記録|📊 Score records|📊 评分记录|📊 점수 기록
+📊 みんなのスコア記録を見る|📊 See everyone's scores|📊 查看大家的评分|📊 모두의 점수 기록 보기
+← セコンド表|← Corner sheet|← 助手表|← 세컨드 표
+採点する人を選んでください|Please choose who is scoring|请选择评分人|채점할 사람을 고르세요
+👤 選ぶ|👤 Choose|👤 选择|👤 선택
+が採点中|is scoring|正在评分|채점 중
+採点する人を選ぶ|Choose who is scoring|选择评分人|채점할 사람 선택
+赤コーナー|Red corner|红角|레드 코너
+青コーナー|Blue corner|蓝角|블루 코너
+採点のやり方（タップで開く）|How to score (tap to open)|评分方法（点击展开）|채점 방법 (탭해서 열기)
+タップして採点|Tap to score|点击评分|탭해서 채점
+採点|Score|评分|채점
+赤|Red|红|레드
+青|Blue|蓝|블루
+計|Total|合计|합계
+まだ採点していません|Not scored yet|尚未评分|아직 채점하지 않았습니다
+まだ採点はありません。|No scores yet.|还没有评分。|아직 채점이 없습니다.
+採点した人|Scorer|评分人|채점한 사람
+各ラウンド：上が🔴赤、下が🔵青の点数|Each round: top 🔴 red, bottom 🔵 blue|每回合：上为🔴红，下为🔵蓝的分数|각 라운드: 위가 🔴레드, 아래가 🔵블루 점수
+この試合の全カードを見る|See all bouts in this event|查看本场赛事的所有比赛|이 대회의 모든 경기 보기
+採点は自動で保存されます。記録は会長・トレーナー・選手が見られます。|Scores are saved automatically. The president, trainers and boxers can see the records.|评分会自动保存。会长・教练・选手可以查看记录。|채점은 자동 저장됩니다. 기록은 회장・트레이너・선수가 볼 수 있습니다.
+🔍 名前・ふりがなで検索|🔍 Search by name|🔍 按姓名搜索|🔍 이름으로 검색
+見つかりません|Not found|未找到|찾을 수 없습니다
+互角など|Even etc.|平局等|무승부 등
+ラウンドを取った|Won the round|赢得本回合|라운드를 가져감
+ダウンを奪った|Scored a knockdown|击倒对手|다운을 빼앗음
+ダウン2回など大差|2 knockdowns / big gap|击倒2次等大比分|다운 2회 등 큰 차이
+取ったが減点あり|Won but deducted|赢但被扣分|가져갔지만 감점
+互角（差がない）|Even (no difference)|势均力敌|호각 (차이 없음)
+互角・両者減点|Even, both deducted|势均力敌・双方扣分|호각・양쪽 감점
+取り消し|Clear|取消|취소
 📨 登録の案内を送る|📨 Send registration invite|📨 发送注册通知|📨 등록 안내 보내기
 アプリのリンク・合言葉・登録のしかたを1つの文にしました。言語を選んで「コピー」し、LINEなどに貼り付けて送ってください。|The app link, passcode and steps in one message. Choose a language, tap "Copy" and paste it into LINE etc.|已将应用链接・口令・注册方法整理成一段文字。选择语言后点击“复制”，粘贴到LINE等发送。|앱 링크・암호・등록 방법을 하나의 문장으로 만들었습니다. 언어를 고르고 "복사"해서 LINE 등에 붙여 보내세요.
 📋 コピー|📋 Copy|📋 复制|📋 복사
@@ -293,6 +327,9 @@ function rules(t, L){
   t = t.replace(/^(\d{4})年$/, (m,y)=> L==="en" ? y : L==="ko" ? `${y}년` : m);
   t = t.replace(/(\d+):(\d+) 開始/g, (m,h,mi)=> L==="en" ? `Starts ${h}:${mi}` : L==="ko" ? `${h}:${mi} 시작` : `${h}:${mi} 开始`);
   t = t.replace(/^スパー(\d+)$/, (m,n)=> L==="en" ? `Spar ${n}` : L==="ko" ? `스파 ${n}` : `对练${n}`);
+  t = t.replace(/^(\d+)ラウンドの採点$/, (m,n)=> L==="en" ? `Round ${n} score` : L==="ko" ? `${n}라운드 채점` : `第${n}回合评分`);
+  t = t.replace(/全(\d+)ラウンド/g, (m,n)=> L==="en" ? `${n} rounds` : L==="ko" ? `전 ${n}라운드` : `共${n}回合`);
+  t = t.replace(/^採点 (\d+)人：$/, (m,n)=> L==="en" ? `${n} scorers: ` : L==="ko" ? `채점 ${n}명: ` : `评分 ${n}人：`);
   t = t.replace(/第(\d+)試合/g, (m,n)=> L==="en" ? `Bout ${n}` : L==="ko" ? `제${n}경기` : `第${n}场`);
   t = t.replace(/(\d+)戦(\d+)勝(\(\d+KO\))?(?:(\d+)敗(\(\d+KO\))?)?(?:(\d+)分)?/g, (m,f,w,wk,l,lk,dr)=>{
     if(L==="en") return `${f} fights ${w}W${wk||""}${l?` ${l}L${lk||""}`:""}${dr?` ${dr}D`:""}`;
