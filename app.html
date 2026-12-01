@@ -48,6 +48,9 @@
   .fgrid{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 0 4px}
   .frow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
   .flabel{font-size:12px;color:var(--sub);width:36px;flex:none;white-space:nowrap}
+  .cpbox{margin:4px 0 12px}
+  .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
+  .cpchk input{width:20px;height:20px}
   .ctbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
   .ctb{display:block;text-align:center;padding:13px 8px;border-radius:12px;font-weight:700;font-size:14px;text-decoration:none;color:#fff}
   .ctb.line{background:#06c755}.ctb.sms{background:#34c759}.ctb.mail{background:#2f6fde}.ctb.copy{background:#f1efea;color:var(--ink)}
@@ -978,6 +981,10 @@ function openCustomer(id){
     ${f('zip','郵便番号','inputmode="numeric" placeholder="4600000"')}
     ${f('addr1','住所（都道府県〜番地）','placeholder="例：愛知県名古屋市中区栄1-2-3"')}
     ${f('addr2','建物名・部屋番号（任意）','placeholder="例：サンプルマンション101号室"')}
+    <div class="cpbox">
+      <button class="btn ghost" type="button" onclick="copyAddr()">📋 郵便番号と住所をコピー</button>
+      <label class="cpchk"><input type="checkbox" id="cp_name" ${addrWithName() ? 'checked' : ''} onchange="try{localStorage.setItem('cp_name',this.checked?'1':'0')}catch(e){}">名前（フルネーム・様付き）も入れる</label>
+    </div>
     ${f('company','会社名')}
     <div class="f"><label class="fl">メモ</label><textarea class="inp" id="c_memo">${esc(c.memo)}</textarea></div>
     ${hist.length ? `<div class="sec"><label>チケット購入履歴</label><div class="hist">${hist.map(({t,e}) => `
@@ -994,6 +1001,21 @@ function openCustomer(id){
       <button class="btn" onclick="saveCustomerSheet('${esc(id||'')}')">保存</button>
       ${id ? `<button class="btn danger" onclick="armDelete(this,()=>removeCustomer('${esc(id)}'))">削除</button>` : ''}
     </div>`);
+}
+const addrWithName = () => { try { return localStorage.getItem('cp_name') === '1'; } catch (e) { return false; } };
+function copyAddr(){
+  const v = k => ($('#c_' + k) ? $('#c_' + k).value : '').trim();
+  const zip = v('zip').replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0)).replace(/[^\d]/g, '');
+  const lines = [];
+  if (zip) lines.push('〒' + fmtZip(zip));
+  if (v('addr1')) lines.push(v('addr1'));
+  if (v('addr2')) lines.push(v('addr2'));
+  if ($('#cp_name').checked && v('name')) lines.push(v('name') + ' 様');
+  if (!lines.length) return toast('郵便番号・住所が入っていません');
+  const text = lines.join('\n');
+  const done = () => toast('コピーしました');
+  try { navigator.clipboard.writeText(text).then(done, () => { fallbackCopy(text); done(); }); }
+  catch (e) { fallbackCopy(text); done(); }
 }
 function saveCustomerSheet(id){
   const keys = ['name','kana','honorific','group','phone','email','lineId','zip','addr1','addr2','company','memo'];
