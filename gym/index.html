@@ -1935,5 +1935,25 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="i18n.js?v=9"></script>
+<script>
+/* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
+(function(){
+  const APP_VER = "20261201-3";
+  let busy = false;
+  async function check(){
+    if(busy) return; busy = true;
+    try{
+      const r = await fetch("version.json?t="+Date.now(), {cache:"no-store"}); const j = await r.json();
+      if(j.v && j.v !== APP_VER){
+        const k = "mbgReload_"+j.v; let n = 0; try{ n = Number(sessionStorage.getItem(k)||0); }catch(e){}
+        if(n < 2){ try{ sessionStorage.setItem(k, n+1); }catch(e){} location.replace(location.pathname+"?v="+j.v); return; }
+      }
+    }catch(e){}
+    busy = false;
+  }
+  check();
+  document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") check(); });
+})();
+</script>
 </body>
 </html>
