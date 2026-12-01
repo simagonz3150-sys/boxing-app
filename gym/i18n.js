@@ -334,7 +334,7 @@ let queued = false;
 const GUIDE = {en:"guide-en.html", "zh-CN":"guide-zh.html", ko:"guide-ko.html"};
 function guides(){
   document.querySelectorAll("a.hguide").forEach(a=>{ if(!a.dataset.hrefJa) a.dataset.hrefJa = a.getAttribute("href");
-    const v = L==="ja" ? a.dataset.hrefJa : GUIDE[L]+"?v=1"; if(a.getAttribute("href")!==v) a.setAttribute("href", v); });
+    const v = L==="ja" ? a.dataset.hrefJa : GUIDE[L]+"?v=2"; if(a.getAttribute("href")!==v) a.setAttribute("href", v); });
 }
 function names(){
   const roman = L==="en" || L==="ko";
