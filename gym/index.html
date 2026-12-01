@@ -35,9 +35,6 @@ header.top{background:#141414;color:#fff;padding:calc(14px + env(safe-area-inset
 .langbar .lg-ic{font-size:14px;flex:none}
 .langbar button{flex:none;background:#262626;color:#bbb;border:1px solid #3a3a3a;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer}
 .langbar button.on{background:#fff;color:#141414;border-color:#fff}
-.goog-te-banner-frame,iframe.skiptranslate,#goog-gt-tt,.goog-te-balloon-frame,#gt_el{display:none!important}
-body{top:0!important}
-.goog-text-highlight{background:none!important;box-shadow:none!important}
 nav.tabs{display:flex;margin-top:6px;overflow-x:auto;scrollbar-width:none}
 nav.tabs::-webkit-scrollbar{display:none}
 nav.tabs button{flex:1;min-width:max-content;background:none;border:0;padding:11px 6px;color:#aaa;font-weight:700;font-size:12.5px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
@@ -1757,27 +1754,6 @@ $("#mgrBtn").addEventListener("click", ()=>{
 });
 render();
 </script>
-<div id="gt_el"></div>
-<script>
-/* 翻訳（英語・中国語・韓国語）：Google翻訳を使う。日本語のときは読み込まない */
-(function(){
-  const KEY = "mbgLang"; let cur = "ja";
-  try{ cur = localStorage.getItem(KEY) || "ja"; }catch(e){}
-  const mark = ()=>document.querySelectorAll(".langbar button").forEach(b=>b.classList.toggle("on", b.dataset.lang===cur));
-  const host = location.hostname;
-  const setCookie = v => { document.cookie = "googtrans="+v+";path=/"; document.cookie = "googtrans="+v+";path=/;domain="+host; };
-  const clearCookie = () => { const x = "googtrans=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/"; document.cookie = x; document.cookie = x+";domain="+host; document.cookie = x+";domain=."+host; };
-  const load = () => { if(window.__gtLoaded) return; window.__gtLoaded = true;
-    window.googleTranslateElementInit = () => { new google.translate.TranslateElement({pageLanguage:"ja", includedLanguages:"en,zh-CN,ko", autoDisplay:false}, "gt_el"); };
-    const s = document.createElement("script"); s.src = "https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"; document.head.appendChild(s); };
-  const apply = lang => { let n = 0; const tick = () => { const c = document.querySelector("select.goog-te-combo"); if(c && c.options.length > 1){ if(c.value!==lang){ c.value = lang; c.dispatchEvent(new Event("change")); } } else if(n++ < 80) setTimeout(tick, 250); }; tick(); };
-  document.addEventListener("click", e => { const b = e.target.closest(".langbar button"); if(!b) return; const lang = b.dataset.lang; if(lang===cur) return;
-    cur = lang; try{ localStorage.setItem(KEY, lang); }catch(e){} mark();
-    if(lang==="ja"){ clearCookie(); location.reload(); return; }
-    setCookie("/ja/"+lang); window.dispatchEvent(new Event("mbglang")); load(); apply(lang); });
-  mark();
-  if(cur!=="ja"){ setCookie("/ja/"+cur); load(); apply(cur); }
-})();
-</script>
+<script src="i18n.js?v=2"></script>
 </body>
 </html>

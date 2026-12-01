@@ -1,0 +1,329 @@
+/* MBGアプリの翻訳（英語・中国語・韓国語）
+   画面の文字を辞書で置きかえる。名前（translate="no"）や入力欄の中身は変えない。
+   1行 = 日本語 | English | 中文 | 한국어 */
+(function(){
+const DICT = `
+所属者|Members|成员|소속
+カレンダー|Calendar|日历|캘린더
+試合予定|Fights|比赛日程|경기 일정
+ランキング|Rankings|排名|랭킹
+手順書|Manual|操作手册|매뉴얼
+申請|Requests|申请|신청
+管理者|Admin|管理员|관리자
+会長|President|会长|회장
+トレーナー|Trainer|教练|트레이너
+プロ選手|Pro boxer|职业选手|프로 선수
+練習生（プロ志望）|Trainee (pro hopeful)|练习生（志向职业）|연습생 (프로 지망)
+練習生|Trainee|练习生|연습생
+一般会員|Member|普通会员|일반 회원
+大学生|University student|大学生|대학생
+高校生|High school student|高中生|고등학생
+中学生|Junior high student|初中生|중학생
+小学生|Elementary student|小学生|초등학생
+スタッフ|Staff|工作人员|스태프
+📘 使い方|📘 Guide|📘 使用说明|📘 사용법
+🔰 こども|🔰 Kids|🔰 儿童版|🔰 어린이
+松田ジム|Matsuda Gym|松田拳馆|마쓰다 체육관
+MBGアプリ|MBG App|MBG应用|MBG 앱
+試合|Fight|比赛|경기
+ジム休み|Gym closed|休馆|휴관
+スパーリング|Sparring|对练|스파링
+その他|Other|其他|기타
+祝日プロのみ|Holiday: pros only|节假日仅限职业|공휴일 프로만
+会長不在|President away|会长不在|회장 부재
+全部表示|Show all|全部显示|모두 보기
+基本の|Regular|基本|기본
+営業時間|hours|营业时间|영업시간
+基本の営業時間|Regular hours|基本营业时间|기본 영업시간
+17:00〜21:00|17:00–21:00|17:00–21:00|17:00–21:00
+16:00〜 一斉練習|16:00– group practice|16:00起 集体练习|16:00~ 단체 연습
+定休日|Closed|休息日|정기 휴무
+プロのみ（練習希望者要相談）|Pros only (others: please ask)|仅限职业（其他人请先咨询）|프로만 (연습 희망자는 상담)
+今日|Today|今天|오늘
+営業|Open|营业|영업
+🕐 営業|🕐 Open|🕐 营业|🕐 영업
+休み|Closed|休息|휴무
+🚪 休み|🚪 Closed|🚪 休息|🚪 휴무
+基本の営業時間です|Regular hours|基本营业时间|기본 영업시간
+基本の営業時間|Regular hours|基本营业时间|기본 영업시간
+変更|Change|更改|변경
+＋ 予定を追加|＋ Add event|＋ 添加日程|＋ 일정 추가
+予定を追加|Add event|添加日程|일정 추가
+予定を編集|Edit event|编辑日程|일정 편집
+この日の予定はありません。|No events this day.|这一天没有日程。|이 날은 일정이 없습니다.
+右下の「＋ 予定を追加」から入れられます。|Use "＋ Add event" at the bottom right.|可从右下角“＋ 添加日程”添加。|오른쪽 아래 "＋ 일정 추가"에서 입력하세요.
+プロ|Pro|职业|프로
+スパー|Spar|对练|스파
+予定|Plan|日程|일정
+🥊 試合|🥊 Fight|🥊 比赛|🥊 경기
+🥊 スパーリング|🥊 Sparring|🥊 对练|🥊 스파링
+👤 会長不在|👤 President away|👤 会长不在|👤 회장 부재
+終日|All day|全天|종일
+日付|Date|日期|날짜
+🕐 ジムの営業時間|🕐 Gym hours|🕐 拳馆营业时间|🕐 체육관 영업시간
+基本どおり|Regular|照常|기본대로
+時間を変える|Change hours|更改时间|시간 변경
+休みにする|Close|设为休息|휴무로
+＋ 時間帯を追加|＋ Add time slot|＋ 添加时段|＋ 시간대 추가
+ひとこと|Note|备注|메모
+📌 予定|📌 Plan|📌 日程|📌 일정
+予定なし|No plan|无日程|일정 없음
+開始時間|Start time|开始时间|시작 시간
+場所|Place|地点|장소
+空欄なら松田ジム|Blank = Matsuda Gym|留空即松田拳馆|비우면 마쓰다 체육관
+スパーリングする人|Sparring boxer|对练的人|스파링하는 사람
+＋ スパーリングする人を追加|＋ Add boxer|＋ 添加对练的人|＋ 스파링 인원 추가
+対戦相手|Opponent|对手|상대
+＋ 対戦相手を追加|＋ Add opponent|＋ 添加对手|＋ 상대 추가
+他のジム|Other gym|其他拳馆|다른 체육관
+松田ジムの所属者を選ぶ|Choose a Matsuda Gym member|选择松田拳馆成员|마쓰다 체육관 소속 선택
+タイトル|Title|标题|제목
+メモ|Memo|备注|메모
+保存|Save|保存|저장
+やめる|Cancel|取消|취소
+削除|Delete|删除|삭제
+編集|Edit|编辑|편집
+閉じる|Close|关闭|닫기
+← 戻る|← Back|← 返回|← 뒤로
+戻る|Back|返回|뒤로
+追加|Add|添加|추가
+選ぶ|Choose|选择|선택
+未定|TBD|未定|미정
+なし|None|无|없음
+任意|Optional|可选|선택
+選んでください|Please choose|请选择|선택하세요
+読み込み中…|Loading…|加载中…|불러오는 중…
+保存しました|Saved|已保存|저장했습니다
+削除しました|Deleted|已删除|삭제했습니다
+コピーしました|Copied|已复制|복사했습니다
+コピー|Copy|复制|복사
+これからの試合|Upcoming|即将进行|예정된 경기
+過去の試合|Past|已结束|지난 경기
+＋ 試合を追加|＋ Add fight|＋ 添加比赛|＋ 경기 추가
+試合日・会場・サポート担当|Date, venue and support team|比赛日期・场馆・支援人员|경기일・장소・지원 담당
+出場選手|Boxers|出场选手|출전 선수
+🎫 チケット|🎫 Tickets|🎫 门票|🎫 티켓
+チケット|Tickets|门票|티켓
+👥 サポート|👥 Support|👥 支援|👥 지원
+サポート|Support|支援|지원
+🥊 セコンド表|🥊 Corner sheet|🥊 助手表|🥊 세컨드 표
+セコンド表|Corner sheet|助手表|세컨드 표
+地図|Map|地图|지도
+開始|Start|开始|시작
+予定されている試合はありません。|No upcoming fights.|暂无比赛。|예정된 경기가 없습니다.
+過去の試合はまだありません。|No past fights yet.|暂无已结束的比赛。|지난 경기가 아직 없습니다.
+↻ 更新|↻ Update|↻ 更新|↻ 업데이트
+← 試合予定|← Fights|← 比赛日程|← 경기 일정
+上からメインの順です。|Main event first.|从主赛开始排列。|메인 경기부터 순서대로입니다.
+選ぶとすぐ保存されます。|Saved as soon as you choose.|选择后立即保存。|선택하면 바로 저장됩니다.
+編集できます|You can edit|可编辑|편집 가능
+セコンド|Second|助手|세컨드
+チーフ|Chief|主助手|치프
+カットマン|Cutman|止血师|컷맨
+コーナー|Corner|角落|코너
+赤コーナー|Red corner|红角|레드 코너
+青コーナー|Blue corner|蓝角|블루 코너
+左|L|左|좌
+右|R|右|우
+バンテージ巻き|Hand wraps|缠绷带|붕대 감기
+巻く人|Wrapped by|缠绷带的人|감는 사람
+何時から|From|几点开始|몇 시부터
+ウォーミングアップ|Warm-up|热身|워밍업
+🕐 ウォーミングアップ|🕐 Warm-up|🕐 热身|🕐 워밍업
+何時予定|Planned time|预定时间|예정 시간
+サポートへ|To support|去支援页|지원으로
+🪪 メンバー|🪪 Members|🪪 成员|🪪 멤버
+👥 サポート（共通）|👥 Support (common)|👥 支援（共通）|👥 지원 (공통)
+サポート（サポートで決めた内容）|Support (set on the support page)|支援（在支援页设定的内容）|지원 (지원 페이지에서 정한 내용)
+役割 未定|Role TBD|角色未定|역할 미정
+共通|Common|共通|공통
+共通事項|Common tasks|共通事项|공통 사항
+リーダー|Leader|负责人|리더
+サポートメンバー|Support members|支援成员|지원 멤버
+＋ メンバーを追加|＋ Add member|＋ 添加成员|＋ 멤버 추가
+確認項目|Checklist|确认事项|확인 항목
+現地に行く計画|Travel plan|前往现场的计划|현지 이동 계획
+🕐 待ち合わせ：|🕐 Meet at:|🕐 集合：|🕐 집합:
+📍 集合場所：|📍 Meeting place:|📍 集合地点：|📍 집합 장소:
+🕐 集合時間：|🕐 Meeting time:|🕐 集合时间：|🕐 집합 시간:
+待ち合わせ時間|Meeting time|集合时间|집합 시간
+待ち合わせ場所|Meeting place|集合地点|집합 장소
+🚃 一緒に行くメンバー|🚃 Going together|🚃 一起去的成员|🚃 함께 가는 멤버
+🏟 現地集合メンバー|🏟 Meeting at venue|🏟 现场集合的成员|🏟 현지 집합 멤버
+ウォーミングアップサポート|Warm-up support|热身支援|워밍업 지원
+試合タイムキーパー|Timekeeper|比赛计时员|경기 타임키퍼
+タイムキーパー|Timekeeper|计时员|타임키퍼
+水バケツ準備・運搬|Water bucket prep & carry|准备和搬运水桶|물통 준비・운반
+会場設営、片付け|Venue setup & cleanup|场地布置和收拾|경기장 설치・정리
+チケット購入者|Ticket buyers|购票者|티켓 구매자
+＋ 購入者を追加|＋ Add buyer|＋ 添加购票者|＋ 구매자 추가
+まだ購入者はいません。|No buyers yet.|暂无购票者。|아직 구매자가 없습니다.
+合計|Total|合计|합계
+枚|tickets|张|장
+ランキング入りしている選手はいません。|No ranked boxers.|没有上榜的选手。|랭킹에 든 선수가 없습니다.
+JBC発表日|JBC released|JBC公布日|JBC 발표일
+確認日|Checked|确认日|확인일
+更新日|Updated|更新日|업데이트일
+未設定|Not set|未设置|미설정
+JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (일본 랭킹)
+ボクシングモバイル|Boxing Mobile|Boxing Mobile|복싱 모바일
+日付・メモを編集|Edit dates & memo|编辑日期和备注|날짜・메모 편집
+各選手のランキングは、選手タブの「編集」で書き換えます。|Edit each boxer's ranking from "Edit" on the Members tab.|各选手的排名在成员页的“编辑”中修改。|각 선수의 랭킹은 소속 탭의 "편집"에서 바꿉니다.
+戦績：|Record: |战绩：|전적:
+分類で絞り込み|Filter by category|按分类筛选|분류로 필터
+すべて|All|全部|전체
+＋ 登録する|＋ Register|＋ 注册|＋ 등록
+＋ 所属者を追加|＋ Add member|＋ 添加成员|＋ 소속 추가
+所属者の登録|Member registration|成员注册|소속 등록
+所属者を追加|Add member|添加成员|소속 추가
+所属者を編集|Edit member|编辑成员|소속 편집
+顔写真を選ぶ|Choose photo|选择照片|사진 선택
+写真を外す|Remove photo|移除照片|사진 삭제
+名前（姓）|Last name|姓|성
+名前（名）|First name|名|이름
+ふりがな|Reading (hiragana)|读音（平假名）|읽는 법 (히라가나)
+分類|Category|分类|분류
+学年|Grade|年级|학년
+年齢|Age|年龄|나이
+階級|Weight class|级别|체급
+送信する|Send|提交|보내기
+登録する|Register|登记|등록
+🔍 顔を拡大する（全身写真のとき）|🔍 Zoom to face (full-body photo)|🔍 放大脸部（全身照时）|🔍 얼굴 확대 (전신 사진일 때)
+元に戻す|Reset|还原|되돌리기
+上の四角が一覧での見え方です。|The square above shows how it looks in lists.|上方方框为列表中的显示效果。|위 사각형이 목록에서 보이는 모습입니다.
+送信した内容は、管理者が確認してから掲載されます。送信後は自分では変更できないので、直したいときは管理者に伝えてください。|An admin checks your entry before it is shown. You can't change it after sending, so ask an admin if you need a fix.|提交的内容经管理员确认后才会显示。提交后无法自行修改，如需更改请联系管理员。|보낸 내용은 관리자가 확인한 뒤 게시됩니다. 보낸 후에는 직접 바꿀 수 없으니, 고치려면 관리자에게 알려 주세요.
+登録の申請|Registration requests|注册申请|등록 신청
+新しい申請はありません。|No new requests.|没有新的申请。|새 신청이 없습니다.
+そのまま登録|Approve|直接登记|그대로 등록
+編集して登録|Edit & approve|编辑后登记|편집 후 등록
+却下|Reject|驳回|거절
+会長・スタッフID|President / staff IDs|会长・员工ID|회장・스태프 ID
+閲覧用の合言葉|Viewer passcode|浏览口令|열람용 암호
+＋ 専用IDを作る|＋ Create personal ID|＋ 创建专用ID|＋ 전용 ID 만들기
+＋ 合言葉を作る|＋ Create passcode|＋ 创建口令|＋ 암호 만들기
+＋ リーダーIDを作る|＋ Create leader ID|＋ 创建负责人ID|＋ 리더 ID 만들기
+まだIDはありません。|No IDs yet.|还没有ID。|아직 ID가 없습니다.
+使用中の端末|Devices in use|使用中的设备|사용 중인 기기
+管理者ログイン|Admin login|管理员登录|관리자 로그인
+ログアウト|Log out|退出登录|로그아웃
+会長・スタッフIDを入力|Enter president / staff ID|输入会长・员工ID|회장・스태프 ID 입력
+このスマホの権限をやめる|Remove rights from this phone|取消此手机的权限|이 휴대폰의 권한 해제
+ようこそ|Welcome|欢迎|환영합니다
+合言葉|Passcode|口令|암호
+開く|Open|打开|열기
+合言葉を入れてください|Please enter the passcode|请输入口令|암호를 입력하세요
+このスマホで一度入れれば、次からは入力不要です。|Enter it once on this phone and you won't need it again.|在此手机上输入一次后，下次无需再输入。|이 휴대폰에서 한 번 입력하면 다음부터는 필요 없습니다.
+試合サポートの手順書|Fight support manual|比赛支援手册|경기 지원 매뉴얼
+試合前から試合後までの流れ|From before to after the fight|从赛前到赛后的流程|경기 전부터 경기 후까지의 흐름
+📘 使い方マニュアル|📘 User guide|📘 使用手册|📘 사용 설명서
+🔰 小学生・中学生用のつかいかた|🔰 Guide for kids|🔰 中小学生用使用方法|🔰 초・중학생용 사용법
+前日まで|Up to the day before|前一天为止|전날까지
+計量の日|Weigh-in day|称重日|계체 날
+当日の持ち物|What to bring|当天携带物品|당일 준비물
+試合中のセコンド|Seconds during the fight|比赛中的助手|경기 중 세컨드
+試合のあと|After the fight|赛后|경기 후
+＋ 項目を追加|＋ Add item|＋ 添加项目|＋ 항목 추가
+休|Off|休|휴
+取り込む|Import|导入|가져오기
+ボクシングモバイルの試合予定を取り込む・更新する|Import / update fights from Boxing Mobile|从Boxing Mobile导入・更新比赛日程|복싱 모바일 경기 일정 가져오기・업데이트
+ボクシングモバイルの選手を取り込む|Import boxers from Boxing Mobile|从Boxing Mobile导入选手|복싱 모바일 선수 가져오기
+会長・スタッフIDを入力|Enter president / staff ID|输入会长・员工ID|회장・스태프 ID 입력
+`;
+/* 文の一部だけ置きかえる言葉（階級・順位など） */
+const PHRASES = `
+ライトヘビー級|Light Heavyweight|轻重量级|라이트헤비급
+スーパーミドル級|Super Middleweight|超中量级|슈퍼미들급
+スーパーウェルター級|Super Welterweight|超次中量级|슈퍼웰터급
+スーパーライト級|Super Lightweight|超轻量级|슈퍼라이트급
+スーパーフェザー級|Super Featherweight|超羽量级|슈퍼페더급
+スーパーバンタム級|Super Bantamweight|超最轻量级|슈퍼밴텀급
+スーパーフライ級|Super Flyweight|超蝇量级|슈퍼플라이급
+ライトフライ級|Light Flyweight|轻蝇量级|라이트플라이급
+クルーザー級|Cruiserweight|次重量级|크루저급
+ウェルター級|Welterweight|次中量级|웰터급
+ミニマム級|Minimumweight|迷你轻量级|미니멈급
+フェザー級|Featherweight|羽量级|페더급
+バンタム級|Bantamweight|最轻量级|밴텀급
+ミドル級|Middleweight|中量级|미들급
+ライト級|Lightweight|轻量级|라이트급
+フライ級|Flyweight|蝇量级|플라이급
+ヘビー級|Heavyweight|重量级|헤비급
+世界ユース|World Youth|世界青年|세계 유스
+日本ユース|Japan Youth|日本青年|일본 유스
+タイトルマッチ|title fight|头衔赛|타이틀전
+王座決定|vacant title|王座决定|왕좌 결정
+王者|Champion|冠军|챔피언
+契約|catchweight|契约|계약
+（メイン）| (Main)|（主赛）| (메인)
+セミファイナル|Semi-final|半主赛|세미파이널
+日本|Japan |日本|일본
+`;
+const parse = txt => txt.trim().split("\n").map(l=>l.split("|"));
+const COL = {en:1, "zh-CN":2, ko:3};
+const dict = {}; const phr = {};
+for(const lang of Object.keys(COL)){
+  dict[lang] = new Map(parse(DICT).map(r=>[r[0], r[COL[lang]]]));
+  phr[lang] = parse(PHRASES).map(r=>[r[0], r[COL[lang]]]);
+}
+const WDJ = "日月火水木金土";
+const WD = {en:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], "zh-CN":["周日","周一","周二","周三","周四","周五","周六"], ko:["일","월","화","수","목","금","토"]};
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONF = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function rules(t, L){
+  const wd = c => WD[L][WDJ.indexOf(c)] || c;
+  t = t.replace(/(\d{4})年(\d{1,2})月(\d{1,2})日（(.)）/g, (m,y,mo,d,w)=> L==="en" ? `${wd(w)}, ${MON[mo-1]} ${d}, ${y}` : L==="ko" ? `${y}년 ${mo}월 ${d}일 (${wd(w)})` : `${y}年${mo}月${d}日（${wd(w)}）`);
+  t = t.replace(/^(\d{4})年(\d{1,2})月$/, (m,y,mo)=> L==="en" ? `${MONF[mo-1]} ${y}` : L==="ko" ? `${y}년 ${mo}월` : m);
+  t = t.replace(/(\d{1,2})月(\d{1,2})日（(.)）/g, (m,mo,d,w)=> L==="en" ? `${wd(w)}, ${MON[mo-1]} ${d}` : L==="ko" ? `${mo}월 ${d}일 (${wd(w)})` : `${mo}月${d}日（${wd(w)}）`);
+  t = t.replace(/^(\d{4})年$/, (m,y)=> L==="en" ? y : L==="ko" ? `${y}년` : m);
+  t = t.replace(/(\d+):(\d+) 開始/g, (m,h,mi)=> L==="en" ? `Starts ${h}:${mi}` : L==="ko" ? `${h}:${mi} 시작` : `${h}:${mi} 开始`);
+  t = t.replace(/^スパー(\d+)$/, (m,n)=> L==="en" ? `Spar ${n}` : L==="ko" ? `스파 ${n}` : `对练${n}`);
+  t = t.replace(/第(\d+)試合/g, (m,n)=> L==="en" ? `Bout ${n}` : L==="ko" ? `제${n}경기` : `第${n}场`);
+  t = t.replace(/(\d+)戦(\d+)勝(\(\d+KO\))?(?:(\d+)敗(\(\d+KO\))?)?(?:(\d+)分)?/g, (m,f,w,wk,l,lk,dr)=>{
+    if(L==="en") return `${f} fights ${w}W${wk||""}${l?` ${l}L${lk||""}`:""}${dr?` ${dr}D`:""}`;
+    if(L==="ko") return `${f}전 ${w}승${wk||""}${l?` ${l}패${lk||""}`:""}${dr?` ${dr}무`:""}`;
+    return `${f}战${w}胜${wk||""}${l?`${l}负${lk||""}`:""}${dr?`${dr}平`:""}`; });
+  for(const [a,b] of phr[L]) if(t.includes(a)) t = t.split(a).join(b);
+  t = t.replace(/(\d+)回戦/g, (m,n)=> L==="en" ? ` ${n} rounds` : L==="ko" ? ` ${n}라운드` : `${n}回合`);
+  t = t.replace(/(\d+)位/g, (m,n)=> L==="en" ? ` #${n}` : L==="ko" ? ` ${n}위` : `第${n}名`);
+  return t.replace(/  +/g," ");
+}
+const orig = new WeakMap();
+const skip = el => !el || el.closest?.('.notranslate,[translate="no"],script,style,textarea');
+function trNode(n, L){
+  let src = orig.get(n);
+  if(src === undefined){ src = n.nodeValue; }
+  if(L === "ja"){ if(orig.has(n) && n.nodeValue !== src) n.nodeValue = src; return; }
+  const s = src.trim(); if(!s || !/[぀-ヿ一-鿿]/.test(s)) return;
+  let out = dict[L].get(s);
+  if(out === undefined) out = rules(s, L);
+  if(out === s) return;
+  orig.set(n, src);
+  const v = src.replace(s, out);
+  if(n.nodeValue !== v) n.nodeValue = v;
+}
+function trAttr(el, L){
+  const k = "data-ph-ja"; let src = el.getAttribute(k);
+  if(src === null){ src = el.getAttribute("placeholder"); if(!src || !/[぀-ヿ一-鿿]/.test(src)) return; el.setAttribute(k, src); }
+  const out = L==="ja" ? src : (dict[L].get(src) ?? rules(src, L));
+  if(el.getAttribute("placeholder") !== out) el.setAttribute("placeholder", out);
+}
+function walk(root, L){
+  if(root.nodeType === 3){ if(!skip(root.parentElement)) trNode(root, L); return; }
+  if(root.nodeType !== 1 || skip(root)) return;
+  if(root.hasAttribute?.("placeholder")) trAttr(root, L);
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT, { acceptNode: n => n.nodeType===1 ? (skip(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP) : NodeFilter.FILTER_ACCEPT });
+  root.querySelectorAll?.("[placeholder]").forEach(el=>{ if(!skip(el)) trAttr(el, L); });
+  let n; while((n = tw.nextNode())) trNode(n, L);
+}
+let L = "ja"; try{ L = localStorage.getItem("mbgLang") || "ja"; }catch(e){}
+if(!COL[L]) L = "ja";
+let queued = false;
+const run = () => { queued = false; walk(document.body, L); document.documentElement.lang = L==="ja"?"ja":L; };
+const mo = new MutationObserver(() => { if(L!=="ja" && !queued){ queued = true; requestAnimationFrame(run); } });
+function start(){ mo.observe(document.body, {childList:true, subtree:true, characterData:true}); if(L!=="ja") run(); mark(); }
+const mark = () => document.querySelectorAll(".langbar button").forEach(b=>b.classList.toggle("on", b.dataset.lang===L));
+document.addEventListener("click", e => { const b = e.target.closest(".langbar button"); if(!b) return; const lang = b.dataset.lang; if(lang===L) return;
+  L = COL[lang] ? lang : "ja"; try{ localStorage.setItem("mbgLang", L); }catch(e){}
+  mark(); run(); window.dispatchEvent(new Event("mbglang")); });
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
