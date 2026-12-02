@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="練習ノート">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0b0d14">
+<meta name="robots" content="noindex, nofollow">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>練習ノート</title>
+<script>
+  // Apps Script を「デプロイ」したときの URL（/exec で終わるもの）
+  var APP_URL = 'APP_URL_HERE';
+  var STANDALONE = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  function getKey(){ try { return localStorage.getItem('renshu_key') || ''; } catch(e){ return ''; } }
+  function openApp(key){ location.replace(APP_URL + '?k=' + encodeURIComponent(key)); }
+  // ホーム画面から起動して、パスコードが保存済みならすぐアプリへ
+  if (STANDALONE && getKey() && APP_URL.indexOf('http') === 0) openApp(getKey());
+</script>
+<style>
+  html,body{margin:0;min-height:100%;background:#0b0d14;color:#eef0f6;
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+  .wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:24px;box-sizing:border-box;text-align:center}
+  img{width:112px;height:112px;border-radius:26px}
+  h1{font-size:22px;margin:0;letter-spacing:.06em}
+  p{color:#8b93a8;font-size:14px;line-height:1.7;margin:0}
+  input{width:220px;font-size:24px;letter-spacing:.3em;text-align:center;padding:12px;border-radius:12px;
+    border:1px solid #2a3045;background:#151925;color:#eef0f6;box-sizing:border-box}
+  input:focus{outline:none;border-color:#e5383b}
+  button{width:220px;padding:14px;border:0;border-radius:12px;background:#e5383b;color:#fff;font-size:16px;font-weight:800;letter-spacing:.06em}
+  .err{color:#ff5a5f;font-size:13px;min-height:18px}
+  .guide{background:#151925;border:1px solid #2a3045;border-radius:14px;padding:14px 16px;text-align:left;max-width:320px}
+  .guide b{color:#f2b134}
+  .guide ol{margin:6px 0 0;padding-left:20px;color:#c7cbd6;font-size:14px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img src="apple-touch-icon.png" alt="">
+  <h1>練習ノート</h1>
+  <p id="msg">パスコードを入力してください</p>
+  <input id="key" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+  <div class="err" id="err"></div>
+  <button onclick="go()">アプリを開く</button>
+  <div class="guide" id="guide">
+    <b>ホーム画面に追加すると、アプリとして使えます</b>
+    <ol>
+      <li>Safariの共有ボタン（□に↑）をタップ</li>
+      <li>「ホーム画面に追加」→「追加」</li>
+      <li>ホーム画面のアイコンから開き、パスコードを1回入れる</li>
+    </ol>
+  </div>
+</div>
+<script>
+  if (STANDALONE) document.getElementById('guide').style.display = 'none';
+  var k = getKey(); if (k) document.getElementById('key').value = k;
+  function go(){
+    var v = document.getElementById('key').value.trim();
+    if (!v) { document.getElementById('err').textContent = 'パスコードを入力してください'; return; }
+    if (APP_URL.indexOf('http') !== 0) { document.getElementById('err').textContent = 'アプリはまだ準備中です'; return; }
+    try { localStorage.setItem('renshu_key', v); } catch(e){}
+    openApp(v);
+  }
+  document.getElementById('key').addEventListener('keydown', function(e){ if (e.key === 'Enter') go(); });
+</script>
+</body>
+</html>
