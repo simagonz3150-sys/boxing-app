@@ -280,6 +280,8 @@ JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (�
 プロライセンスの級|Pro license class|职业执照级别|프로 라이선스 등급
 更新料の計算に使います|Used to calculate the renewal fee|用于计算更新费|갱신료 계산에 사용
 未設定|Not set|未设定|미설정
+用紙を読み込み中です。少し待ってからもう一度押してください|Loading the form. Please wait a moment and tap again|正在加载表格，请稍候再按一次|용지를 불러오는 중입니다. 잠시 후 다시 눌러 주세요
+印刷用のファイルを作れませんでした|Could not create the print file|无法生成打印文件|인쇄용 파일을 만들 수 없습니다
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

@@ -803,9 +803,11 @@ function openKenshin(m, kind){
     <div class="kf-in"><label>選手氏名<input id="kfName" value="${esc(v.name)}" maxlength="20"></label>
       <label>生年月日<input id="kfBirth" type="date" value="${esc(v.birth)}"></label>
       <label>住所<input id="kfAddr" value="${esc(v.addr)}" maxlength="60" placeholder="例：愛知県名古屋市〇〇区〇〇町1-2-3 〇〇マンション101" autocomplete="street-address"></label>
-      <div class="sub">入れた内容は下の用紙にすぐ反映されます。住所はこのスマホにだけ保存され、ほかの人には見えません。所属ジムは「松田ボクシング」、${kind==="new"?"「新規」に丸が付きます":"「更新」に丸、頭部CT/MRIは斜線（更新は不要）"}。<br>印刷できないときは、画面を共有 →「プリント」からでも印刷できます。</div></div>
+      <div class="sub">入れた内容は下の用紙にすぐ反映されます。住所はこのスマホにだけ保存され、ほかの人には見えません。所属ジムは「松田ボクシング」、${kind==="new"?"「新規」に丸が付きます":"「更新」に丸、頭部CT/MRIは斜線（更新は不要）"}。<br>「🖨 印刷」を押すとA4ぴったりのPDFができます。出てきた画面で「プリント」を選ぶと印刷、「ファイルに保存」で保存できます。</div></div>
     <div class="kform" id="kform"></div>`;
   document.body.appendChild(el); document.body.style.overflow = "hidden";
+  let cur = {};
+  const bg = new Image(); bg.src = "license/kenshin.png";
   const draw = ()=>{
     const name = $("#kfName").value.trim(), b = $("#kfBirth").value, addr = $("#kfAddr").value.trim();
     try{ localStorage.setItem(key, JSON.stringify({name: m && name===[m.sei,m.mei].filter(Boolean).join("　") ? "" : name, birth: m && b===m.birthDate ? "" : b, addr})); }catch(e){}
@@ -815,6 +817,7 @@ function openKenshin(m, kind){
     const at = (x,y,t,o={}) => t ? `<div class="kf" style="left:${px(x)};top:${py(y)};${o.c?`transform:translateX(-50%);`:""}${o.fs?`font-size:${o.fs}cqw;`:""}">${esc(t)}</div>` : "";
     const afs = addr.length > 28 ? Math.max(1.3, 2.35*28/addr.length) : 2.35;
     const circ = kind==="new" ? [396,94.8,40,22.2] : [439.1,94.8,42.6,22.2];
+    cur = {name, addr, y, mo, d, age, circ};
     $("#kform").innerHTML = at(141,128.5,"松田ボクシング") + at(141,151.6,name) + at(139,175.2,addr,{fs:afs})
       + at(182.4,198.6,y,{c:1}) + at(251.3,198.6,mo,{c:1}) + at(304.4,198.6,d,{c:1}) + at(417,198.6,age,{c:1})
       + `<div class="kf-c" style="left:${px(circ[0])};top:${py(circ[1])};width:${px(circ[2])};height:${py(circ[3])}"></div>`
@@ -823,10 +826,52 @@ function openKenshin(m, kind){
   ["kfName","kfBirth","kfAddr"].forEach(id=>$("#"+id).addEventListener("input", draw));
   draw();
   el.querySelector(".kf-x").addEventListener("click", closeKenshin);
-  el.querySelector(".kf-print").addEventListener("click", ()=>{ document.body.classList.add("kf-printing"); setTimeout(()=>{ window.print(); }, 50); });
+  el.querySelector(".kf-print").addEventListener("click", ()=>{
+    if(!bg.complete || !bg.naturalWidth){ toast("用紙を読み込み中です。少し待ってからもう一度押してください"); return; }
+    try{
+      const pdf = kenshinPdf(bg, cur, kind), fname = `健康診断書_${(cur.name||"選手").replace(/[\s　]/g,"")}.pdf`;
+      const file = new File([pdf], fname, {type:"application/pdf"});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        navigator.share({files:[file], title:"健康診断書"}).catch(()=>{});
+      } else {
+        const url = URL.createObjectURL(file), a = document.createElement("a"); a.href = url; a.download = fname; a.target = "_blank";
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 60000);
+      }
+    }catch(e){ console.error(e); toast("印刷用のファイルを作れませんでした"); }
+  });
 }
-window.addEventListener("afterprint", ()=>document.body.classList.remove("kf-printing"));
-function closeKenshin(){ const el = document.getElementById("kform-ov"); if(el){ el.remove(); document.body.style.overflow = ""; document.body.classList.remove("kf-printing"); } }
+/* 用紙画像に文字を描いて、A4ぴったり1ページのPDFを作る（iPhoneでも余白・ズレなし） */
+function kenshinPdf(bg, c, kind){
+  const CW = 1654, CH = Math.round(CW*842.4/595.68), k = CW/595.68;
+  const cv = document.createElement("canvas"); cv.width = CW; cv.height = CH;
+  const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0,0,CW,CH); g.drawImage(bg,0,0,CW,CH);
+  g.fillStyle = "#000"; g.strokeStyle = "#000"; g.textBaseline = "top";
+  const font = s => `${s*k}px "Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif`;
+  const put = (x,y,t,o={})=>{ if(!t) return; let fs = 14; g.font = font(fs);
+    if(o.max){ while(fs>7 && g.measureText(t).width > o.max*k){ fs -= .5; g.font = font(fs); } }
+    const w = g.measureText(t).width; g.fillText(t, o.c ? x*k - w/2 : x*k, y*k + (14-fs)*k/2); };
+  put(141,128.5,"松田ボクシング"); put(141,151.6,c.name||"",{max:280}); put(139,175.2,c.addr||"",{max:400});
+  put(182.4,198.6,c.y,{c:1}); put(251.3,198.6,c.mo,{c:1}); put(304.4,198.6,c.d,{c:1}); put(417,198.6,c.age,{c:1});
+  const [cx,cy,cw,ch] = c.circ || [439.1,94.8,42.6,22.2];
+  g.lineWidth = 1.3*k; g.beginPath(); g.ellipse((cx+cw/2)*k,(cy+ch/2)*k,cw/2*k,ch/2*k,0,0,Math.PI*2); g.stroke();
+  if(kind!=="new"){ g.lineWidth = 1*k; g.beginPath(); g.moveTo(72.6*k,559.2*k); g.lineTo(538.1*k,516.6*k); g.stroke(); }
+  const jpg = atob(cv.toDataURL("image/jpeg",0.82).split(",")[1]);
+  const img = new Uint8Array(jpg.length); for(let i=0;i<jpg.length;i++) img[i] = jpg.charCodeAt(i);
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = x => { const b = typeof x==="string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const PW = 595.28, PH = 841.89, content = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
+  push("%PDF-1.4\n%\xE2\xE3\n");
+  const obj = (n, body, stream) => { offs[n] = len; push(`${n} 0 obj\n${body}\n`); if(stream){ push("stream\n"); push(stream); push("\nendstream\n"); } push("endobj\n"); };
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`);
+  obj(4, `<< /Length ${content.length} >>`, enc.encode(content));
+  obj(5, `<< /Type /XObject /Subtype /Image /Width ${CW} /Height ${CH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>`, img);
+  const xref = len;
+  push(`xref\n0 6\n0000000000 65535 f \n${[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,"0")+" 00000 n \n").join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const out = new Uint8Array(len); let p = 0; parts.forEach(b=>{ out.set(b,p); p += b.length; }); return out;
+}
+function closeKenshin(){ const el = document.getElementById("kform-ov"); if(el){ el.remove(); document.body.style.overflow = ""; } }
 /* 所属者のアイコンをタップ → 顔・名前・ふりがな・年齢を大きく表示 */
 function memberZoom(m){
   if(!m) return; closeMemberZoom();
@@ -2397,11 +2442,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 });
 render();
 </script>
-<script src="i18n.js?v=16"></script>
+<script src="i18n.js?v=17"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261202-2";
+  const APP_VER = "20261202-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
