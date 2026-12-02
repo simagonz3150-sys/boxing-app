@@ -15,7 +15,7 @@
 <title>練習ノート</title>
 <script>
   // Apps Script を「デプロイ」したときの URL（/exec で終わるもの）
-  var APP_URL = 'APP_URL_HERE';
+  var APP_URL = 'https://script.google.com/macros/s/AKfycbxIrCnLE7smmCGfnEtPb2Es42FZKEk-B2ZjzaIVFLQlEMKgi9CFE2WhZYg2iPkAySU/exec';
   var STANDALONE = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
   function getKey(){ try { return localStorage.getItem('renshu_key') || ''; } catch(e){ return ''; } }
   function openApp(key){ location.replace(APP_URL + '?k=' + encodeURIComponent(key)); }
