@@ -295,6 +295,22 @@ PDFを作れませんでした|Could not create the PDF|无法生成PDF|PDF를 �
 保険料|Insurance|保险费|보험료
 （年間）|(annual)|（年度）|(연간)
 級|Class|级别|등급
+📅 締切日|📅 Deadline|📅 截止日期|📅 마감일
+📅 更新の締切日|📅 Renewal deadline|📅 更新截止日期|📅 갱신 마감일
+締切日|Deadline|截止日期|마감일
+締切日を消す|Remove deadline|删除截止日期|마감일 삭제
+📅 カレンダーで見る ›|📅 See in calendar ›|📅 在日历中查看 ›|📅 캘린더에서 보기 ›
+今日が締切|Due today|今天截止|오늘 마감
+締切を過ぎました|Deadline passed|已过截止日期|마감이 지났습니다
+まだ決まっていません|Not decided yet|尚未确定|아직 정해지지 않았습니다
+「設定」から締切日を入れると、カレンダーにも載ります|Set a deadline and it also appears on the calendar|设定截止日期后也会显示在日历上|마감일을 설정하면 캘린더에도 표시됩니다
+保存するとカレンダーにも「更新〆」として載ります。|When saved, it also appears on the calendar as "Renewal due".|保存后也会以“更新截止”显示在日历上。|저장하면 캘린더에도 "갱신 마감"으로 표시됩니다.
+締切日を保存し、カレンダーに載せました|Deadline saved and added to the calendar|已保存截止日期并加入日历|마감일을 저장하고 캘린더에 추가했습니다
+締切日を消しました|Deadline removed|已删除截止日期|마감일을 삭제했습니다
+日付を選んでください|Choose a date|请选择日期|날짜를 선택하세요
+締切日までにジムに提出|hand them in to the gym by the deadline|在截止日期前交到拳馆|마감일까지 체육관에 제출
+更新〆|Renewal due|更新截止|갱신 마감
+プロライセンス更新の締切|Pro license renewal deadline|职业执照更新截止|프로 라이선스 갱신 마감
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
