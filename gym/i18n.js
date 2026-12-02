@@ -334,6 +334,9 @@ PDFを作れませんでした|Could not create the PDF|无法生成PDF|PDF를 �
 🆕 Zuffa Boxing（ズッファ・ボクシング）|🆕 Zuffa Boxing|🆕 Zuffa Boxing|🆕 Zuffa Boxing
 🥋 アマチュアの団体|🥋 Amateur bodies|🥋 业余组织|🥋 아마추어 단체
 📚 情報元|📚 Sources|📚 信息来源|📚 출처
+ルール|Rules|规则|규칙
+技・用語|Skills & terms|技术・术语|기술・용어
+団体|Bodies|组织|단체
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

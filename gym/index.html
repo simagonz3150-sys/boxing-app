@@ -32,14 +32,14 @@ header.top{background:#141414;color:#fff;padding:calc(14px + env(safe-area-inset
 html[lang="ja"] .brand h1{flex:none}
 .brand .badge{font-size:11px;background:var(--accent);padding:2px 8px;border-radius:99px;font-weight:700;white-space:nowrap;flex:none}
 .brand .grow{flex:1}
-.langbar{display:flex;align-items:center;gap:6px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.langbar{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
 .langbar::-webkit-scrollbar{display:none}
 .langbar .lg-ic{font-size:14px;flex:none}
 .langbar button{flex:none;background:#262626;color:#bbb;border:1px solid #3a3a3a;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:700;cursor:pointer}
 .langbar button.on{background:#fff;color:#141414;border-color:#fff}
-nav.tabs{display:flex;margin-top:6px;overflow-x:auto;scrollbar-width:none}
+nav.tabs{display:grid;grid-template-columns:repeat(var(--tcols,4),1fr);margin-top:6px}
 nav.tabs::-webkit-scrollbar{display:none}
-nav.tabs button{flex:1;min-width:max-content;background:none;border:0;padding:11px 6px;color:#aaa;font-weight:700;font-size:12.5px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav.tabs button{min-width:0;background:none;border:0;padding:9px 2px;color:#aaa;font-weight:700;font-size:12.5px;line-height:1.25;border-bottom:3px solid transparent;cursor:pointer;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 nav.tabs button.on{color:#fff;border-color:var(--accent)}
 nav.tabs .dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:99px;background:var(--accent);color:#fff;font-size:11px;line-height:18px}
 h2.sec{font-size:20px;font-weight:900;margin:22px 0 4px}
@@ -136,7 +136,7 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .sc-col.r button{border-color:#efb9b6}.sc-col.r button b{color:#c62828}
 .sc-col.b button{border-color:#b9cdf1}.sc-col.b button b{color:#1f5fc9}
 .sc-col button.clr b{color:var(--muted)}
-.sc-cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+.sc-cats{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:6px;margin-bottom:6px}
 .sc-cats button{flex:none;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700}
 .sc-cats button.on{background:#141414;color:#fff;border-color:#141414}
 .sc-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -321,8 +321,9 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .lic-dl-day b{display:block;font-size:22px;font-weight:900;color:var(--accent)}
 .lic-dl-day span{display:inline-block;margin-top:2px;font-weight:800;font-size:14px}
 .lic-dl-day em{float:right;font-style:normal;font-size:13px;color:var(--muted);margin-top:4px}
-.kn-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px 0 12px;padding-bottom:2px}
-.kn-tabs button{flex:1;min-width:max-content;padding:10px 12px;border-radius:999px;border:1.5px solid var(--line,#ddd);background:#fff;font-weight:800;font-size:14px;white-space:nowrap}
+.kn-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:10px 0 12px}
+.kn-tabs button{min-width:0;padding:7px 2px;border-radius:12px;border:1.5px solid var(--line,#ddd);background:#fff;font-weight:800;font-size:12.5px;line-height:1.25;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.kn-tabs button i{display:block;font-style:normal;font-size:18px;margin-bottom:2px}
 .kn-tabs button.on{background:#1b1915;color:#fff;border-color:#1b1915}
 .kn-lead{font-size:15px;line-height:1.8;margin:0 0 10px}
 .kn-card{margin-top:10px}
@@ -713,6 +714,7 @@ onAuthStateChanged(auth, async user=>{
 function renderTabs(){
   const tabs = [["members","所属者"],["calendar","カレンダー"],["events","試合予定"],["ranking","ランキング"],["manual","手順書"],["knowledge","知識"]];
   if(state.isAdmin) tabs.push(["pending","申請"]);
+  $("#tabs").style.setProperty("--tcols", Math.ceil(tabs.length/2));
   $("#tabs").innerHTML = tabs.map(([k,l])=>`<button data-tab="${k}" class="${state.tab===k||(k==="events"&&(state.tab==="support"||state.tab==="tickets"||state.tab==="corner"||state.tab==="score"||state.tab==="scores"))?"on":""}">${l}${k==="pending"&&state.pending.length?`<span class="dot">${state.pending.length}</span>`:""}</button>`).join("");
 }
 function render(){
@@ -2577,12 +2579,12 @@ $("#mgrBtn").addEventListener("click", ()=>{
 });
 render();
 </script>
-<script src="knowledge.js?v=3"></script>
-<script src="i18n.js?v=21"></script>
+<script src="knowledge.js?v=4"></script>
+<script src="i18n.js?v=22"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261202-6";
+  const APP_VER = "20261202-7";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

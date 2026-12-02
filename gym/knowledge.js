@@ -263,12 +263,12 @@ function viewOrgs(){
   ${src(["wba","wbc","ibf","wbo","jbc","opbf","wboap","ring10","zEspn","z247","zPara","zWiki","zIbf","wbLA","jabf"])}`;
 }
 
-const TABS = [["class","⚖️ 階級"],["rules","📋 ルール"],["terms","👊 技・用語"],["orgs","🏆 団体"]];
+const TABS = [["class","⚖️","階級"],["rules","📋","ルール"],["terms","👊","技・用語"],["orgs","🏆","団体"]];
 window.MBG_KNOW = function(sub){
   sub = TABS.some(t=>t[0]===sub) ? sub : "class";
   const body = sub==="rules" ? viewRules() : sub==="terms" ? viewTerms() : sub==="orgs" ? viewOrgs() : viewClass();
   return `<h2 class="sec" style="margin-top:16px">📖 ボクシングの知識</h2>
-    <div class="kn-tabs">${TABS.map(([k,t])=>`<button class="${k===sub?"on":""}" data-act="kn-tab" data-k="${k}">${t}</button>`).join("")}</div>
+    <div class="kn-tabs">${TABS.map(([k,e,t])=>`<button class="${k===sub?"on":""}" data-act="kn-tab" data-k="${k}"><i>${e}</i>${t}</button>`).join("")}</div>
     <div class="kn-body">${body}</div>`;
 };
 })();
