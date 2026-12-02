@@ -146,18 +146,22 @@ const ln = (pts, c, w, extra="") => `<polyline points="${pts.map(p=>p.join(","))
 const gl = (x,y,c,r=7.5,extra="") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#1b1915" stroke-width="1.6" ${extra}/>`;
 /* x=腰の位置、dir=1 右向き / -1 左向き。lead/rear=[ひじx,ひじy,拳x,拳y]（画面の座標） */
 function boxer(o){
+  // 横から見た図。右向き(dir=1)は体の右側がこちら側 → オーソドックスの前の手（左・赤）と前足は体の奥に描く
   const d = o.dir||1, c = o.col||ME, cr = o.crouch||0, le = o.lean||0, x = o.x;
+  const far = c===ME ? "#5a554e" : "#c4beb3";
   const hip = [x, 92+cr*0.8], sh = [x+le*d, 52+cr], hd = [x+(le+5)*d, 37+cr];
   const lead = o.lead || [sh[0]+12*d, sh[1]+16, sh[0]+22*d, sh[1]-6];
   const rear = o.rear || [sh[0]-2*d, sh[1]+18, sh[0]+12*d, sh[1]-10];
   const g = o.ghost ? `opacity=".22"` : "";
-  return `<g ${g}>
-    ${ln([[sh[0]-3*d,sh[1]+3],[rear[0],rear[1]],[rear[2],rear[3]]], c.body, 5)}${gl(rear[2],rear[3],c.rear)}
-    ${ln([hip,[x-10*d,111+cr*0.4],[x-20*d,128]], c.body, 6)}${ln([hip,[x+14*d,110+cr*0.4],[x+22*d,128]], c.body, 6)}
-    ${ln([hip,sh], c.body, 11)}
-    <circle cx="${hd[0]}" cy="${hd[1]}" r="11" fill="${c.skin}" stroke="#1b1915" stroke-width="2"/>
-    ${ln([[sh[0]+3*d,sh[1]+3],[lead[0],lead[1]],[lead[2],lead[3]]], c.body, 5)}${gl(lead[2],lead[3],c.lead)}
-  </g>`;
+  const near = d===1 ? "rear" : "lead";
+  const arm = (k, col) => { const a = k==="lead" ? lead : rear; return ln([[sh[0],sh[1]+3],[a[0],a[1]],[a[2],a[3]]], col, 5) + gl(a[2],a[3], k==="lead" ? c.lead : c.rear); };
+  const legF = col => ln([hip,[x+14*d,110+cr*0.4],[x+22*d,128]], col, 6);   // 前足（左足）
+  const legR = col => ln([hip,[x-10*d,111+cr*0.4],[x-20*d,128]], col, 6);   // 後ろ足（右足）
+  const farArm = near==="rear" ? arm("lead", far) : arm("rear", far);
+  const nearArm = near==="rear" ? arm("rear", c.body) : arm("lead", c.body);
+  const legs = d===1 ? legF(far)+legR(c.body) : legR(far)+legF(c.body);
+  return `<g ${g}>${farArm}${legs}${ln([hip,sh], c.body, 11)}
+    <circle cx="${hd[0]}" cy="${hd[1]}" r="11" fill="${c.skin}" stroke="#1b1915" stroke-width="2"/>${nearArm}</g>`;
 }
 const arw = (path, c="#d22d2d", dash=false) => { const id = "km"+(++_mk);
   return `<defs><marker id="${id}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker></defs><path d="${path}" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" ${dash?'stroke-dasharray="6 5"':""} marker-end="url(#${id})"/>`; };
@@ -171,7 +175,7 @@ function front(cx, hx, hy, c=ME, ghost=false){
   return `<g ${ghost?'opacity=".22"':""}>${ln([[cx-22,62],[cx+22,62]], c.body, 9)}${ln([[cx,62],[cx,96]], c.body, 13)}
     ${ln([[cx-8,96],[cx-14,128]], c.body, 6)}${ln([[cx+8,96],[cx+14,128]], c.body, 6)}
     ${ln([[cx-22,63],[hx-17,hy+26],[hx-12,hy+8]], c.body, 5)}${ln([[cx+22,63],[hx+17,hy+26],[hx+12,hy+8]], c.body, 5)}
-    <circle cx="${hx}" cy="${hy}" r="12" fill="${c.skin}" stroke="#1b1915" stroke-width="2"/>${gl(hx-12,hy+6,c.lead)}${gl(hx+12,hy+6,c.rear)}</g>`;
+    <circle cx="${hx}" cy="${hy}" r="12" fill="${c.skin}" stroke="#1b1915" stroke-width="2"/>${gl(hx-12,hy+8,c.rear)}${gl(hx+12,hy+4,c.lead)}</g>`;
 }
 function viewTerms(){
   const opG = {x:150, dir:-1, col:OP};           // 相手（ガード）
@@ -184,13 +188,15 @@ function viewTerms(){
       "後ろの手（オーソドックスなら右）で、体のひねりを使ってまっすぐ打ち抜く。威力が大きい", "後ろの手"),
     mv("フック", `<svg viewBox="0 0 200 140" class="kn-ico">
         <text x="196" y="13" text-anchor="end" font-size="10" fill="#8a847a">▼ 上から見た図</text>
-        <ellipse cx="62" cy="96" rx="28" ry="11" fill="${ME.body}"/><circle cx="62" cy="96" r="11" fill="${ME.skin}" stroke="#1b1915" stroke-width="2"/>
-        <ellipse cx="146" cy="44" rx="26" ry="10" fill="${OP.body}"/><circle cx="146" cy="44" r="11" fill="${OP.skin}" stroke="#1b1915" stroke-width="2"/>
-        ${ln([[86,92],[112,110],[86,74]], ME.body, 5, 'opacity=".22"')}${gl(86,74,ME.lead,7.5,'opacity=".22"')}
-        ${ln([[88,92],[128,94],[138,54]], ME.body, 5)}${gl(138,54,ME.lead)}
-        ${arw("M100 122 Q156 118 150 62")}${boom(140,47)}
-        ${tag(10,40,"ひじを曲げて","#d22d2d","start")}${tag(10,53,"横から打つ","#d22d2d","start")}
-        ${tag(62,124,"自分")}${tag(146,28,"相手","#8a847a")}</svg>`,
+        <ellipse cx="100" cy="30" rx="26" ry="10" fill="${OP.body}"/><circle cx="100" cy="30" r="11" fill="${OP.skin}" stroke="#1b1915" stroke-width="2"/>
+        <ellipse cx="104" cy="108" rx="28" ry="11" fill="${ME.body}"/>
+        ${ln([[128,104],[124,88],[112,80]], ME.body, 5)}${gl(112,80,ME.rear)}
+        ${ln([[78,104],[84,90],[94,84]], ME.body, 5, 'opacity=".22"')}${gl(94,84,ME.lead,7.5,'opacity=".22"')}
+        ${ln([[78,104],[50,72],[86,36]], ME.body, 5)}${gl(86,36,ME.lead)}
+        <circle cx="104" cy="108" r="11" fill="${ME.skin}" stroke="#1b1915" stroke-width="2"/>
+        ${arw("M40 112 Q22 70 76 40")}${boom(88,30)}
+        ${tag(150,62,"左のひじを","#d22d2d")}${tag(150,75,"曲げて横から","#d22d2d")}
+        ${tag(104,134,"自分（左手でフック）")}${tag(140,22,"相手","#8a847a","start")}</svg>`,
       "ひじを90度くらいに曲げたまま、横から弧をえがいて打つ。相手の目の外から来るので見えにくい", "横から弧をえがく"),
     mv("アッパー", scene(boxer({x:120, dir:-1, col:OP}) + boxer({x:52, crouch:8, lean:4, rear:[84,98,104,60], lead:[64,72,70,56]}) +
         arw("M78 116 Q104 108 106 72","#2a6fdb") + boom(110,52) + tag(70,30,"下から上へ","#2a6fdb") + tag(52,140,"自分") + tag(120,140,"相手","#8a847a")),
@@ -216,8 +222,8 @@ function viewTerms(){
     mv("ブロッキング", scene(opJab(86,40) + boxer({x:58, lead:[74,62,78,40], rear:[66,64,70,32]}) + boom(84,38) +
         tag(98,22,"腕とグローブで受ける","#d22d2d") + tag(58,140,"自分") + tag(150,140,"相手","#8a847a")),
       "グローブと腕を顔の前でかためて、パンチを受け止める", "受け止める"),
-    mv("パーリング", scene(boxer({x:150, dir:-1, col:OP, lead:[118,50,88,58]}) + boxer({x:58, lead:[74,58,84,48]}) +
-        arw("M96 46 Q104 70 92 84","#d22d2d") + tag(120,96,"払いのける","#d22d2d") + tag(58,140,"自分") + tag(150,140,"相手","#8a847a")),
+    mv("パーリング", scene(boxer({x:150, dir:-1, col:OP, lead:[118,50,88,58]}) + boxer({x:58, rear:[76,60,86,48]}) +
+        arw("M96 46 Q104 70 92 84","#2a6fdb") + tag(120,96,"払いのける","#d22d2d") + tag(58,140,"自分") + tag(150,140,"相手","#8a847a")),
       "向かってきたパンチを、グローブで軽くはじいて方向をそらす", "はじいてそらす"),
     mv("スリッピング", `<svg viewBox="0 0 200 140" class="kn-ico">${floor}
         <text x="196" y="13" text-anchor="end" font-size="10" fill="#8a847a">▼ 正面から見た図</text>
