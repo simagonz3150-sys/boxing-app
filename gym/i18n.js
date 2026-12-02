@@ -311,6 +311,29 @@ PDFを作れませんでした|Could not create the PDF|无法生成PDF|PDF를 �
 締切日までにジムに提出|hand them in to the gym by the deadline|在截止日期前交到拳馆|마감일까지 체육관에 제출
 更新〆|Renewal due|更新截止|갱신 마감
 プロライセンス更新の締切|Pro license renewal deadline|职业执照更新截止|프로 라이선스 갱신 마감
+知識|Knowledge|知识|지식
+📖 ボクシングの知識|📖 Boxing basics|📖 拳击知识|📖 복싱 지식
+⚖️ 階級|⚖️ Weight classes|⚖️ 级别|⚖️ 체급
+📋 ルール|📋 Rules|📋 规则|📋 규칙
+👊 技・用語|👊 Techniques & terms|👊 技术・术语|👊 기술・용어
+🏆 団体|🏆 Organizations|🏆 组织|🏆 단체
+🥊 プロ男子の階級（17階級）|🥊 Men's pro weight classes (17)|🥊 职业男子级别（17个）|🥊 프로 남자 체급(17체급)
+🥋 アマチュア男子の階級（10階級）|🥋 Men's amateur weight classes (10)|🥋 业余男子级别（10个）|🥋 아마추어 남자 체급(10체급)
+🪪 プロのライセンス|🪪 Pro licenses|🪪 职业执照|🪪 프로 라이선스
+🔔 試合のきほん|🔔 Bout basics|🔔 比赛基础|🔔 경기 기본
+🏁 勝ち負けの決まり方|🏁 How bouts are decided|🏁 胜负判定|🏁 승패 결정
+⚖️ 計量・グローブ・試合の間隔|⚖️ Weigh-in, gloves, intervals|⚖️ 称重・拳套・比赛间隔|⚖️ 계체・글러브・경기 간격
+👊 攻撃（パンチ）|👊 Offense (punches)|👊 进攻（拳法）|👊 공격(펀치)
+🛡️ 防御|🛡️ Defense|🛡️ 防守|🛡️ 방어
+🚫 反則|🚫 Fouls|🚫 犯规|🚫 반칙
+🧍 構えとスタイル|🧍 Stance & style|🧍 架势与风格|🧍 자세와 스타일
+📖 よく聞く言葉|📖 Common terms|📖 常用词|📖 자주 듣는 말
+🗻 王座の階段（日本の選手の場合）|🗻 The title ladder (for boxers in Japan)|🗻 王座阶梯（日本选手）|🗻 왕좌의 계단(일본 선수)
+🌍 世界の主要4団体|🌍 The four major world bodies|🌍 世界四大组织|🌍 세계 주요 4단체
+🗾 日本とアジアの団体|🗾 Japan & Asia bodies|🗾 日本与亚洲组织|🗾 일본・아시아 단체
+🆕 Zuffa Boxing（ズッファ・ボクシング）|🆕 Zuffa Boxing|🆕 Zuffa Boxing|🆕 Zuffa Boxing
+🥋 アマチュアの団体|🥋 Amateur bodies|🥋 业余组织|🥋 아마추어 단체
+📚 情報元|📚 Sources|📚 信息来源|📚 출처
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
