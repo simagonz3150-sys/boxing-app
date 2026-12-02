@@ -282,6 +282,19 @@ JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (�
 未設定|Not set|未设定|미설정
 用紙を読み込み中です。少し待ってからもう一度押してください|Loading the form. Please wait a moment and tap again|正在加载表格，请稍候再按一次|용지를 불러오는 중입니다. 잠시 후 다시 눌러 주세요
 印刷用のファイルを作れませんでした|Could not create the print file|无法生成打印文件|인쇄용 파일을 만들 수 없습니다
+✉️ 封筒印刷|✉️ Print envelopes|✉️ 打印信封|✉️ 봉투 인쇄
+更新費用の内訳と名前を、封筒に印刷するPDFを作ります（1人1枚）。|Creates a PDF to print each boxer's name and fee breakdown on an envelope (one per person).|生成在信封上打印姓名和费用明细的PDF（每人一张）。|봉투에 이름과 비용 내역을 인쇄하는 PDF를 만듭니다(1인 1장).
+封筒のサイズ|Envelope size|信封尺寸|봉투 크기
+印刷する人|Who to print|打印对象|인쇄할 사람
+全員|All|全部|전원
+外す|Clear|取消|해제
+級を設定すると選べます|Set a class to select|设定级别后可选择|등급을 설정하면 선택할 수 있습니다
+🖨 PDFを作る|🖨 Create PDF|🖨 生成PDF|🖨 PDF 만들기
+印刷する人を選んでください|Choose who to print|请选择打印对象|인쇄할 사람을 선택하세요
+PDFを作れませんでした|Could not create the PDF|无法生成PDF|PDF를 만들 수 없습니다
+保険料|Insurance|保险费|보험료
+（年間）|(annual)|（年度）|(연간)
+級|Class|级别|등급
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

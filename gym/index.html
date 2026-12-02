@@ -278,9 +278,10 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .lic-seg button{flex:1;padding:11px 6px;border-radius:12px;border:1.5px solid var(--line,#ddd);background:#fff;font-weight:800;font-size:15px}
 .lic-seg button.on{background:#1b1915;color:#fff;border-color:#1b1915}
 .lic-fee{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
-.lic-fee th,.lic-fee td{border-bottom:1px solid #eee;padding:8px 4px;text-align:right}
+.lic-fee th,.lic-fee td{border-bottom:1px solid #eee;padding:8px 3px;text-align:right;white-space:nowrap}
+.lic-fee th small{display:block;font-weight:400;font-size:11px}
 .lic-fee th:first-child,.lic-fee td:first-child{text-align:left}
-.lic-fee td.tot{font-weight:900;font-size:16px}
+.lic-fee td.tot{font-weight:900;font-size:15px}
 .lic-fee small{color:var(--muted);font-weight:400}
 .lic-steps{margin:6px 0 0;padding-left:0;list-style:none;counter-reset:ls}
 .lic-steps li{counter-increment:ls;position:relative;padding:6px 0 6px 34px;font-size:14px;line-height:1.6}
@@ -754,9 +755,9 @@ function viewLicense(){
     <div class="lic-seg"><button class="${k==="renew"?"on":""}" data-act="lic-tab" data-k="renew">🔄 更新手続き</button><button class="${k==="issue"?"on":""}" data-act="lic-tab" data-k="issue">🆕 発行手続き</button></div>`;
   if(k==="renew"){
     const pros = state.members.filter(m=>catOf(m)==="プロ選手");
-    h += `<div class="card"><div style="font-weight:900;font-size:16px">💴 更新にかかる費用</div>
-      <table class="lic-fee"><tr><th>ライセンス</th><th>更新料</th><th>年間保険料</th><th>合計</th></tr>
-      ${LIC_FEES.map(([c,f,r])=>`<tr><td><span class="lic-cls">${c}</span> ${c}級<br><small>（${r}）</small></td><td>${yenJ(f)}</td><td>${yenJ(LIC_INS)}</td><td class="tot">${yenJ(Number(f)+LIC_INS)}</td></tr>`).join("")}
+    h += `<div class="card"><div class="row" style="flex-wrap:nowrap"><div style="font-weight:900;font-size:16px" class="grow">💴 更新にかかる費用</div><button class="btn sm" data-act="lic-env" style="white-space:nowrap">✉️ 封筒印刷</button></div>
+      <table class="lic-fee"><tr><th>級</th><th>更新料</th><th>保険料<small>（年間）</small></th><th>合計</th></tr>
+      ${LIC_FEES.map(([c,f,r])=>`<tr><td><span class="lic-cls">${c}</span> ${c}級<br><small>${r}</small></td><td>${yenJ(f)}</td><td>${yenJ(LIC_INS)}</td><td class="tot">${yenJ(Number(f)+LIC_INS)}</td></tr>`).join("")}
       </table><div class="sub" style="margin-top:6px">更新料に、年間保険料 8,000円 が加わります。</div></div>`;
     h += `<div class="card" style="margin-top:10px"><div style="font-weight:900;font-size:16px">📝 手続きの流れ</div>
       <ol class="lic-steps"><li>下の一覧から自分の <b>🩺 健康診断書</b> を開き、<b>住所</b>を入れて <b>印刷</b>（名前・生年月日は自動で入ります）</li>
@@ -830,13 +831,7 @@ function openKenshin(m, kind){
     if(!bg.complete || !bg.naturalWidth){ toast("用紙を読み込み中です。少し待ってからもう一度押してください"); return; }
     try{
       const pdf = kenshinPdf(bg, cur, kind), fname = `健康診断書_${(cur.name||"選手").replace(/[\s　]/g,"")}.pdf`;
-      const file = new File([pdf], fname, {type:"application/pdf"});
-      if(navigator.canShare && navigator.canShare({files:[file]})){
-        navigator.share({files:[file], title:"健康診断書"}).catch(()=>{});
-      } else {
-        const url = URL.createObjectURL(file), a = document.createElement("a"); a.href = url; a.download = fname; a.target = "_blank";
-        document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 60000);
-      }
+      sharePdf(pdf, fname, "健康診断書");
     }catch(e){ console.error(e); toast("印刷用のファイルを作れませんでした"); }
   });
 }
@@ -855,21 +850,82 @@ function kenshinPdf(bg, c, kind){
   const [cx,cy,cw,ch] = c.circ || [439.1,94.8,42.6,22.2];
   g.lineWidth = 1.3*k; g.beginPath(); g.ellipse((cx+cw/2)*k,(cy+ch/2)*k,cw/2*k,ch/2*k,0,0,Math.PI*2); g.stroke();
   if(kind!=="new"){ g.lineWidth = 1*k; g.beginPath(); g.moveTo(72.6*k,559.2*k); g.lineTo(538.1*k,516.6*k); g.stroke(); }
-  const jpg = atob(cv.toDataURL("image/jpeg",0.82).split(",")[1]);
-  const img = new Uint8Array(jpg.length); for(let i=0;i<jpg.length;i++) img[i] = jpg.charCodeAt(i);
+  return imagesPdf([{cv, w:595.28, h:841.89}]);
+}
+/* キャンバス（1枚＝1ページ）からPDFを作る */
+function imagesPdf(pages){
   const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
   const push = x => { const b = typeof x==="string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
-  const PW = 595.28, PH = 841.89, content = `q ${PW} 0 0 ${PH} 0 0 cm /Im0 Do Q`;
-  push("%PDF-1.4\n%\xE2\xE3\n");
   const obj = (n, body, stream) => { offs[n] = len; push(`${n} 0 obj\n${body}\n`); if(stream){ push("stream\n"); push(stream); push("\nendstream\n"); } push("endobj\n"); };
+  push("%PDF-1.4\n%\xE2\xE3\n");
+  const n = pages.length, kids = pages.map((_,i)=>`${3+i*3} 0 R`).join(" ");
   obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
-  obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>`);
-  obj(4, `<< /Length ${content.length} >>`, enc.encode(content));
-  obj(5, `<< /Type /XObject /Subtype /Image /Width ${CW} /Height ${CH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>`, img);
-  const xref = len;
-  push(`xref\n0 6\n0000000000 65535 f \n${[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,"0")+" 00000 n \n").join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  obj(2, `<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+  pages.forEach((pg,i)=>{
+    const b = 3+i*3, jpg = atob(pg.cv.toDataURL("image/jpeg",0.85).split(",")[1]);
+    const img = new Uint8Array(jpg.length); for(let k=0;k<jpg.length;k++) img[k] = jpg.charCodeAt(k);
+    const content = `q ${pg.w} 0 0 ${pg.h} 0 0 cm /Im0 Do Q`;
+    obj(b, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pg.w} ${pg.h}] /Resources << /XObject << /Im0 ${b+2} 0 R >> >> /Contents ${b+1} 0 R >>`);
+    obj(b+1, `<< /Length ${content.length} >>`, enc.encode(content));
+    obj(b+2, `<< /Type /XObject /Subtype /Image /Width ${pg.cv.width} /Height ${pg.cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>`, img);
+  });
+  const total = 3+n*3, xref = len;
+  let x = `xref\n0 ${total}\n0000000000 65535 f \n`; for(let k=1;k<total;k++) x += String(offs[k]).padStart(10,"0")+" 00000 n \n";
+  push(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   const out = new Uint8Array(len); let p = 0; parts.forEach(b=>{ out.set(b,p); p += b.length; }); return out;
+}
+/* PDFを共有（iPhoneはプリント/保存の画面）、できなければダウンロード */
+function sharePdf(bytes, fname, title){
+  const file = new File([bytes], fname, {type:"application/pdf"});
+  if(navigator.canShare && navigator.canShare({files:[file]})){ navigator.share({files:[file], title}).catch(()=>{}); return; }
+  const url = URL.createObjectURL(file), a = document.createElement("a"); a.href = url; a.download = fname; a.target = "_blank";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 60000);
+}
+/* ===== 封筒印刷（更新費用の内訳と名前） ===== */
+const ENV_SIZES = [["長3","長形3号",120,235],["長4","長形4号",90,205],["角2","角形2号",240,332]];
+function envelopeSheet(){
+  const pros = state.members.filter(m=>catOf(m)==="プロ選手");
+  const sz = state.envSize || "長3";
+  openSheet(`<h3>✉️ 封筒印刷</h3><p class="sub" style="margin-top:0">更新費用の内訳と名前を、封筒に印刷するPDFを作ります（1人1枚）。</p>
+    <div class="f" style="margin-top:8px">封筒のサイズ</div><div class="chips" id="envSz">${ENV_SIZES.map(([k,n,w,h])=>`<button type="button" class="chip ${k===sz?"on":""}" data-sz="${k}">${n}<span>${w}×${h}mm</span></button>`).join("")}</div>
+    <div class="row" style="margin-top:10px"><div class="f grow" style="margin:0">印刷する人</div><button type="button" class="btn sm" id="envAll">全員</button><button type="button" class="btn sm" id="envNone">外す</button></div>
+    <div id="envList" style="margin-top:6px">${pros.map(m=>`<label class="lic-p" style="cursor:pointer"><input type="checkbox" value="${m.id}" ${m.licenseClass?"checked":""} ${m.licenseClass?"":"disabled"} style="width:22px;height:22px;flex:none">${avatar(m)}<div class="grow"><b>${nameHtml(m)}<span class="lic-cls ${m.licenseClass?"":"none"}">${m.licenseClass?esc(m.licenseClass)+"級":"級 未設定"}</span></b><div class="lp-fee">${m.licenseClass?`合計 <b>${yenJ(licFee(m.licenseClass))}</b>`:"級を設定すると選べます"}</div></div></label>`).join("")}</div>
+    <div class="err" id="envErr"></div>
+    <div class="row" style="margin-top:10px"><span class="grow"></span><button class="btn primary" id="envGo">🖨 PDFを作る</button></div>`);
+  $("#envSz").addEventListener("click", e=>{ const b = e.target.closest("[data-sz]"); if(!b) return; state.envSize = b.dataset.sz; document.querySelectorAll("#envSz .chip").forEach(c=>c.classList.toggle("on", c===b)); });
+  $("#envAll").addEventListener("click", ()=>document.querySelectorAll("#envList input:not(:disabled)").forEach(c=>c.checked=true));
+  $("#envNone").addEventListener("click", ()=>document.querySelectorAll("#envList input").forEach(c=>c.checked=false));
+  $("#envGo").addEventListener("click", ()=>{
+    const ids = [...document.querySelectorAll("#envList input:checked")].map(c=>c.value);
+    if(!ids.length){ $("#envErr").textContent = "印刷する人を選んでください"; return; }
+    const size = ENV_SIZES.find(x=>x[0]===(state.envSize||"長3"));
+    try{
+      const pages = ids.map(id=>envelopeCanvas(state.members.find(m=>m.id===id), size));
+      sharePdf(imagesPdf(pages), `封筒_ライセンス更新_${size[0]}.pdf`, "封筒");
+    }catch(e){ console.error(e); $("#envErr").textContent = "PDFを作れませんでした"; }
+  });
+}
+function envelopeCanvas(m, size){
+  const [,, wmm, hmm] = size, dpi = 200, mm = v => v/25.4*dpi;
+  const cv = document.createElement("canvas"); cv.width = Math.round(mm(wmm)); cv.height = Math.round(mm(hmm));
+  const g = cv.getContext("2d"), W = cv.width, s = wmm/120;
+  g.fillStyle = "#fff"; g.fillRect(0,0,W,cv.height); g.fillStyle = "#000"; g.strokeStyle = "#000";
+  const F = (pt, bold) => `${bold?"700 ":""}${mm(pt*0.3528)}px "Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif`;
+  const center = (t, y, pt, bold) => { let p = pt; g.font = F(p,bold); while(p>6 && g.measureText(t).width > W - mm(16*s)) { p -= .5; g.font = F(p,bold); } g.textAlign = "center"; g.fillText(t, W/2, y); };
+  const cls = m.licenseClass, fee = Number((LIC_FEES.find(x=>x[0]===cls)||[])[1]||0);
+  let y = mm(32*s);
+  center("プロライセンス更新費用", y, 18*s, true);
+  y += mm(22*s); center([m.sei,m.mei].filter(Boolean).join(" ") + " 様", y, 30*s, true);
+  y += mm(10*s); g.font = F(12*s); center(`${cls}級ライセンス`, y, 14*s);
+  const L = mm(14*s), R = W - mm(14*s), row = (label, val, yy, pt, bold) => { g.font = F(pt,bold); g.textAlign = "left"; g.fillText(label, L, yy); g.textAlign = "right"; g.fillText(val, R, yy); };
+  y += mm(20*s); g.font = F(13*s,true); g.textAlign = "left"; g.fillText("【内訳】", L, y);
+  y += mm(13*s); row(`更新料（${cls}級）`, yenJ(fee), y, 16*s);
+  y += mm(4*s); g.lineWidth = mm(.2); g.beginPath(); g.moveTo(L,y); g.lineTo(R,y); g.stroke();
+  y += mm(11*s); row("年間保険料", yenJ(LIC_INS), y, 16*s);
+  y += mm(4*s); g.lineWidth = mm(.5); g.beginPath(); g.moveTo(L,y); g.lineTo(R,y); g.stroke();
+  y += mm(14*s); row("合計", yenJ(fee+LIC_INS), y, 22*s, true);
+  g.font = F(13*s); g.textAlign = "center"; g.fillText("松田ボクシングジム", W/2, cv.height - mm(18*s));
+  return {cv, w: wmm/25.4*72, h: hmm/25.4*72};
 }
 function closeKenshin(){ const el = document.getElementById("kform-ov"); if(el){ el.remove(); document.body.style.overflow = ""; } }
 /* 所属者のアイコンをタップ → 顔・名前・ふりがな・年齢を大きく表示 */
@@ -2371,6 +2427,7 @@ document.addEventListener("click", async e=>{
     case "back-members": state.tab="members"; render(); window.scrollTo(0,0); break;
     case "lic-tab": state.licTab = t.dataset.k; render(); break;
     case "lic-edit": licEdit(t.dataset.k); break;
+    case "lic-env": envelopeSheet(); break;
     case "lic-form": openKenshin(find(state.members), t.dataset.k==="new"?"new":"renew"); break;
     case "lic-form-new": openKenshin(state.members.find(m=>m.id===$("#licNewWho").value)||null, "new"); break;
     case "member-edit": memberForm(find(state.members), "edit"); break;
@@ -2442,11 +2499,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 });
 render();
 </script>
-<script src="i18n.js?v=17"></script>
+<script src="i18n.js?v=18"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261202-3";
+  const APP_VER = "20261202-4";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
