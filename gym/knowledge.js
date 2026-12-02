@@ -138,36 +138,101 @@ function viewRules(){
 }
 
 /* ---------- 技・用語 ---------- */
-const punch = (name, d, desc) => `<div class="kn-move"><svg viewBox="0 0 120 90" class="kn-ico">
-  <circle cx="92" cy="30" r="14" fill="#f3d9c0" stroke="#1b1915" stroke-width="2"/><rect x="80" y="46" width="24" height="34" rx="8" fill="#e9e5de" stroke="#1b1915" stroke-width="2"/>
-  ${d}</svg><b>${name}</b><span>${desc}</span></div>`;
-const glove = (x,y,c="#d22d2d") => `<circle cx="${x}" cy="${y}" r="8" fill="${c}" stroke="#1b1915" stroke-width="1.5"/>`;
-const arrow = (path, c="#d22d2d") => `<path d="${path}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" marker-end="url(#ma)"/><defs><marker id="ma" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker></defs>`;
-const fig = (body, cap, desc) => `<div class="kn-move"><svg viewBox="0 0 120 90" class="kn-ico">${body}</svg><b>${cap}</b><span>${desc}</span></div>`;
-const person = (hx, hy, extra="") => `<line x1="60" y1="${hy+12}" x2="60" y2="62" stroke="#1b1915" stroke-width="3"/><line x1="60" y1="62" x2="48" y2="86" stroke="#1b1915" stroke-width="3"/><line x1="60" y1="62" x2="72" y2="86" stroke="#1b1915" stroke-width="3"/><circle cx="${hx}" cy="${hy}" r="11" fill="#f3d9c0" stroke="#1b1915" stroke-width="2"/>${extra}`;
+/* ---- 技のイラスト：横から見た2人（黒＝自分、グレー＝相手） ---- */
+let _mk = 0;
+const ME = {body:"#1b1915", skin:"#f3d9c0", lead:"#d22d2d", rear:"#2a6fdb"};
+const OP = {body:"#a39d92", skin:"#e6dccd", lead:"#c9c3b8", rear:"#c9c3b8"};
+const ln = (pts, c, w, extra="") => `<polyline points="${pts.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+const gl = (x,y,c,r=7.5,extra="") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#1b1915" stroke-width="1.6" ${extra}/>`;
+/* x=腰の位置、dir=1 右向き / -1 左向き。lead/rear=[ひじx,ひじy,拳x,拳y]（画面の座標） */
+function boxer(o){
+  const d = o.dir||1, c = o.col||ME, cr = o.crouch||0, le = o.lean||0, x = o.x;
+  const hip = [x, 92+cr*0.8], sh = [x+le*d, 52+cr], hd = [x+(le+5)*d, 37+cr];
+  const lead = o.lead || [sh[0]+12*d, sh[1]+16, sh[0]+22*d, sh[1]-6];
+  const rear = o.rear || [sh[0]-2*d, sh[1]+18, sh[0]+12*d, sh[1]-10];
+  const g = o.ghost ? `opacity=".22"` : "";
+  return `<g ${g}>
+    ${ln([[sh[0]-3*d,sh[1]+3],[rear[0],rear[1]],[rear[2],rear[3]]], c.body, 5)}${gl(rear[2],rear[3],c.rear)}
+    ${ln([hip,[x-10*d,111+cr*0.4],[x-20*d,128]], c.body, 6)}${ln([hip,[x+14*d,110+cr*0.4],[x+22*d,128]], c.body, 6)}
+    ${ln([hip,sh], c.body, 11)}
+    <circle cx="${hd[0]}" cy="${hd[1]}" r="11" fill="${c.skin}" stroke="#1b1915" stroke-width="2"/>
+    ${ln([[sh[0]+3*d,sh[1]+3],[lead[0],lead[1]],[lead[2],lead[3]]], c.body, 5)}${gl(lead[2],lead[3],c.lead)}
+  </g>`;
+}
+const arw = (path, c="#d22d2d", dash=false) => { const id = "km"+(++_mk);
+  return `<defs><marker id="${id}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker></defs><path d="${path}" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round" ${dash?'stroke-dasharray="6 5"':""} marker-end="url(#${id})"/>`; };
+const tag = (x,y,t,c="#1b1915",a="middle") => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="10.5" font-weight="800" fill="${c}">${t}</text>`;
+const boom = (x,y) => `<path d="M${x} ${y-9}L${x+3} ${y-3}L${x+9} ${y-4}L${x+5} ${y+1}L${x+8} ${y+7}L${x+1} ${y+4}L${x-3} ${y+9}L${x-3} ${y+3}L${x-9} ${y+2}L${x-4} ${y-2}Z" fill="#ffd23f" stroke="#d22d2d" stroke-width="1.2"/>`;
+const floor = `<line x1="6" y1="129" x2="194" y2="129" stroke="#d9d3c8" stroke-width="2"/>`;
+const scene = (inner) => `<svg viewBox="0 0 200 140" class="kn-ico">${floor}${inner}</svg>`;
+const mv = (name, svg, desc, sub="") => `<div class="kn-move">${svg}<b>${name}</b>${sub?`<em>${sub}</em>`:""}<span>${desc}</span></div>`;
+/* 正面から見た人（ウィービング・スリッピング用） */
+function front(cx, hx, hy, c=ME, ghost=false){
+  return `<g ${ghost?'opacity=".22"':""}>${ln([[cx-22,62],[cx+22,62]], c.body, 9)}${ln([[cx,62],[cx,96]], c.body, 13)}
+    ${ln([[cx-8,96],[cx-14,128]], c.body, 6)}${ln([[cx+8,96],[cx+14,128]], c.body, 6)}
+    ${ln([[cx-22,63],[hx-17,hy+26],[hx-12,hy+8]], c.body, 5)}${ln([[cx+22,63],[hx+17,hy+26],[hx+12,hy+8]], c.body, 5)}
+    <circle cx="${hx}" cy="${hy}" r="12" fill="${c.skin}" stroke="#1b1915" stroke-width="2"/>${gl(hx-12,hy+6,c.lead)}${gl(hx+12,hy+6,c.rear)}</g>`;
+}
 function viewTerms(){
+  const opG = {x:150, dir:-1, col:OP};           // 相手（ガード）
   const punches = [
-    punch("ジャブ", glove(14,32)+arrow("M22 32 L72 30"), "前の手で速く打つ。距離を測る・連打の始まりになる基本のパンチ"),
-    punch("ストレート", glove(14,40,"#2a6fdb")+arrow("M22 40 Q50 36 74 32","#2a6fdb"), "後ろの手で腰と肩をひねってまっすぐ。威力が大きい"),
-    punch("フック", glove(40,72)+arrow("M44 64 Q40 20 74 26"), "ひじを曲げて横から弧をえがく。相手から見えにくい"),
-    punch("アッパー", glove(58,84,"#2a6fdb")+arrow("M64 78 Q76 60 80 40","#2a6fdb"), "下から上へ突き上げる。近い距離でアゴやレバーをねらう"),
-    punch("ボディ", glove(20,64)+arrow("M28 64 L76 62"), "お腹をねらう。続けると相手のスタミナを奪える"),
+    mv("ジャブ", scene(boxer(opG) + boxer({x:52, lead:[60,68,72,48], ghost:true}) +
+        boxer({x:52, lead:[92,47,128,42]}) + arw("M80 28 L126 28") + tag(100,22,"まっすぐ速く","#d22d2d") + boom(134,40) + tag(52,140,"自分") + tag(150,140,"相手","#8a847a")),
+      "前の手（オーソドックスなら左）で、まっすぐ速く打つ。距離を測る・連打の始まりになる基本のパンチ", "前の手"),
+    mv("ストレート", scene(boxer(opG) + boxer({x:52, lean:6, rear:[90,46,128,42], lead:[62,66,66,48]}) +
+        arw("M78 28 L124 28","#2a6fdb") + tag(100,22,"腰と肩をひねる","#2a6fdb") + boom(134,40) + tag(52,140,"自分") + tag(150,140,"相手","#8a847a")),
+      "後ろの手（オーソドックスなら右）で、体のひねりを使ってまっすぐ打ち抜く。威力が大きい", "後ろの手"),
+    mv("フック", `<svg viewBox="0 0 200 140" class="kn-ico">
+        <text x="196" y="13" text-anchor="end" font-size="10" fill="#8a847a">▼ 上から見た図</text>
+        <ellipse cx="62" cy="96" rx="28" ry="11" fill="${ME.body}"/><circle cx="62" cy="96" r="11" fill="${ME.skin}" stroke="#1b1915" stroke-width="2"/>
+        <ellipse cx="146" cy="44" rx="26" ry="10" fill="${OP.body}"/><circle cx="146" cy="44" r="11" fill="${OP.skin}" stroke="#1b1915" stroke-width="2"/>
+        ${ln([[86,92],[112,110],[86,74]], ME.body, 5, 'opacity=".22"')}${gl(86,74,ME.lead,7.5,'opacity=".22"')}
+        ${ln([[88,92],[128,94],[138,54]], ME.body, 5)}${gl(138,54,ME.lead)}
+        ${arw("M100 122 Q156 118 150 62")}${boom(140,47)}
+        ${tag(10,40,"ひじを曲げて","#d22d2d","start")}${tag(10,53,"横から打つ","#d22d2d","start")}
+        ${tag(62,124,"自分")}${tag(146,28,"相手","#8a847a")}</svg>`,
+      "ひじを90度くらいに曲げたまま、横から弧をえがいて打つ。相手の目の外から来るので見えにくい", "横から弧をえがく"),
+    mv("アッパー", scene(boxer({x:120, dir:-1, col:OP}) + boxer({x:52, crouch:8, lean:4, rear:[84,98,104,60], lead:[64,72,70,56]}) +
+        arw("M78 116 Q104 108 106 72","#2a6fdb") + boom(110,52) + tag(70,30,"下から上へ","#2a6fdb") + tag(52,140,"自分") + tag(120,140,"相手","#8a847a")),
+      "ひざのバネを使って、下から上へ突き上げる。近い距離で相手のアゴをねらう", "下から突き上げる"),
+    mv("ボディ", scene(boxer({x:140, dir:-1, col:OP}) + boxer({x:54, crouch:12, lean:6, lead:[90,80,120,78]}) +
+        arw("M78 98 L116 96") + boom(126,78) + tag(96,112,"お腹をねらう","#d22d2d") + tag(54,140,"自分") + tag(140,140,"相手","#8a847a")),
+      "体を少し沈めて、お腹（わき腹・みぞおち）をねらう。続けると相手のスタミナを奪える", "お腹をねらう"),
   ].join("");
+  const opJab = (gx, gy) => boxer({x:150, dir:-1, col:OP, lead:[(150+gx)/2+4, gy+6, gx, gy]});
   const defs = [
-    fig(person(60,46,`<path d="M30 30 L90 30" stroke="#d22d2d" stroke-width="3" stroke-dasharray="5 4"/>`), "ダッキング", "ひざを曲げて頭を下げ、顔へのパンチをくぐる"),
-    fig(person(74,30,`<path d="M20 26 L64 26" stroke="#d22d2d" stroke-width="3" stroke-dasharray="5 4"/>`), "スウェー", "上半身を後ろに反らしてよける"),
-    fig(person(60,40,`<path d="M36 22 Q60 64 84 22" fill="none" stroke="#2a6fdb" stroke-width="3" marker-end="url(#mb)"/><defs><marker id="mb" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2a6fdb"/></marker></defs>`), "ウィービング", "上半身をU字に揺らしてかわし、間合いをつめる"),
-    fig(person(60,28,`${glove(50,30)}${glove(70,30)}`), "ブロッキング", "腕やグローブでパンチを受け止める"),
-    fig(person(60,28,`${glove(78,24)}<path d="M100 14 L84 22 L104 34" fill="none" stroke="#d22d2d" stroke-width="3"/>`), "パーリング", "相手のパンチをグローブで払いのける"),
-    fig(person(48,28,`<path d="M100 28 L64 28" stroke="#d22d2d" stroke-width="3" stroke-dasharray="5 4"/>`), "スリッピング", "頭を小さく横にずらして、まっすぐのパンチをかわす"),
+    mv("ダッキング", scene(opJab(74,40) + boxer({x:58, ghost:true}) + boxer({x:58, crouch:24, lean:8}) +
+        arw("M128 28 L70 28","#8a847a",true) + arw("M40 40 L40 62","#d22d2d") + tag(98,22,"パンチが頭の上を通る","#8a847a") + tag(58,140,"自分") + tag(150,140,"相手","#8a847a")),
+      "ひざを曲げて頭を下げ、顔へのパンチを下にくぐってよける", "しゃがんでくぐる"),
+    mv("スウェー", scene(opJab(80,40) + boxer({x:58, ghost:true}) + boxer({x:56, lean:-16}) +
+        arw("M66 22 L44 22","#d22d2d") + tag(98,16,"上半身を後ろへ","#d22d2d") + tag(58,140,"自分") + tag(150,140,"相手","#8a847a")),
+      "上半身を後ろに反らして、パンチを届かせない", "後ろに反らす"),
+    mv("ウィービング", `<svg viewBox="0 0 200 140" class="kn-ico">${floor}
+        <text x="196" y="13" text-anchor="end" font-size="10" fill="#8a847a">▼ 正面から見た図</text>
+        ${front(100,72,40,ME,true)}${front(100,128,40,ME,true)}${front(100,100,62)}
+        ${arw("M70 26 Q100 92 132 26","#d22d2d")}${arw("M196 40 L150 40","#8a847a",true)}
+        ${tag(100,140,"自分")}${tag(176,32,"パンチ","#8a847a")}</svg>`,
+      "頭をU字（ひざを使って下→横）に動かしてパンチをかわし、そのまま相手に近づく", "U字に動く"),
+    mv("ブロッキング", scene(opJab(86,40) + boxer({x:58, lead:[74,62,78,40], rear:[66,64,70,32]}) + boom(84,38) +
+        tag(98,22,"腕とグローブで受ける","#d22d2d") + tag(58,140,"自分") + tag(150,140,"相手","#8a847a")),
+      "グローブと腕を顔の前でかためて、パンチを受け止める", "受け止める"),
+    mv("パーリング", scene(boxer({x:150, dir:-1, col:OP, lead:[118,50,88,58]}) + boxer({x:58, lead:[74,58,84,48]}) +
+        arw("M96 46 Q104 70 92 84","#d22d2d") + tag(120,96,"払いのける","#d22d2d") + tag(58,140,"自分") + tag(150,140,"相手","#8a847a")),
+      "向かってきたパンチを、グローブで軽くはじいて方向をそらす", "はじいてそらす"),
+    mv("スリッピング", `<svg viewBox="0 0 200 140" class="kn-ico">${floor}
+        <text x="196" y="13" text-anchor="end" font-size="10" fill="#8a847a">▼ 正面から見た図</text>
+        <circle cx="96" cy="40" r="12" fill="none" stroke="#8a847a" stroke-width="2" stroke-dasharray="4 3"/>
+        ${front(96,76,42)}${gl(112,40,"#c9c3b8",9)}${arw("M190 40 L126 40","#8a847a",true)}${arw("M90 24 L70 24","#d22d2d")}
+        ${tag(160,32,"パンチ","#8a847a")}${tag(96,140,"自分")}</svg>`,
+      "頭を小さく横にずらして、まっすぐのパンチを顔の横に通す", "頭を横にずらす"),
   ].join("");
-  const fouls = `<svg viewBox="0 0 300 200" class="kn-svg" role="img" aria-label="反則の場所">
+  const fouls = `<svg viewBox="0 0 320 215" class="kn-svg" role="img" aria-label="反則の場所">
     <g transform="translate(55 10)"><circle cx="45" cy="22" r="18" fill="#f3d9c0" stroke="#1b1915" stroke-width="2"/>
       <rect x="22" y="44" width="46" height="70" rx="12" fill="#e9e5de" stroke="#1b1915" stroke-width="2"/>
       <rect x="20" y="108" width="50" height="10" fill="#1b1915"/><rect x="22" y="118" width="46" height="60" fill="#d22d2d" opacity=".25"/>
       <text x="45" y="196" text-anchor="middle" font-size="12" font-weight="800">前から</text>
       <text x="80" y="116" font-size="10.5" fill="#d22d2d" font-weight="800">ベルトライン</text><text x="80" y="150" font-size="10.5" fill="#d22d2d" font-weight="800">ここから下は×</text><text x="80" y="163" font-size="10.5" fill="#d22d2d">（ローブロー）</text></g>
-    <g transform="translate(175 10)"><circle cx="45" cy="22" r="18" fill="#f3d9c0" stroke="#1b1915" stroke-width="2"/><path d="M27 22 A18 18 0 0 0 63 22 Z" fill="#d22d2d" opacity=".45" transform="rotate(180 45 22)"/>
+    <g transform="translate(205 10)"><circle cx="45" cy="22" r="18" fill="#f3d9c0" stroke="#1b1915" stroke-width="2"/><path d="M27 22 A18 18 0 0 0 63 22 Z" fill="#d22d2d" opacity=".45" transform="rotate(180 45 22)"/>
       <rect x="22" y="44" width="46" height="70" rx="12" fill="#e9e5de" stroke="#1b1915" stroke-width="2"/><rect x="26" y="74" width="16" height="22" rx="5" fill="#d22d2d" opacity=".45"/><rect x="48" y="74" width="16" height="22" rx="5" fill="#d22d2d" opacity=".45"/>
       <rect x="20" y="108" width="50" height="10" fill="#1b1915"/>
       <text x="45" y="196" text-anchor="middle" font-size="12" font-weight="800">後ろから</text>
@@ -181,13 +246,13 @@ function viewTerms(){
   </svg>`;
   const T = (k,v) => `<div class="kn-term"><b>${k}</b><span>${v}</span></div>`;
   return `
-  ${card("👊 攻撃（パンチ）", `<div class="kn-moves">${punches}</div>
+  ${card("👊 攻撃（パンチ）", `<div class="kn-legend"><span><i style="background:#1b1915"></i>自分</span><span><i style="background:#a39d92"></i>相手</span><span><i style="background:#d22d2d;border-radius:50%"></i>前の手</span><span><i style="background:#2a6fdb;border-radius:50%"></i>後ろの手</span><span>※オーソドックス（右利き）の場合</span></div><div class="kn-moves">${punches}</div>
     ${T("ワン・ツー","ジャブ→ストレートの連打。いちばん基本のコンビネーション")}
     ${T("コンビネーション","パンチを組み合わせて続けて打つこと（例：ジャブ→ストレート→フック）")}
     ${T("カウンター","相手のパンチをかわすのと同時に打ち返す。前に出てくる相手に効く高度な技")}
     ${T("クロスカウンター","相手のジャブにかぶせるように、腕を交差させて打ち返す")}
     ${T("フォロースルー","当たった瞬間に力をゆるめず、目標の奥まで打ち抜くこと")}`)}
-  ${card("🛡️ 防御", `<div class="kn-moves">${defs}</div>
+  ${card("🛡️ 防御", `<div class="kn-legend"><span><i style="background:#1b1915"></i>自分</span><span><i style="background:#a39d92"></i>相手のパンチ</span><span><i style="opacity:.3;background:#1b1915"></i>動く前</span></div><div class="kn-moves">${defs}</div>
     ${T("フットワーク","足さばきで距離をとったり詰めたりする。サイドステップ・ステップイン・ステップバックなど")}
     ${T("クリンチ","体を密着させて攻防を止めること。相手を抱え込むと「ホールディング」の反則")}
     ${T("ヒット・アンド・アウェイ","打ったらすぐ下がる、をくり返して打たれずに当てる戦い方")}
