@@ -272,6 +272,50 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 #mzoom .mz-full{margin-top:12px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:999px;padding:6px 14px;font-size:13px}
 #mzoom .mz-hint{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:0;right:0;font-size:12px;color:#a8a196}
 .bh-x{display:block;font-size:.85em;opacity:.75;font-weight:400}
+.lic-btn{background:#1b1915;color:#fff;border-color:#1b1915;font-size:12px;padding:5px 10px;margin-left:auto}
+.group-h.gh-row{display:flex;align-items:center;gap:8px}
+.lic-seg{display:flex;gap:6px;margin:12px 0}
+.lic-seg button{flex:1;padding:11px 6px;border-radius:12px;border:1.5px solid var(--line,#ddd);background:#fff;font-weight:800;font-size:15px}
+.lic-seg button.on{background:#1b1915;color:#fff;border-color:#1b1915}
+.lic-fee{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.lic-fee th,.lic-fee td{border-bottom:1px solid #eee;padding:8px 4px;text-align:right}
+.lic-fee th:first-child,.lic-fee td:first-child{text-align:left}
+.lic-fee td.tot{font-weight:900;font-size:16px}
+.lic-fee small{color:var(--muted);font-weight:400}
+.lic-steps{margin:6px 0 0;padding-left:0;list-style:none;counter-reset:ls}
+.lic-steps li{counter-increment:ls;position:relative;padding:6px 0 6px 34px;font-size:14px;line-height:1.6}
+.lic-steps li::before{content:counter(ls);position:absolute;left:0;top:6px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-weight:900;display:grid;place-items:center;font-size:13px}
+.lic-p{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f0ede7}
+.lic-p:last-child{border-bottom:0}
+.lic-p .avatar{width:42px;height:42px;font-size:16px;flex:none}
+.lic-p .grow b{display:block;font-size:15px}
+.lic-p .lp-fee{font-size:13px;color:var(--muted)}
+.lic-p .lp-fee b{display:inline;color:var(--ink,#1b1915);font-size:15px}
+.lic-cls{display:inline-block;min-width:22px;text-align:center;border-radius:6px;background:#1b1915;color:#fff;font-weight:900;font-size:12px;padding:1px 6px;margin-left:4px}
+.lic-cls.none{background:#e9e5de;color:var(--muted);font-weight:700}
+.lic-memo{white-space:pre-wrap;font-size:14px;line-height:1.7}
+.lic-memo.lic-none{color:var(--muted)}
+#kform-ov{position:fixed;inset:0;z-index:9998;background:#e9e6e0;overflow:auto;-webkit-overflow-scrolling:touch;padding-bottom:40px}
+#kform-ov .kf-bar{position:sticky;top:0;z-index:2;background:#1b1915;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px;align-items:center}
+#kform-ov .kf-bar b{flex:1;font-size:15px}
+#kform-ov .kf-bar button{border:0;border-radius:10px;padding:9px 12px;font-weight:800;font-size:14px}
+#kform-ov .kf-print{background:var(--accent);color:#fff}
+#kform-ov .kf-in{background:#fff;margin:10px;border-radius:14px;padding:12px}
+#kform-ov .kf-in label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:8px}
+#kform-ov .kf-in label:first-child{margin-top:0}
+#kform-ov .kf-in input{width:100%;box-sizing:border-box;font-size:16px;padding:9px 10px;border:1px solid #ddd;border-radius:9px;margin-top:3px}
+#kform-ov .kf-in .sub{font-size:12px;margin-top:8px}
+.kform{position:relative;width:calc(100% - 20px);max-width:620px;margin:0 auto;aspect-ratio:595.68/842.4;background:#fff url(license/kenshin.png) center/100% 100% no-repeat;container-type:inline-size;box-shadow:0 2px 12px rgba(0,0,0,.15);font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","HGPMinchoB","Noto Serif JP",serif;color:#000}
+.kform .kf{position:absolute;white-space:nowrap;line-height:1;font-size:2.35cqw}
+.kform .kf-c{position:absolute;border:.22cqw solid #000;border-radius:50%}
+.kform svg{position:absolute;inset:0;width:100%;height:100%}
+@media print{
+  @page{size:A4;margin:0}
+  body.kf-printing>*:not(#kform-ov){display:none!important}
+  body.kf-printing #kform-ov{position:static;background:#fff;padding:0;overflow:visible}
+  body.kf-printing #kform-ov .kf-bar,body.kf-printing #kform-ov .kf-in{display:none!important}
+  body.kf-printing .kform{width:210mm;max-width:none;height:297mm;margin:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 .ph{overflow:hidden;display:block;padding:0;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .mchip .mph{width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;display:block;position:relative}
@@ -560,6 +604,7 @@ function startData(){
     state.ready.support = true; render();
   }, ()=>{ state.ready.support = true; render(); }));
   dataUnsubs.push(onSnapshot(doc(db,"meta","manual"), d=>{ state.manual = d.exists() ? (d.data().sections||[]) : null; render(); }, ()=>{}));
+  dataUnsubs.push(onSnapshot(doc(db,"meta","license"), d=>{ state.license = d.exists() ? d.data() : {}; render(); }, ()=>{}));
   dataUnsubs.push(onSnapshot(doc(db,"meta","ranking"), d=>{ state.ranking = d.exists() ? d.data() : null; render(); }, ()=>{}));
 
 }
@@ -666,6 +711,8 @@ function render(){
     v.innerHTML = viewScore();
   } else if(state.tab==="scores"){
     v.innerHTML = viewScores();
+  } else if(state.tab==="license"){
+    v.innerHTML = viewLicense();
   } else if(state.tab==="corner"){
     v.innerHTML = viewCorner();
   } else if(state.tab==="support"){
@@ -694,6 +741,92 @@ function memberCard(m){
     ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="member-edit" data-id="${m.id}">編集</button><button class="btn sm danger" data-act="member-del" data-id="${m.id}">削除</button></div>`:""}
   </div>`;
 }
+
+/* ===== プロライセンス（発行・更新） ===== */
+const LIC_FEES = [["A","11000","8回戦以上"],["B","6600","6回戦"],["C","4400","4回戦"]];
+const LIC_INS = 8000;
+const yenJ = n => Number(n).toLocaleString("ja-JP")+"円";
+const licFee = c => { const f = LIC_FEES.find(x=>x[0]===c); return f ? Number(f[1])+LIC_INS : 0; };
+function viewLicense(){
+  const k = state.licTab || "renew", L = state.license || {};
+  let h = `<div style="margin-top:14px"><button class="btn sm" data-act="back-members">← 所属者</button></div>
+    <h2 class="sec" style="margin-top:12px">🪪 プロライセンス</h2>
+    <div class="lic-seg"><button class="${k==="renew"?"on":""}" data-act="lic-tab" data-k="renew">🔄 更新手続き</button><button class="${k==="issue"?"on":""}" data-act="lic-tab" data-k="issue">🆕 発行手続き</button></div>`;
+  if(k==="renew"){
+    const pros = state.members.filter(m=>catOf(m)==="プロ選手");
+    h += `<div class="card"><div style="font-weight:900;font-size:16px">💴 更新にかかる費用</div>
+      <table class="lic-fee"><tr><th>ライセンス</th><th>更新料</th><th>年間保険料</th><th>合計</th></tr>
+      ${LIC_FEES.map(([c,f,r])=>`<tr><td><span class="lic-cls">${c}</span> ${c}級<br><small>（${r}）</small></td><td>${yenJ(f)}</td><td>${yenJ(LIC_INS)}</td><td class="tot">${yenJ(Number(f)+LIC_INS)}</td></tr>`).join("")}
+      </table><div class="sub" style="margin-top:6px">更新料に、年間保険料 8,000円 が加わります。</div></div>`;
+    h += `<div class="card" style="margin-top:10px"><div style="font-weight:900;font-size:16px">📝 手続きの流れ</div>
+      <ol class="lic-steps"><li>下の一覧から自分の <b>🩺 健康診断書</b> を開き、<b>住所</b>を入れて <b>印刷</b>（名前・生年月日は自動で入ります）</li>
+      <li>病院で健康診断を受け、医師に記入・押印してもらう</li>
+      <li>健康診断書と費用（更新料＋保険料）をそろえて、会長に提出</li></ol></div>`;
+    h += licMemoCard("renewNote", "📣 締切・提出先などのお知らせ", L.renewNote);
+    h += `<div class="card" style="margin-top:10px"><div style="font-weight:900;font-size:16px">👥 更新の対象者（プロ選手 ${pros.length}人）</div>
+      ${pros.length ? pros.map(m=>`<div class="lic-p">${avatar(m)}<div class="grow"><b>${nameHtml(m)}<span class="lic-cls ${m.licenseClass?"":"none"}">${m.licenseClass?esc(m.licenseClass)+"級":"級 未設定"}</span></b>
+        <div class="lp-fee">${m.licenseClass?`合計 <b>${yenJ(licFee(m.licenseClass))}</b>`:(state.isAdmin?"所属者の編集で級を設定できます":"級は会長に確認してください")}</div></div>
+        <button class="btn sm" data-act="lic-form" data-id="${m.id}" data-k="renew">🩺 健康診断書</button></div>`).join("") : `<div class="sub">プロ選手の登録がありません。</div>`}
+    </div>`;
+  } else {
+    const I = L.issue || {};
+    h += `<p class="lead">新しくプロライセンスを取るときの手続きです。${state.isAdmin?"各項目の「編集」から書き込めます。":"内容は会長・スタッフが書き込みます。"}</p>`;
+    [["target","👤 対象"],["fee","💴 費用"],["need","📎 必要なもの"],["steps","📝 手続きの流れ"],["note","📣 締切・提出先・メモ"]].forEach(([f,t])=>{ h += licMemoCard("issue."+f, t, I[f]); });
+    h += `<div class="card" style="margin-top:10px"><div style="font-weight:900;font-size:16px">🩺 健康診断書（新規）</div>
+      <div class="sub" style="margin-top:4px">「新規」に丸が付いた用紙です。頭部CT/MRIの欄も記入が必要です。</div>
+      <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><select id="licNewWho" style="flex:1;min-width:150px;padding:9px;border-radius:9px;border:1px solid #ddd;font-size:15px"><option value="">名前を手入力する</option>${state.members.filter(m=>catOf(m)!=="会長").map(m=>`<option value="${m.id}">${esc((m.sei||"")+" "+(m.mei||""))}（${esc(catOf(m))}）</option>`).join("")}</select>
+      <button class="btn primary sm" data-act="lic-form-new">開く</button></div></div>`;
+  }
+  return h;
+}
+function licMemoCard(key, title, val){
+  return `<div class="card" style="margin-top:10px"><div class="row"><div style="font-weight:900;font-size:16px" class="grow">${title}</div>${state.isAdmin?`<button class="btn sm" data-act="lic-edit" data-k="${key}">編集</button>`:""}</div>
+    <div class="lic-memo ${val?"":"lic-none"}" style="margin-top:6px">${val?esc(val):"まだ書かれていません"}</div></div>`;
+}
+function licEdit(key){
+  const L = state.license || {}, cur = key.startsWith("issue.") ? ((L.issue||{})[key.slice(6)]||"") : (L[key]||"");
+  openSheet(`<h3>書き込む</h3><label class="f">内容<textarea id="licTx" rows="8" maxlength="2000" style="font-size:16px">${esc(cur)}</textarea></label>
+    <div class="row"><span class="grow"></span><button class="btn primary" id="licSave">保存</button></div>`);
+  $("#licSave").addEventListener("click", async ()=>{
+    const v = $("#licTx").value.trim(), data = JSON.parse(JSON.stringify(state.license||{}));
+    if(key.startsWith("issue.")){ data.issue = data.issue||{}; data.issue[key.slice(6)] = v; } else data[key] = v;
+    try{ await setDoc(doc(db,"meta","license"), data); closeSheet(); toast("保存しました"); }catch(e){ toast(errMsg(e)); }
+  });
+}
+/* 健康診断書（印刷用）。住所はこのスマホにだけ保存 */
+function openKenshin(m, kind){
+  closeKenshin();
+  const key = "mbgKen_"+(m?.id||"free"); let saved = {}; try{ saved = JSON.parse(localStorage.getItem(key)||"{}"); }catch(e){}
+  const v = { name: saved.name || (m ? [m.sei,m.mei].filter(Boolean).join("　") : ""), birth: saved.birth || m?.birthDate || "", addr: saved.addr || "" };
+  const el = document.createElement("div"); el.id = "kform-ov";
+  el.innerHTML = `<div class="kf-bar"><button type="button" class="kf-x" style="background:rgba(255,255,255,.15);color:#fff">✕</button><b>🩺 健康診断書（${kind==="new"?"新規":"更新"}）</b><button type="button" class="kf-print">🖨 印刷</button></div>
+    <div class="kf-in"><label>選手氏名<input id="kfName" value="${esc(v.name)}" maxlength="20"></label>
+      <label>生年月日<input id="kfBirth" type="date" value="${esc(v.birth)}"></label>
+      <label>住所<input id="kfAddr" value="${esc(v.addr)}" maxlength="60" placeholder="例：愛知県名古屋市〇〇区〇〇町1-2-3 〇〇マンション101" autocomplete="street-address"></label>
+      <div class="sub">入れた内容は下の用紙にすぐ反映されます。住所はこのスマホにだけ保存され、ほかの人には見えません。所属ジムは「松田ボクシング」、${kind==="new"?"「新規」に丸が付きます":"「更新」に丸、頭部CT/MRIは斜線（更新は不要）"}。<br>印刷できないときは、画面を共有 →「プリント」からでも印刷できます。</div></div>
+    <div class="kform" id="kform"></div>`;
+  document.body.appendChild(el); document.body.style.overflow = "hidden";
+  const draw = ()=>{
+    const name = $("#kfName").value.trim(), b = $("#kfBirth").value, addr = $("#kfAddr").value.trim();
+    try{ localStorage.setItem(key, JSON.stringify({name: m && name===[m.sei,m.mei].filter(Boolean).join("　") ? "" : name, birth: m && b===m.birthDate ? "" : b, addr})); }catch(e){}
+    let y="",mo="",d="",age="";
+    if(/^\d{4}-\d{2}-\d{2}$/.test(b)){ [y,mo,d] = b.split("-"); mo=String(Number(mo)); d=String(Number(d)); const bd=new Date(b+"T00:00:00"), n=new Date(); let a=n.getFullYear()-bd.getFullYear(); if(n.getMonth()<bd.getMonth()||(n.getMonth()===bd.getMonth()&&n.getDate()<bd.getDate())) a--; age=String(a); }
+    const W=595.68, H=842.4, px = x=>(x/W*100)+"%", py = y=>(y/H*100)+"%";
+    const at = (x,y,t,o={}) => t ? `<div class="kf" style="left:${px(x)};top:${py(y)};${o.c?`transform:translateX(-50%);`:""}${o.fs?`font-size:${o.fs}cqw;`:""}">${esc(t)}</div>` : "";
+    const afs = addr.length > 28 ? Math.max(1.3, 2.35*28/addr.length) : 2.35;
+    const circ = kind==="new" ? [396,94.8,40,22.2] : [439.1,94.8,42.6,22.2];
+    $("#kform").innerHTML = at(141,128.5,"松田ボクシング") + at(141,151.6,name) + at(139,175.2,addr,{fs:afs})
+      + at(182.4,198.6,y,{c:1}) + at(251.3,198.6,mo,{c:1}) + at(304.4,198.6,d,{c:1}) + at(417,198.6,age,{c:1})
+      + `<div class="kf-c" style="left:${px(circ[0])};top:${py(circ[1])};width:${px(circ[2])};height:${py(circ[3])}"></div>`
+      + (kind==="new" ? "" : `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="72.6" y1="559.2" x2="538.1" y2="516.6" stroke="#000" stroke-width="1"/></svg>`);
+  };
+  ["kfName","kfBirth","kfAddr"].forEach(id=>$("#"+id).addEventListener("input", draw));
+  draw();
+  el.querySelector(".kf-x").addEventListener("click", closeKenshin);
+  el.querySelector(".kf-print").addEventListener("click", ()=>{ document.body.classList.add("kf-printing"); setTimeout(()=>{ window.print(); }, 50); });
+}
+window.addEventListener("afterprint", ()=>document.body.classList.remove("kf-printing"));
+function closeKenshin(){ const el = document.getElementById("kform-ov"); if(el){ el.remove(); document.body.style.overflow = ""; document.body.classList.remove("kf-printing"); } }
 /* 所属者のアイコンをタップ → 顔・名前・ふりがな・年齢を大きく表示 */
 function memberZoom(m){
   if(!m) return; closeMemberZoom();
@@ -727,10 +860,12 @@ function viewMembers(){
   if(false) h += `<div class="card" style="margin-bottom:12px"><b>ボクシングモバイルの選手を取り込む</b><div class="sub">松田ジム所属のプロ${seedLeft().length}人（${esc(seedLeft().map(s=>s.sei).join("・"))}）を、階級・生年月日・戦績・ランキング付きで登録します。登録済みの選手は最新の内容に更新します（顔写真はそのまま）。</div><div class="admin-actions"><button class="btn primary sm" data-act="seed-import">取り込む</button></div></div>`;
   if(state.loadError) return h + `<div class="empty">${esc(state.loadError)}</div>`;
   if(!shown.length) return h + `<div class="empty">${f==="すべて"?"まだ登録がありません。<br>右下の「＋ 登録する」から登録できます。":esc(f)+"の登録はまだありません。"}</div>`;
+  if(f==="プロ選手") h += `<div class="group-h gh-row"><span></span><button class="btn sm lic-btn" data-act="open-license">🪪 ライセンス発行・更新</button></div>`;
   if(f!=="すべて") return h + `<div class="list">${shown.map(memberCard).join("")}</div>`;
   const groups = {};
   shown.forEach(m=>{ const k=catOf(m)||"その他"; (groups[k]=groups[k]||[]).push(m); });
-  Object.keys(groups).forEach(k=>{ h += `<div class="group-h">${esc(k)}（${groups[k].length}）</div><div class="list">${groups[k].map(memberCard).join("")}</div>`; });
+  const licBtn = `<button class="btn sm lic-btn" data-act="open-license">🪪 ライセンス発行・更新</button>`;
+  Object.keys(groups).forEach(k=>{ h += `<div class="group-h ${k==="プロ選手"?"gh-row":""}"><span>${esc(k)}（${groups[k].length}）</span>${k==="プロ選手"?licBtn:""}</div><div class="list">${groups[k].map(memberCard).join("")}</div>`; });
   return h;
 }
 
@@ -1910,6 +2045,7 @@ function memberForm(m, mode){
     <label class="f">分類<select id="fCat">${opt(CATEGORIES,catOf(m))}</select></label>
     <label class="f" id="fGradeWrap" hidden>学年<select id="fGrade"></select></label>
     <div class="two"><label class="f">年齢<input id="fAge" type="number" min="1" max="99" inputmode="numeric" value="${esc(ageOf(m))}"></label><label class="f">階級<select id="fCls">${opt(CLASSES,m.weightClass)}</select></label></div>
+    ${mode!=="register"?`<label class="f" id="fLicRow" ${catOf(m)==="プロ選手"||!m.category?"":"hidden"}>プロライセンスの級 <small>更新料の計算に使います</small><select id="fLic"><option value="">未設定</option>${["A","B","C"].map(c=>`<option value="${c}" ${m.licenseClass===c?"selected":""}>${c}級</option>`).join("")}</select></label>`:""}
     <div class="err" id="fErr"></div>
     <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="fSave">${mode==="register"?"送信する":mode==="approve"?"登録する":"保存"}</button></div>`);
   let photo = m.photo || "";
@@ -1957,7 +2093,7 @@ function memberForm(m, mode){
   drawPinBox();
   const syncGrade = ()=>{ const n = GRADES[$("#fCat").value]; $("#fGradeWrap").hidden = !n;
     if(n){ const cur = $("#fGrade").value || String(m.grade||""); $("#fGrade").innerHTML = `<option value="">選んでください</option>`+Array.from({length:n},(_,i)=>`<option value="${i+1}" ${String(i+1)===cur?"selected":""}>${i+1}年生</option>`).join(""); } };
-  $("#fCat").addEventListener("change", syncGrade); syncGrade();
+  $("#fCat").addEventListener("change", syncGrade); syncGrade(); $("#fCat").addEventListener("change", ()=>{ const r=$("#fLicRow"); if(r) r.hidden = $("#fCat").value!=="プロ選手"; });
   $("#fPhoto").addEventListener("change", async e=>{
     const f = e.target.files[0]; if(!f) return;
     try{ photo = await shrinkPhoto(f); face = {x:50,y:50,z:1}; drawPv(); drawFacer(); }catch(err){ $("#fErr").textContent = err.message; }
@@ -1993,6 +2129,7 @@ function memberForm(m, mode){
         return;
       }
       if(!GRADES[data.category]) data.grade = "";
+      if($("#fLic")) data.licenseClass = data.category==="プロ選手" ? $("#fLic").value : "";
       if(!ageV) data.age = "";
       if(m.birthDate && String(ageOf(m)) !== ageV) data.birthDate = "";
       if(!photo) data.photo = "";
@@ -2185,6 +2322,12 @@ document.addEventListener("click", async e=>{
     case "filter": state.memberFilter = t.dataset.cat; render(); break;
     case "member-new": memberForm({}, "new"); break;
     case "member-zoom": memberZoom(find(state.members)); break;
+    case "open-license": state.tab="license"; render(); window.scrollTo(0,0); break;
+    case "back-members": state.tab="members"; render(); window.scrollTo(0,0); break;
+    case "lic-tab": state.licTab = t.dataset.k; render(); break;
+    case "lic-edit": licEdit(t.dataset.k); break;
+    case "lic-form": openKenshin(find(state.members), t.dataset.k==="new"?"new":"renew"); break;
+    case "lic-form-new": openKenshin(state.members.find(m=>m.id===$("#licNewWho").value)||null, "new"); break;
     case "member-edit": memberForm(find(state.members), "edit"); break;
     case "member-del": { const m=find(state.members); confirmSheet(`${m.sei} ${m.mei||""}さんを削除しますか？`, "削除", ()=>deleteDoc(doc(db,"members",id)).then(()=>toast("削除しました"))); break; }
     case "event-new": eventForm({}); break;
@@ -2254,11 +2397,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 });
 render();
 </script>
-<script src="i18n.js?v=15"></script>
+<script src="i18n.js?v=16"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261202-1";
+  const APP_VER = "20261202-2";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

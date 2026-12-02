@@ -244,6 +244,42 @@ JBC（日本ランキング）|JBC (Japan rankings)|JBC（日本排名）|JBC (�
 回答する人を選ぶ（自分）|Choose who is replying (you)|选择回复人（自己）|회신할 사람 선택 (본인)
 イベントの日を見る|See the event day|查看活动当天|이벤트 날 보기
 ※日曜と重なる日は休み|*Closed when it falls on a Sunday|※与周日重合时休息|※일요일과 겹치면 휴무
+🪪 ライセンス発行・更新|🪪 License: new / renew|🪪 执照申请・更新|🪪 라이선스 발급・갱신
+🪪 プロライセンス|🪪 Pro license|🪪 职业执照|🪪 프로 라이선스
+🔄 更新手続き|🔄 Renewal|🔄 更新手续|🔄 갱신 절차
+🆕 発行手続き|🆕 New license|🆕 申请手续|🆕 발급 절차
+💴 更新にかかる費用|💴 Renewal fees|💴 更新费用|💴 갱신 비용
+ライセンス|License|执照|라이선스
+更新料|Renewal fee|更新费|갱신료
+年間保険料|Annual insurance|年度保险费|연간 보험료
+合計|Total|合计|합계
+8回戦以上|8+ rounds|8回合以上|8라운드 이상
+6回戦|6 rounds|6回合|6라운드
+4回戦|4 rounds|4回合|4라운드
+更新料に、年間保険料 8,000円 が加わります。|The annual insurance of ¥8,000 is added to the renewal fee.|更新费另加年度保险费8,000日元。|갱신료에 연간 보험료 8,000엔이 더해집니다.
+📝 手続きの流れ|📝 Steps|📝 手续流程|📝 절차
+病院で健康診断を受け、医師に記入・押印してもらう|Get a medical check-up at a hospital and have the doctor fill in and stamp the form|在医院接受体检，请医生填写并盖章|병원에서 건강검진을 받고 의사에게 작성・날인을 받습니다
+健康診断書と費用（更新料＋保険料）をそろえて、会長に提出|Hand the form and the fees (renewal + insurance) to the head coach|备齐体检表和费用（更新费＋保险费），交给会长|건강진단서와 비용(갱신료＋보험료)을 준비해 회장에게 제출
+📣 締切・提出先などのお知らせ|📣 Deadline & where to submit|📣 截止日期・提交处等通知|📣 마감・제출처 안내
+👤 対象|👤 Who|👤 对象|👤 대상
+💴 費用|💴 Fees|💴 费用|💴 비용
+📎 必要なもの|📎 What you need|📎 所需材料|📎 필요한 것
+📣 締切・提出先・メモ|📣 Deadline / where / notes|📣 截止・提交处・备注|📣 마감・제출처・메모
+まだ書かれていません|Nothing written yet|尚未填写|아직 작성되지 않았습니다
+🩺 健康診断書|🩺 Medical form|🩺 体检表|🩺 건강진단서
+🩺 健康診断書（新規）|🩺 Medical form (new)|🩺 体检表（新申请）|🩺 건강진단서(신규)
+🩺 健康診断書（更新）|🩺 Medical form (renewal)|🩺 体检表（更新）|🩺 건강진단서(갱신)
+🖨 印刷|🖨 Print|🖨 打印|🖨 인쇄
+選手氏名|Boxer's name|选手姓名|선수 이름
+生年月日|Date of birth|出生日期|생년월일
+住所|Address|住址|주소
+級 未設定|class not set|级别未设定|등급 미설정
+所属者の編集で級を設定できます|Set the class in member edit|可在编辑成员中设定级别|멤버 편집에서 등급을 설정할 수 있습니다
+級は会長に確認してください|Ask the head coach about your class|级别请向会长确认|등급은 회장에게 확인하세요
+名前を手入力する|Type a name|手动输入姓名|이름 직접 입력
+プロライセンスの級|Pro license class|职业执照级别|프로 라이선스 등급
+更新料の計算に使います|Used to calculate the renewal fee|用于计算更新费|갱신료 계산에 사용
+未設定|Not set|未设定|미설정
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
