@@ -1510,7 +1510,7 @@ async function useProduct(){
 
 
 /* ---- スキャン画面（GitHub Pages）との受け渡し ---- */
-const SCAN_URL='https://simagonz3150-sys.github.io/boxing-app/renshu-note/scan.html';
+const SCAN_URL='https:'+'/'+'/simagonz3150-sys.github.io/boxing-app/renshu-note/scan.html';
 function openScan(m,a){ if(m!=='bar' && !DB.settings.__ai){ toast('先にAI設定をしてください'); return false; } a.href=SCAN_URL+'?mode='+m+'#k='+encodeURIComponent(KEY); return true; }
 async function handleScanReturn(){
   const bc=document.body.dataset.bc||'', md=document.body.dataset.mode||'', img=($('initImg').value||'').trim();
