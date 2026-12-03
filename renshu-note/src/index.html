@@ -216,6 +216,9 @@ body.navTop main{padding-top:58px}
 .ilf{flex:1;max-width:150px;text-align:center}.ilf svg{width:100%;height:auto;display:block}.ilf span{font-size:11px;color:var(--sub)}
 .ilArrow{font-size:22px;color:var(--red);font-weight:700}
 .howBtn{background:none;border:1px solid var(--line);color:var(--gold);border-radius:999px;padding:3px 9px;font-size:11.5px;margin-left:6px;cursor:pointer}
+.stGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stCell{background:var(--card2);border-radius:12px;padding:6px 4px 8px;text-align:center;cursor:pointer}
+.stCell svg{width:100%;height:auto;display:block}.stCell b{display:block;font-size:11px;line-height:1.3}.stCell span{font-size:10px;color:var(--sub)}
 </style>
 </head>
 <body data-k="<?= key ?>" data-bc="<?= bc ?>" data-mode="<?= mode ?>">
@@ -654,7 +657,7 @@ body.navTop main{padding-top:58px}
 
 <!-- ============ フィジカル ============ -->
 <section class="page" id="p-phys">
-  <div class="seg" id="segPhys"><button class="on" data-v="run">ロードワーク</button><button data-v="str">筋トレ</button><button data-v="menu">メニュー作成</button></div>
+  <div class="seg" id="segPhys"><button class="on" data-v="run">ロードワーク</button><button data-v="str">筋トレ</button><button data-v="stretch">ストレッチ</button><button data-v="menu">メニュー作成</button></div>
 
   <div id="phys-run">
     <div class="card">
@@ -723,6 +726,50 @@ body.navTop main{padding-top:58px}
     </div>
     <div class="card"><h2><span class="dot"></span>履歴</h2><div class="list" id="strList"></div></div>
   </div>
+  <div id="phys-stretch" style="display:none">
+    <div class="card hero">
+      <h2><span class="dot"></span>今日のおすすめ</h2>
+      <div class="list" id="stRec"></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>今週のストレッチ</h2>
+      <div id="stWeek"></div>
+    </div>
+    <div id="stRoutines"></div>
+    <div class="card">
+      <h2><span class="dot"></span>柔軟チェック（立位体前屈）</h2>
+      <div class="muted" style="font-size:12.5px;line-height:1.6">ひざを伸ばして前屈し、指先が床から何cmか測ります。床に届かなければ「−」、床より下まで届けば「＋」。週1回、同じ時間帯（お風呂上がりなど）に測ると変化がわかります。</div>
+      <div class="row"><div><label class="f">結果 (cm)</label><input id="flexCm" type="number" inputmode="decimal" step="0.5" placeholder="例 -5 / 8"></div><div><label class="f">メモ</label><input id="flexMemo" placeholder="任意"></div></div>
+      <button class="btn" onclick="saveFlex()">記録</button>
+      <div class="chartbox" id="cFlexBox" style="margin-top:10px;display:none"><canvas id="cFlex"></canvas></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>タイマーを使わずに記録</h2>
+      <div class="chips" id="stManual"><button class="chip on">練習前ウォームアップ</button><button class="chip">練習後クールダウン</button><button class="chip">休養日の可動域づくり</button><button class="chip">寝る前リラックス</button><button class="chip">ジムでストレッチ</button></div>
+      <label class="f">時間 (分)</label><input id="stMin" type="number" inputmode="numeric" placeholder="10">
+      <button class="btn" onclick="saveStManual()">記録</button>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>ストレッチの基本（研究より）</h2>
+      <div class="list">
+        <div class="item"><div class="t"><b>練習前は「動的」、練習後は「静的」</b><div class="s">止めて長く伸ばす静的ストレッチを運動前に長くやると、筋力やジャンプ力が一時的に落ちると報告されています。練習前は体を動かしながら温める動的ストレッチにします。</div></div></div>
+        <div class="item"><div class="t"><b>練習前の静的ストレッチは1か所30〜60秒以内</b><div class="s">最近のまとめでは、1つの筋肉で60秒以内の短い静的ストレッチなら、力やパワーへの悪い影響はごくわずかとされています。入れるなら短くして、最後は動きで締めます。</div></div></div>
+        <div class="item"><div class="t"><b>1回10〜30秒・週2〜3回以上、毎日が一番伸びる</b><div class="s">アメリカスポーツ医学会（ACSM）の目安です。「張りを感じる」〜「少しきつい」くらいまで伸ばし、2〜4回くり返します。痛みが出るまでは伸ばしません。</div></div></div>
+        <div class="item"><div class="t"><b>ボクサーは「肩」と「胸の回旋」と「股関節」</b><div class="s">ボクサーは肩の前が硬く後ろが弱くなりやすく、肩の可動域不足が多いと報告されています。胸（胸椎）が回らないと腰で無理にひねるため、腰痛の原因にもなります。</div></div></div>
+        <div class="item"><div class="t"><b>フォームローラーは力を落とさない</b><div class="s">セルフ筋膜リリース（ローラー）は、筋力やパワーを落とさずに可動域を広げ、筋肉痛の感じ方を減らすとまとめられています。練習前後どちらにも使えます。</div></div></div>
+        <div class="item"><div class="t"><b>ケガ・強い痛みがある所は伸ばさない</b><div class="s">肉離れ・ねんざ直後や、しびれが出る場合は中止して医療機関へ。首は特に、強く引っぱらないようにします。</div></div></div>
+      </div>
+      <div class="muted" style="font-size:11px;line-height:1.7;margin-top:8px">出典：<br>
+        ・Chaabene H, Behm DG ほか (2019) Acute Effects of Static Stretching on Muscle Strength and Power. Frontiers in Physiology<br>
+        ・Behm DG ほか (2016) Applied Physiology, Nutrition, and Metabolism（静的ストレッチの系統的レビュー）<br>
+        ・ACSM: Stretching and Flexibility Guidelines Update (2021)<br>
+        ・青森県スポーツ科学センター コラム「運動前後のストレッチ」「筋膜リリース」<br>
+        ・Effects of Self-Myofascial Release on Athletes' Physical Performance: A Systematic Review (2024)<br>
+        ・Boxing Science「Protecting the boxer's shoulder」・Boxing News「Why is movement training important for boxing」</div>
+    </div>
+    <div class="card"><h2><span class="dot"></span>履歴</h2><div class="list" id="stList"></div></div>
+  </div>
+
   <div id="phys-menu" style="display:none">
     <div class="card">
       <h2><span class="dot"></span>プロフィール <button class="btn sm ghost" style="margin-left:auto" onclick="toggleProf()" id="profToggle">編集</button></h2>
@@ -945,6 +992,25 @@ body.navTop main{padding-top:58px}
   </div>
 </div>
 
+<!-- ストレッチタイマー -->
+<div class="modal" id="mRoutine">
+  <div class="sheet">
+    <div class="muted" id="rtHead" style="font-size:12px"></div>
+    <div style="height:4px;background:var(--card2);border-radius:4px;margin:6px 0 10px"><div id="rtBar" style="height:4px;background:var(--red);border-radius:4px;width:0"></div></div>
+    <h3 id="rtName"></h3>
+    <div id="rtIll" style="margin-top:8px"></div>
+    <div style="text-align:center;margin:6px 0"><div id="rtTime" style="font-size:64px;font-weight:800;line-height:1.1"></div><div id="rtPhase" class="muted" style="font-size:13px"></div></div>
+    <div id="rtTips"></div>
+    <div class="muted" id="rtNext" style="font-size:12px;margin-top:8px"></div>
+    <div class="grid3" style="margin-top:10px">
+      <button class="btn ghost" style="margin:0" onclick="rtBack()">⏮ 戻る</button>
+      <button class="btn" style="margin:0" id="rtPause" onclick="rtPause()">⏸</button>
+      <button class="btn ghost" style="margin:0" onclick="rtSkip()">次へ ⏭</button>
+    </div>
+    <button class="btn ghost" onclick="stopRoutine()">終了</button>
+  </div>
+</div>
+
 <!-- 確認モーダル -->
 <div class="modal" id="mConfirm" style="align-items:center;padding:20px">
   <div class="sheet" style="border-radius:18px;max-width:360px">
@@ -963,7 +1029,7 @@ body.navTop main{padding-top:58px}
 /* ================= 基本 ================= */
 const $ = id => document.getElementById(id);
 const KEY = document.body.dataset.k || '';
-let DB = {body:[],pain:[],run:[],strength:[],gym:[],spar:[],sleep:[],food:[],product:[],cal:[],settings:{}};
+let DB = {stretch:[],body:[],pain:[],run:[],strength:[],gym:[],spar:[],sleep:[],food:[],product:[],cal:[],settings:{}};
 let WX = null;
 const charts = {};
 const pad = n => String(n).padStart(2,'0');
@@ -989,7 +1055,7 @@ function api(fn, ...args){
 /* チップ／顔ボタン（単一選択） */
 function single(id){ const el=$(id); el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!el.contains(b))return; el.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); }); }
 function pick(id){ const b=$(id).querySelector('.on'); return b ? (b.dataset.v || b.textContent.trim()) : ''; }
-['timing','cond','runType','runGoal','spart','stance','otype','sscore','ptype'].forEach(single);
+['timing','cond','runType','runGoal','stManual','spart','stance','otype','sscore','ptype'].forEach(single);
 
 /* セグメント切替 */
 function seg(id, prefix, cb){
@@ -1001,7 +1067,7 @@ function seg(id, prefix, cb){
   });
 }
 seg('segBody','body', v=>{ if(v==='weight') drawWeight(); if(v==='plan') drawPlan(); });
-seg('segPhys','phys', v=>{ if(v==='run') drawRun(); else if(v==='str') drawStr(); else { fillProfile(); drawMenu(); } });
+seg('segPhys','phys', v=>{ if(v==='run') drawRun(); else if(v==='str') drawStr(); else if(v==='stretch') drawStretch(); else { fillProfile(); drawMenu(); } });
 seg('segGym','gym', v=>{ if(v==='timer') tDraw(); });
 seg('segFace',null, v=>{ face=v; drawMap(); });
 
@@ -2201,7 +2267,7 @@ const SEG={shin:24,thigh:24,torso:32,upper:17,fore:16};
 function pt(p,a,l){ const r=a*Math.PI/180; return [p[0]+Math.cos(r)*l, p[1]-Math.sin(r)*l]; }
 function figure(P){
   const ank=P.ank||[60,110], knee=pt(ank,P.a1,SEG.shin), hip=pt(knee,P.a2,SEG.thigh), sh=pt(hip,P.a3,SEG.torso);
-  const head=pt(sh,P.a3,10), el=pt(sh,P.a4,SEG.upper), hand=pt(el,P.a5,SEG.fore);
+  const head=pt(sh,P.hA!=null?P.hA:P.a3,10), el=pt(sh,P.a4,SEG.upper), hand=pt(el,P.a5,SEG.fore);
   let g='';
   const L=(a,b,w,o)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="currentColor" stroke-width="${w||5}" stroke-linecap="round" opacity="${o||1}"/>`;
   if(P.b1!=null){ const k2=pt(hip,P.b2,SEG.thigh), a2=pt(k2,P.b1,SEG.shin); g+=L(hip,k2,5,.45)+L(k2,a2,5,.45); }
@@ -2219,6 +2285,8 @@ function scene(P){
   let s='<line x1="4" y1="112" x2="116" y2="112" stroke="var(--line)" stroke-width="2"/>';
   if(P.bench) s+=`<rect x="${P.bench[0]}" y="${P.bench[1]}" width="${P.bench[2]}" height="7" rx="3" fill="var(--line)"/><rect x="${P.bench[0]+6}" y="${P.bench[1]+7}" width="4" height="${112-P.bench[1]-7}" fill="var(--line)"/><rect x="${P.bench[0]+P.bench[2]-10}" y="${P.bench[1]+7}" width="4" height="${112-P.bench[1]-7}" fill="var(--line)"/>`;
   if(P.box) s+=`<rect x="${P.box[0]}" y="${P.box[1]}" width="${P.box[2]}" height="${112-P.box[1]}" rx="3" fill="var(--line)"/>`;
+  if(P.wall!=null) s+=`<line x1="${P.wall}" y1="8" x2="${P.wall}" y2="112" stroke="var(--line)" stroke-width="4"/>`;
+  if(P.roller) s+=`<circle cx="${P.roller[0]}" cy="${P.roller[1]}" r="7" fill="var(--line)"/>`;
   if(P.pull) s+=`<line x1="20" y1="${P.pull}" x2="100" y2="${P.pull}" stroke="var(--sub)" stroke-width="3"/>`;
   return s;
 }
@@ -2264,7 +2332,7 @@ function guessIllus(name){
 function illusSVG(key){
   const I=ILLUS[key]; if(!I) return '';
   const fr=I.f.map((P,i)=>`<div class="ilf"><svg viewBox="0 0 120 120" style="color:var(--text)">${scene(P)}${figure(P)}</svg><span>${I.f.length>1&&key!=='plank'?(i?'② 終わり':'① 始め'):'この姿勢をキープ'}</span></div>`);
-  return `<div class="ilRow">${key==='plank'?fr[0]:fr.join('<div class="ilArrow">→</div>')}</div>`;
+  return `<div class="ilRow">${key==='plank'||I.f.length===1?fr[0]:fr.join('<div class="ilArrow">→</div>')}</div>`;
 }
 const YT=()=>'https:'+'/'+'/www.youtube.com/results?search_query=';
 function openHow(name, key, steps, how){
@@ -2275,7 +2343,7 @@ function openHow(name, key, steps, how){
   $('howBody').innerHTML=`${I?illusSVG(key):'<div class="muted" style="font-size:13px">この種目のイラストはまだありません。下の動画で確認してください。</div>'}
     ${how?`<div class="focus" style="margin-top:10px">${esc(how)}</div>`:''}
     <div class="list" style="margin-top:8px">${st}</div>
-    <a class="btn" style="display:block;text-align:center;text-decoration:none;background:#ff0033" href="${YT()+encodeURIComponent(name+' やり方 フォーム')}" target="_blank" rel="noopener">▶ YouTubeでやり方を見る</a>`;
+    <a class="btn" style="display:block;text-align:center;text-decoration:none;background:#ff0033" href="${YT()+encodeURIComponent(name+(String(key).startsWith('st_')?' ストレッチ やり方':' やり方 フォーム'))}" target="_blank" rel="noopener">▶ YouTubeでやり方を見る</a>`;
   $('mHow').classList.add('on');
 }
 
@@ -2325,6 +2393,170 @@ function logRun(type,dist){
   $('rdist').scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>$('rmin').focus(),400);
 }
 
+/* ================= フィジカル：ストレッチ ================= */
+// 種目ライブラリ（イラストは筋トレと同じ棒人間エンジン）
+const ST={
+  jog:{n:'軽いジョグ・縄跳び',k:'動的',area:'全身',sec:120,f:[{a1:60,a2:120,a3:80,a4:-120,a5:-10,b2:-60,b1:-150},{a1:100,a2:60,a3:80,a4:-60,a5:30,b2:-120,b1:-100}],
+    tip:['その場でも外でもOK。軽く息がはずむくらい','縄跳びならリズムよく軽く跳ぶ','体が温まって少し汗ばむまで'],why:'筋肉の温度を上げると、その後のストレッチと動きの効果が上がる'},
+  arm_circle:{n:'腕回し（前後）',k:'動的',area:'肩',sec:40,f:[{a1:90,a2:90,a3:90,a4:90,a5:90,c4:-90,c5:-90},{a1:90,a2:90,a3:90,a4:-120,a5:-120,c4:60,c5:60}],
+    tip:['腕を大きく、肩から回す','前回し10回 → 後ろ回し10回','だんだん速く。肩が軽くなればOK'],why:'パンチを打つ肩関節をほぐし、肩のケガ予防に'},
+  t_rot:{n:'体ひねり（胸の回旋）',k:'動的',area:'背中・体幹',sec:40,f:[{a1:90,a2:90,a3:90,a4:0,a5:0,c4:180,c5:180},{a1:90,a2:90,a3:90,a4:180,a5:180,c4:0,c5:0}],
+    tip:['足は肩幅、腰はなるべく正面のまま','腕を広げて、胸から左右にひねる','左右10回ずつ。反動はつけすぎない'],why:'胸（胸椎）が回るとパンチに体重が乗り、腰の負担が減る'},
+  leg_swing:{n:'レッグスイング',k:'動的',area:'股関節',sec:40,side:1,f:[{a1:90,a2:90,a3:90,a4:0,a5:0,b2:-35,b1:-40,wall:96},{a1:90,a2:90,a3:90,a4:0,a5:0,b2:-140,b1:-130,wall:96}],
+    tip:['壁や柱に手をついて片脚立ち','脚の力を抜いて、前後に大きく振る','前後10回 → 横に10回。反対の脚も'],why:'股関節が動くと、踏み込みとフットワークが軽くなる'},
+  hip_circle:{n:'ひざ上げ・股関節回し',k:'動的',area:'股関節',sec:40,side:1,f:[{a1:90,a2:90,a3:90,a4:-60,a5:-20,b2:0,b1:-90},{a1:90,a2:90,a3:90,a4:-60,a5:-20,b2:-30,b1:-100}],
+    tip:['ひざを腰の高さまで上げる','ひざで大きな円を描くように外へ回す','内回し・外回し 各8回'],why:'股関節の詰まりを取り、ステップと腰の回転をスムーズに'},
+  lunge_twist:{n:'ランジ＋ひねり',k:'動的',area:'股関節・体幹',sec:50,f:[{a1:90,a2:90,a3:90,a4:-90,a5:-90,b2:-90,b1:-90},{ank:[78,110],a1:90,a2:180,a3:90,a4:0,a5:0,c4:180,c5:180,b2:-115,b1:-180}],
+    tip:['大きく一歩踏み出して腰を落とす','前の脚の方向へ胸をひねる','左右交互に6回ずつ'],why:'股関節の前と胸を同時に動かし、構えの姿勢に近い形で温める'},
+  inchworm:{n:'インチワーム',k:'動的',area:'もも裏・肩・体幹',sec:50,f:[{a1:90,a2:90,a3:-35,a4:-90,a5:-90},{ank:[14,110],a1:12,a2:12,a3:12,a4:-90,a5:-90}],
+    tip:['立って前屈し、手を床につく','手で歩いて腕立ての姿勢まで進む','足で手に近づいて戻る。5回'],why:'もも裏・肩・体幹をまとめて目覚めさせる'},
+  hip_flexor:{n:'股関節の前（腸腰筋）',k:'静的',area:'股関節の前',sec:30,side:1,f:[{ank:[80,110],a1:90,a2:180,a3:95,a4:-100,a5:-20,b2:-120,b1:180}],
+    tip:['片ひざをついて、前後に脚を開く','お尻を締めて、腰を前へ押し出す','後ろ脚の付け根が伸びればOK。反らせすぎない'],why:'構えで固まりやすい部分。硬いと腰痛と踏み込み不足の原因に'},
+  quad:{n:'もも前',k:'静的',area:'もも前',sec:30,side:1,f:[{a1:90,a2:90,a3:90,a4:0,a5:0,b2:-100,b1:85,c4:-110,c5:-60,wall:100}],
+    tip:['壁に手をついて片脚で立つ','足首を持って、かかとをお尻へ','ひざは下に向け、腰を反らさない'],why:'走り込みと踏み込みで疲れやすい太もも前をゆるめる'},
+  hamstring:{n:'もも裏',k:'静的',area:'もも裏',sec:30,side:1,f:[{ank:[102,109],a1:180,a2:180,a3:38,a4:-15,a5:-5}],
+    tip:['座って片脚を前に伸ばす（もう片方は曲げる）','背中を丸めず、おへそを脚に近づける','つま先は天井に向ける'],why:'もも裏が硬いと骨盤が動かず、腰痛やダッシュの肉離れにつながる'},
+  glute:{n:'お尻（4の字）',k:'静的',area:'お尻',sec:30,side:1,f:[{ank:[86,110],a1:90,a2:180,a3:65,a4:-60,a5:-20,b2:8,b1:-8,bench:[36,86,36]}],
+    tip:['いすに座り、片足首を反対のひざにのせる','背すじを伸ばしたまま、胸を前に倒す','お尻の外側が伸びればOK'],why:'腰の回転の土台。硬いと腰や股関節に負担'},
+  calf:{n:'ふくらはぎ・アキレス腱',k:'静的',area:'ふくらはぎ',sec:30,side:1,f:[{ank:[30,110],a1:40,a2:40,a3:50,a4:25,a5:25,b2:-60,b1:-100,wall:102}],
+    tip:['壁に手をつき、片脚を後ろに引く','後ろ脚のかかとを床につけたまま、体を前へ','ひざを少し曲げると下の方も伸びる'],why:'フットワークとロードワークで一番使う所。アキレス腱のケガ予防'},
+  chest:{n:'胸（壁）',k:'静的',area:'胸・肩の前',sec:30,side:1,f:[{a1:90,a2:90,a3:90,a4:180,a5:180,wall:26}],
+    tip:['壁の横に立ち、腕を肩の高さで壁につける','体を壁と反対側にゆっくりひねる','胸の前と肩の前が伸びればOK'],why:'ガードで丸まりやすい胸を開き、肩の動きを良くする'},
+  cross_body:{n:'肩の後ろ',k:'静的',area:'肩の後ろ',sec:30,side:1,f:[{a1:90,a2:90,a3:90,a4:5,a5:175,c4:-30,c5:30}],
+    tip:['片腕を胸の前に横へ伸ばす','反対の手で、ひじより上（二の腕）を胸に引き寄せる','肩をすくめない'],why:'パンチを打ち続けて張る、肩の後ろをゆるめる'},
+  neck:{n:'首の横',k:'静的',area:'首',sec:20,side:1,f:[{a1:90,a2:90,a3:90,hA:55,a4:100,a5:25,c4:-90,c5:-90}],
+    tip:['片手を頭の横にそえる','反対の肩を下げたまま、頭を真横に倒す','強く引っぱらず、重さを預けるだけ'],why:'打たれて固まりやすい首をゆるめる（痛みやしびれがあればやめる）'},
+  wrist:{n:'前腕・手首',k:'静的',area:'前腕',sec:20,side:1,f:[{a1:90,a2:90,a3:90,a4:0,a5:0,c4:-20,c5:15}],
+    tip:['腕を前に伸ばし、手のひらを前に向ける','反対の手で指を手前に引く','手の甲側も同じように伸ばす'],why:'バンデージとグローブで酷使する手首・拳まわりのケア'},
+  deep_squat:{n:'深いしゃがみキープ',k:'可動域',area:'股関節・足首',sec:60,f:[{a1:50,a2:150,a3:75,a4:-10,a5:20}],
+    tip:['足を肩幅に開き、かかとをつけたまま深くしゃがむ','ひじでひざを外へ押し、胸を起こす','つらければ柱をつかんでOK'],why:'股関節・ひざ・足首の可動域を一度に広げる、一番おすすめの姿勢'},
+  open_chest:{n:'四つんばい 胸ひらき',k:'可動域',area:'背中（胸椎）',sec:40,side:1,f:[{ank:[30,110],a1:0,a2:90,a3:10,a4:-90,a5:-90,c4:-90,c5:-90},{ank:[30,110],a1:0,a2:90,a3:10,a4:-90,a5:-90,c4:90,c5:95}],
+    tip:['四つんばいになり、片手を頭の後ろにそえる','ひじを天井に向けて、胸から大きく開く','目線はひじを追う。左右8回ずつ'],why:'胸の回旋が広がると、パンチの回転とボディワークが楽になる'},
+  cat_cow:{n:'キャット＆カウ',k:'可動域',area:'背骨',sec:40,f:[{ank:[30,110],a1:0,a2:90,a3:6,hA:40,a4:-90,a5:-90},{ank:[30,110],a1:0,a2:90,a3:16,hA:-50,a4:-90,a5:-90}],
+    tip:['四つんばいで、手は肩の下・ひざは腰の下','吸いながら背中を反らし、目線を前へ','吐きながら背中を丸め、おへそをのぞく。10回'],why:'背骨をひとつずつ動かし、腰と背中のこわばりを取る'},
+  ankle:{n:'足首（壁ひざタッチ）',k:'可動域',area:'足首',sec:40,side:1,f:[{ank:[70,110],a1:75,a2:165,a3:95,a4:20,a5:20,b2:-115,b1:180,wall:96},{ank:[70,110],a1:55,a2:150,a3:95,a4:20,a5:20,b2:-110,b1:180,wall:96}],
+    tip:['壁の前で片ひざ立ちになる','かかとを浮かせずに、前のひざを壁に近づける','10回。届くならつま先を少し下げる'],why:'足首が硬いと踏ん張りが弱く、ひざや腰を痛めやすい'},
+  wall_slide:{n:'壁スライド（腕上げ）',k:'可動域',area:'肩・肩甲骨',sec:40,f:[{a1:90,a2:90,a3:90,a4:-170,a5:95,wall:48},{a1:90,a2:90,a3:90,a4:95,a5:95,wall:48}],
+    tip:['壁に背中・お尻・頭をつけて立つ','ひじを曲げてバンザイの形で壁につける','壁から離さずに腕を上へすべらせる。10回'],why:'ボクサーに多い「肩の前が硬く後ろが弱い」状態を整える'},
+  roller:{n:'フォームローラー（背中）',k:'可動域',area:'背中（胸椎）',sec:60,f:[{ank:[100,110],a1:100,a2:200,a3:170,a4:130,a5:-20,roller:[60,99]}],
+    tip:['背中の上（肩甲骨の下あたり）にローラーを置く','頭の後ろで手を組み、ゆっくり上下に転がす','腰の上には当てない。1〜2分'],why:'丸まった背中を伸ばす。筋力やパワーを落とさず可動域が上がる'},
+  child:{n:'チャイルドポーズ',k:'静的',area:'背中・お尻',sec:60,f:[{ank:[28,110],a1:0,a2:150,a3:-10,hA:-20,a4:0,a5:0}],
+    tip:['正座から、上半身を前に倒す','腕を前に伸ばし、おでこを床に','ゆっくり息を吐き、背中の力を抜く'],why:'背中と腰をゆるめ、気持ちを落ち着かせる'},
+  supine_twist:{n:'あお向けひねり',k:'静的',area:'腰・お尻',sec:30,side:1,f:[{ank:[86,108],a1:110,a2:225,a3:180,a4:-90,a5:0}],
+    tip:['あお向けで両ひざを立てる','両肩を床につけたまま、ひざを横に倒す','顔は反対側へ。ゆっくり呼吸'],why:'寝る前に腰の緊張を抜き、眠りに入りやすくする'},
+  legs_wall:{n:'壁に脚を上げる',k:'静的',area:'脚のむくみ',sec:90,f:[{ank:[40,62],a1:-90,a2:-90,a3:0,a4:-10,a5:0,wall:34}],
+    tip:['お尻を壁に近づけてあお向けになる','両脚を壁にそわせて上げる','目を閉じて、ゆっくり呼吸'],why:'脚の疲れとむくみを流し、リラックスする'},
+  breath:{n:'ゆっくり呼吸',k:'呼吸',area:'リラックス',sec:60,f:[{ank:[96,108],a1:100,a2:200,a3:180,a4:-40,a5:30}],
+    tip:['あお向けで、お腹に手をのせる','鼻から4秒吸って、口から6〜8秒かけて吐く','吐く方を長くするのがコツ'],why:'吐く息を長くすると体がリラックスモードに切りかわる'},
+};
+Object.entries(ST).forEach(([k,v])=>{ ILLUS['st_'+k]={n:v.n,f:v.f,tip:v.tip}; });
+
+const ROUTINES={
+  warm:{n:'練習前ウォームアップ',sub:'動的ストレッチ・約8分',color:'red',when:'ジム練習・スパー・ロードワークの前',
+    list:[['jog',120],['arm_circle',40],['t_rot',40],['leg_swing',30],['hip_circle',30],['lunge_twist',50],['inchworm',50]],
+    note:'練習前は「止めて伸ばす」より「動かしながら温める」。静的ストレッチを入れるなら1か所30秒以内にして、最後は必ず動きで終える。'},
+  cool:{n:'練習後クールダウン',sub:'静的ストレッチ・約10分',color:'blue',when:'練習・ロードワーク・筋トレの後',
+    list:[['hip_flexor',30],['quad',30],['hamstring',30],['glute',30],['calf',30],['chest',30],['cross_body',30],['wrist',20],['neck',20]],
+    note:'体が温かいうちに。痛気持ちいい手前で止め、反動をつけずに呼吸を続ける。'},
+  mob:{n:'休養日の可動域づくり',sub:'可動域トレーニング・約12分',color:'green',when:'休みの日・軽い日',
+    list:[['roller',60],['cat_cow',40],['open_chest',40],['deep_squat',60],['ankle',40],['wall_slide',40],['hip_flexor',45]],
+    note:'柔軟性は「毎日少しずつ」が一番伸びる。休みの日にまとめて関節を動かしておく。'},
+  night:{n:'寝る前リラックス',sub:'ゆるめる・約6分',color:'gold',when:'お風呂のあと・布団の上で',
+    list:[['child',60],['supine_twist',30],['glute',30],['legs_wall',90],['breath',60]],
+    note:'強く伸ばさず、ゆるめるだけ。部屋を暗めにして、そのまま眠りへ。'},
+};
+function routineSteps(r){ const out=[]; ROUTINES[r].list.forEach(([k,s])=>{ const x=ST[k]; if(x.side){ out.push({k,s,side:'右'}); out.push({k,s,side:'左'}); } else out.push({k,s}); }); return out; }
+function routineMin(r){ return Math.round(routineSteps(r).reduce((a,x)=>a+x.s+5,0)/60); }
+
+function stRecommend(){
+  const d=today(), x=(typeof scheduleFor==='function'&&scheduleFor(d))||{}, pl=x.plans||[], h=new Date().getHours();
+  const train=pl.some(v=>/ジム|スパー|ロード/.test(v)), rest=pl.includes('完全休養')||(!pl.length&&x.work==='休み');
+  const rec=[];
+  if(h>=20) rec.push(['night','もう夜なので、寝る前にゆるめましょう']);
+  if(train && h<20) rec.push(['warm',`今日は${pl.filter(v=>/ジム|スパー|ロード/.test(v)).join('・')}の予定。始める前に`]),rec.push(['cool','練習が終わったら']);
+  if(rest) rec.push(['mob','休みの日は可動域づくりのチャンス']);
+  if(!rec.length) rec.push(['cool','運動したあとに'],['night','寝る前に']);
+  return rec.slice(0,2);
+}
+function drawStretch(){
+  const R=DB.stretch||[];
+  $('stRec').innerHTML=stRecommend().map(([r,why])=>{ const o=ROUTINES[r]; return `<div class="item" onclick="startRoutine('${r}')" style="cursor:pointer"><div class="t"><b>${o.n}</b> <span class="tag ${o.color}">約${routineMin(r)}分</span><div class="s">${esc(why)}</div></div><button class="btn sm">▶ 始める</button></div>`; }).join('');
+  $('stRoutines').innerHTML=Object.entries(ROUTINES).map(([r,o])=>`<div class="card" style="margin:0 0 10px"><h2><span class="dot"></span>${o.n}<span class="muted" style="font-weight:400;font-size:11px;margin-left:auto">${o.sub}</span></h2>
+    <div class="muted" style="font-size:12px;margin-bottom:6px">いつ：${o.when}</div>
+    <div class="stGrid">${o.list.map(([k,s])=>{ const x=ST[k]; return `<div class="stCell" onclick="openSt('${k}')"><svg viewBox="0 0 120 120" style="color:var(--text)">${scene(x.f[x.f.length-1])}${figure(x.f[x.f.length-1])}</svg><b>${x.n}</b><span>${x.side?s+'秒×左右':s+'秒'}</span></div>`; }).join('')}</div>
+    <div class="focus" style="margin-top:8px;font-size:12.5px">${o.note}</div>
+    <button class="btn" onclick="startRoutine('${r}')">▶ タイマーで始める（約${routineMin(r)}分）</button></div>`).join('');
+  // 今週の実施
+  const wk=addDays(today(),-((dOf(today()).getDay()+6)%7)), days=new Set(R.filter(r=>r['ルーティン']!=='柔軟チェック'&&r['日付']>=wk).map(r=>r['日付']));
+  const dots=[0,1,2,3,4,5,6].map(i=>{ const d=addDays(wk,i); return `<div class="wd ${days.has(d)?'on':''}"><b>${DOWS[i]}</b><span>${days.has(d)?'✓':''}</span></div>`; }).join('');
+  $('stWeek').innerHTML=`<div class="weekRow">${dots}</div><div class="muted" style="font-size:12px;margin-top:6px">今週 ${days.size}日 ／ 目標は週5日以上（毎日が一番伸びる）</div>`;
+  // 柔軟チェック
+  const fc=R.filter(r=>r['ルーティン']==='柔軟チェック'&&r['前屈(cm)']!=='').slice(-30);
+  if(fc.length) chart('cFlex',{type:'line',data:{labels:fc.map(r=>md(r['日付'])),datasets:[{data:fc.map(r=>num(r['前屈(cm)'])),borderColor:cv('--green'),backgroundColor:alpha(cv('--green'),.15),fill:true,tension:.3,pointRadius:3}]},options:{scales:{x:{grid:{display:false}},y:{title:{display:true,text:'cm（＋は床より下）'}}}}});
+  $('cFlexBox').style.display=fc.length?'':'none';
+  $('stList').innerHTML=R.slice().reverse().slice(0,15).map(r=>`<div class="item"><div class="t"><b>${esc(r['ルーティン'])}</b> ${r['ルーティン']==='柔軟チェック'?esc(r['前屈(cm)'])+'cm':esc(r['時間(分)'])+'分'}
+    <div class="s">${esc(r['日付'])}${r['メモ']?' ・ '+esc(r['メモ']):''}</div></div><button class="del" onclick="del('stretch','${r.ID}')">✕</button></div>`).join('')||'<div class="empty">まだ記録がありません</div>';
+}
+function openSt(k){ const x=ST[k]; openHow(x.n,'st_'+k,x.tip, `${x.k}・${x.area}・${x.side?x.sec+'秒×左右':x.sec+'秒'}　${x.why}`); }
+async function saveFlex(){
+  const v=num($('flexCm').value); if(v==null) return toast('数字を入れてください');
+  await save('stretch',{'ルーティン':'柔軟チェック','時間(分)':'','前屈(cm)':v,'メモ':$('flexMemo').value}); $('flexCm').value=''; $('flexMemo').value=''; drawStretch();
+}
+async function saveStManual(){
+  const r=pick('stManual'), m=num($('stMin').value);
+  await save('stretch',{'ルーティン':r,'時間(分)':m??'','前屈(cm)':'','メモ':''}); $('stMin').value=''; drawStretch();
+}
+
+/* ---- ルーティン・タイマー ---- */
+let RT=null;
+function beep(f,ms){ try{ const a=RT&&RT.ac; if(!a) return; const o=a.createOscillator(), g=a.createGain(); o.frequency.value=f; o.connect(g); g.connect(a.destination); g.gain.value=.15; o.start(); o.stop(a.currentTime+ms/1000); }catch(e){} }
+function startRoutine(r){
+  let ac=null; try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  RT={r, steps:routineSteps(r), i:0, left:0, prep:true, run:true, ac, t0:Date.now()};
+  RT.left=5; $('mRoutine').classList.add('on'); rtDraw(); clearInterval(RT.tm); RT.tm=setInterval(rtTick,1000);
+}
+function rtTick(){
+  if(!RT||!RT.run||RT.done) return; RT.left--;
+  if(RT.left<=3&&RT.left>0) beep(RT.prep?660:880,120);
+  if(RT.left<=0){
+    if(RT.prep){ RT.prep=false; RT.left=RT.steps[RT.i].s; beep(990,300); try{navigator.vibrate&&navigator.vibrate(200);}catch(e){} }
+    else { RT.i++; if(RT.i>=RT.steps.length) return rtDone(); RT.prep=true; RT.left=5; beep(520,400); try{navigator.vibrate&&navigator.vibrate([150,80,150]);}catch(e){} }
+  }
+  rtDraw();
+}
+function rtDraw(){
+  const st=RT.steps[RT.i], x=ST[st.k], o=ROUTINES[RT.r];
+  $('rtHead').textContent=`${o.n}　${RT.i+1} / ${RT.steps.length}`;
+  $('rtName').innerHTML=`${esc(x.n)}${st.side?` <span class="tag gold">${st.side}</span>`:''}`;
+  $('rtIll').innerHTML=illusSVG('st_'+st.k);
+  $('rtTime').textContent=RT.left; $('rtTime').style.color=RT.prep?'var(--sub)':'var(--red)';
+  $('rtPhase').textContent=RT.prep?'準備（次の姿勢へ）':(x.k==='動的'||x.k==='可動域'&&x.f.length>1?'リズムよく動かす':'ゆっくり呼吸しながらキープ');
+  $('rtTips').innerHTML=x.tip.map((t,i)=>`<div style="font-size:13px;line-height:1.6"><span class="tag gold">${i+1}</span> ${esc(t)}</div>`).join('');
+  $('rtBar').style.width=Math.round(RT.i/RT.steps.length*100)+'%';
+  $('rtPause').textContent=RT.run?'⏸ 一時停止':'▶ 再開';
+  const nx=RT.steps[RT.i+1]; $('rtNext').textContent=nx?`次：${ST[nx.k].n}${nx.side?'（'+nx.side+'）':''}`:'これで最後です';
+}
+function rtPause(){ if(!RT||RT.done) return; RT.run=!RT.run; rtDraw(); }
+function rtSkip(){ if(!RT||RT.done) return; RT.left=1; RT.prep=false; RT.run=true; rtTick(); }
+function rtBack(){ if(!RT||RT.done) return; if(RT.i>0){ RT.i--; } RT.prep=true; RT.left=5; rtDraw(); }
+async function rtDone(){
+  if(RT.done) return; RT.done=true; clearInterval(RT.tm); const o=ROUTINES[RT.r], min=Math.max(1,Math.round((Date.now()-RT.t0)/60000));
+  $('rtHead').textContent=o.n; $('rtName').textContent='おつかれさまでした！'; $('rtIll').innerHTML=''; $('rtTime').textContent='✓'; $('rtTime').style.color='var(--green)';
+  $('rtPhase').textContent=`${min}分 記録します`; $('rtTips').innerHTML=''; $('rtNext').textContent=''; $('rtBar').style.width='100%';
+  RT.run=false; beep(1200,500);
+  try{ await save('stretch',{'ルーティン':o.n,'時間(分)':min,'前屈(cm)':'','メモ':''}); }catch(e){}
+  setTimeout(()=>{ closeRoutine(); drawStretch(); },1500);
+}
+function closeRoutine(){ if(RT){ clearInterval(RT.tm); try{RT.ac&&RT.ac.close();}catch(e){} } RT=null; closeM('mRoutine'); }
+async function stopRoutine(){
+  if(RT && !RT.done && RT.i>=Math.ceil(RT.steps.length/2) && await askConfirm('途中で終了しますか？','半分以上できたので、記録して終了できます。','記録して終了')){
+    const o=ROUTINES[RT.r], min=Math.max(1,Math.round((Date.now()-RT.t0)/60000)); clearInterval(RT.tm);
+    try{ await save('stretch',{'ルーティン':o.n,'時間(分)':min,'前屈(cm)':'','メモ':'途中まで'}); }catch(e){}
+    closeRoutine(); drawStretch(); return;
+  }
+  closeRoutine();
+}
+
 /* ================= 保存・削除 ================= */
 async function save(key, rec){
   toast('保存中…');
@@ -2344,7 +2576,7 @@ function askConfirm(title, detail, okLabel){
     $('cfOk').onclick=()=>done(true); $('cfNo').onclick=()=>done(false); m.onclick=e=>{ if(e.target===m) done(false); };
   });
 }
-const DEL_LABEL={food:r=>r['食事区分']==='水分'?`水分 ${r['水分(ml)']}ml`:`${r['内容']}（${r['カロリー(kcal)']}kcal）`,
+const DEL_LABEL={stretch:r=>`${r['ルーティン']} ${r['ルーティン']==='柔軟チェック'?r['前屈(cm)']+'cm':r['時間(分)']+'分'}`,food:r=>r['食事区分']==='水分'?`水分 ${r['水分(ml)']}ml`:`${r['内容']}（${r['カロリー(kcal)']}kcal）`,
   body:r=>`${r['タイミング']} ${r['体重(kg)']}kg`, run:r=>`${r['種類']} ${r['距離(km)']}km`, strength:r=>`${r['種目']} ${r['重量(kg)']||0}kg×${r['回数']}`,
   gym:r=>`ジムワーク ${r['練習時間(分)']||''}分`, spar:r=>`スパー vs ${r['相手']}`, pain:r=>`${r['部位']}（${r['種類']}）`, sleep:r=>`睡眠 ${fmtHM(num(r['睡眠時間(分)'])||0)}`};
 async function del(key,id){
@@ -2421,7 +2653,7 @@ function tReset(){ clearInterval(T.iv); releaseLock(); T={...T,run:false,phase:'
 function render(p){
   if(p==='home') renderHome();
   if(p==='body'){ drawWeight(); renderPain(); if(document.querySelector('#segBody .on').dataset.v==='plan') drawPlan(); }
-  if(p==='phys'){ drawRun(); drawRunMenu(); drawStr(); if(document.querySelector('#segPhys .on').dataset.v==='menu'){ fillProfile(); drawMenu(); } }
+  if(p==='phys'){ drawRun(); drawRunMenu(); drawStr(); if(document.querySelector('#segPhys .on').dataset.v==='stretch') drawStretch(); if(document.querySelector('#segPhys .on').dataset.v==='menu'){ fillProfile(); drawMenu(); } }
   if(p==='gym') renderGym();
   if(p==='food'){ renderFood(); if(document.querySelector('#segFood .on').dataset.v==='ana') drawFoodAna(); }
   if(p==='sleep'){ renderSleepRec(); const v=document.querySelector('#segSleep .on').dataset.v; if(v==='ana') drawSleepAna(); if(v==='guide') drawGuide(); if(v==='prof') drawProf(); }
@@ -2443,7 +2675,7 @@ window.addEventListener('load', init);
 const MOCK = (function(){
   const D=[]; const now=new Date();
   const ds=i=>{ const d=new Date(now); d.setDate(d.getDate()-i); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
-  const db={cal:[],product:[],food:[],sleep:[],settings:{__ai:true,'目標体重(kg)':58.9,'計量日':ds(-18),'階級':'スーパーフェザー級','地点名':'東京','緯度':35.69,'経度':139.69},body:[],pain:[],run:[],strength:[],gym:[],spar:[]};
+  const db={stretch:[],cal:[],product:[],food:[],sleep:[],settings:{__ai:true,'目標体重(kg)':58.9,'計量日':ds(-18),'階級':'スーパーフェザー級','地点名':'東京','緯度':35.69,'経度':139.69},body:[],pain:[],run:[],strength:[],gym:[],spar:[]};
   let id=0; const I=()=>'m'+(id++);
   for(let i=40;i>=0;i--){
     const w=63.4-(40-i)*0.07+Math.sin(i)*0.25;
