@@ -151,6 +151,11 @@ input[type=range]{padding:0;accent-color:var(--red)}
 .pcbody{font-size:14px;line-height:1.75}
 .pcsrc{font-size:11px;color:var(--sub);margin-top:8px}
 nav button{font-size:9.5px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grid4 label{font-size:10px;color:var(--sub)}
+.grid4 input{padding:8px 6px;font-size:15px}
+.aiItem{background:var(--card2);border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.aiItem input{background:var(--card)}
 </style>
 </head>
 <body data-k="<?= key ?>">
@@ -171,6 +176,10 @@ nav button{font-size:9.5px}
 <!-- ============ ホーム ============ -->
 <section class="page on" id="p-home">
   <div class="card hero" id="weighin"></div>
+  <div class="card" onclick="document.querySelector('#nav [data-p=food]').click()" style="cursor:pointer">
+    <h2><span class="dot"></span>今日の食事</h2>
+    <div class="grid3" id="homeFood"></div>
+  </div>
   <div class="card" onclick="document.querySelector('#nav [data-p=sleep]').click()" style="cursor:pointer">
     <h2><span class="dot"></span>昨夜の睡眠</h2>
     <div class="grid3" id="homeSleep"></div>
@@ -255,6 +264,104 @@ nav button{font-size:9.5px}
     </div>
     <div class="card"><h2><span class="dot"></span>継続中</h2><div class="list" id="painActive"></div></div>
     <div class="card"><h2><span class="dot"></span>履歴</h2><div class="list" id="painList"></div></div>
+  </div>
+</section>
+
+<!-- ============ 食事 ============ -->
+<section class="page" id="p-food">
+  <div class="seg" id="segFood"><button class="on" data-v="rec">記録</button><button data-v="ana">分析</button></div>
+
+  <div id="food-rec">
+    <div class="card" id="aiSetup" style="display:none">
+      <h2><span class="dot"></span>AI設定（最初に1回だけ）</h2>
+      <div style="font-size:13px;line-height:1.7">写真やテキストからカロリーを分析するには、GoogleのAI「Gemini」のAPIキー（無料）が必要です。</div>
+      <ol style="font-size:13px;line-height:1.8;padding-left:20px;margin:8px 0">
+        <li><a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--blue)">Google AI Studio</a> を開き、いつものGoogleアカウントでログイン</li>
+        <li>「APIキーを作成」を押して、表示されたキーをコピー</li>
+        <li>下に貼り付けて「保存」</li>
+      </ol>
+      <input id="aiKey" type="password" placeholder="APIキーを貼り付け" autocomplete="off">
+      <button class="btn" onclick="saveAiKey()">保存</button>
+      <div class="muted" style="font-size:11px;margin-top:8px">キーはApps Scriptの設定（スクリプト プロパティ）に保存され、スプレッドシートやGitHubには残りません。</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>今日の食事 <span class="muted" style="font-weight:400;font-size:12px;margin-left:auto" id="fdMode"></span></h2>
+      <div class="scoreRow">
+        <svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--card2)" stroke-width="12"/>
+          <circle id="kcalArc" cx="60" cy="60" r="50" fill="none" stroke="var(--red)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 315" transform="rotate(-90 60 60)"/>
+          <text x="60" y="60" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text)" id="kcalTxt">0</text>
+          <text x="60" y="78" text-anchor="middle" font-size="10" fill="var(--sub)" id="kcalSub">/ — kcal</text></svg>
+        <div style="flex:1" id="pfcBars"></div>
+      </div>
+      <div class="row" style="margin-top:12px;align-items:center">
+        <div style="flex:2"><div class="muted" style="font-size:12px">💧 水分</div><div style="font-size:20px;font-weight:800" id="waterTxt">0<small class="muted"> ml</small></div></div>
+        <button class="btn sm ghost" onclick="addWater(200)">+200</button>
+        <button class="btn sm ghost" onclick="addWater(350)">+350</button>
+        <button class="btn sm ghost" onclick="addWater(500)">+500</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>食事を記録</h2>
+      <div class="seg" id="segIn" style="margin-bottom:8px"><button class="on" data-v="photo">📷 写真</button><button data-v="text">✍️ テキスト</button><button data-v="num">🔢 数字</button></div>
+      <label class="f">区分</label>
+      <div class="chips" id="mealType"><button class="chip">朝食</button><button class="chip">昼食</button><button class="chip">夕食</button><button class="chip">間食</button><button class="chip">補食</button></div>
+
+      <div id="in-photo">
+        <div class="row" style="margin-top:10px">
+          <label class="btn ghost" style="margin:0;text-align:center">📷 撮影<input type="file" accept="image/*" capture="environment" id="fCam" hidden></label>
+          <label class="btn ghost" style="margin:0;text-align:center">🖼 写真を選ぶ<input type="file" accept="image/*" id="fLib" hidden></label>
+        </div>
+        <img id="fPrev" style="display:none;width:100%;border-radius:12px;margin-top:10px;max-height:260px;object-fit:cover">
+        <label class="f">補足（任意）</label><input id="fHint" placeholder="例：ご飯は大盛り、ドレッシングなし">
+        <button class="btn" id="fGo" onclick="analyzePhoto()">AIで分析</button>
+      </div>
+      <div id="in-text" style="display:none">
+        <label class="f">食べたもの・カロミルの記録を貼り付け</label>
+        <textarea id="fText" style="min-height:110px" placeholder="例：&#10;朝 ご飯150g、納豆、卵2個、味噌汁&#10;昼 鶏むねのサラダチキン、おにぎり2個&#10;（カロミルの記録をコピーして貼り付けてもOK）"></textarea>
+        <button class="btn" onclick="analyzeText()">AIで読み取る</button>
+      </div>
+      <div id="in-num" style="display:none">
+        <div class="muted" style="font-size:12px;margin-top:8px">カロミルの「1日の合計」をそのまま入れる場合は、区分を選ばずに保存すると「1日合計」として記録されます。</div>
+        <label class="f">内容</label><input id="nName" placeholder="例：カロミル 1日合計">
+        <div class="grid2">
+          <div><label class="f">カロリー (kcal)</label><input id="nK" type="number" inputmode="numeric"></div>
+          <div><label class="f">たんぱく質 (g)</label><input id="nP" type="number" inputmode="decimal" step="0.1"></div>
+          <div><label class="f">脂質 (g)</label><input id="nF" type="number" inputmode="decimal" step="0.1"></div>
+          <div><label class="f">炭水化物 (g)</label><input id="nC" type="number" inputmode="decimal" step="0.1"></div>
+        </div>
+        <button class="btn" onclick="saveNum()">保存</button>
+      </div>
+
+      <div id="aiResult" style="display:none;margin-top:14px">
+        <div style="font-weight:800;margin-bottom:6px">AIの分析結果 <span class="muted" style="font-weight:400;font-size:12px">数字は直せます</span></div>
+        <div id="aiItems"></div>
+        <div class="focus" id="aiComment" style="margin-top:8px;font-size:13px"></div>
+        <button class="btn" onclick="saveAi()">この内容で記録</button>
+        <button class="btn ghost" onclick="$('aiResult').style.display='none'">やめる</button>
+      </div>
+    </div>
+
+    <div class="card"><h2><span class="dot"></span>今日の記録</h2><div class="list" id="foodList"></div></div>
+  </div>
+
+  <div id="food-ana" style="display:none">
+    <div class="card hero" id="fdPlan"></div>
+    <div class="card">
+      <h2><span class="dot"></span>摂取カロリーと体重（直近14日）</h2>
+      <div class="chartbox"><canvas id="cFood"></canvas></div>
+      <div class="grid3" style="margin-top:10px">
+        <div class="stat"><div class="k">7日平均</div><div class="v" style="font-size:19px" id="fdAvg">—</div></div>
+        <div class="stat"><div class="k">たんぱく質/体重</div><div class="v" style="font-size:19px" id="fdPkg">—</div></div>
+        <div class="stat"><div class="k">PFC比</div><div class="v" style="font-size:15px" id="fdPfc">—</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>ボクサーの食事メモ</h2>
+      <div class="list" id="fdTips"></div>
+      <div class="muted" style="font-size:11px;margin-top:8px">※目標値は一般的な計算式による目安です。急な減量や体調不良がある場合は、トレーナーや医師・管理栄養士に相談してください。</div>
+    </div>
   </div>
 </section>
 
@@ -453,7 +560,7 @@ nav button{font-size:9.5px}
 
 <!-- ============ ジム ============ -->
 <section class="page" id="p-gym">
-  <div class="seg" id="segGym"><button class="on" data-v="work">ジムワーク</button><button data-v="spar">スパーリング</button><button data-v="note">ノート</button></div>
+  <div class="seg" id="segGym"><button class="on" data-v="work">ジムワーク</button><button data-v="spar">スパーリング</button><button data-v="note">ノート</button><button data-v="timer">タイマー</button></div>
 
   <div id="gym-work">
     <div class="card">
@@ -505,10 +612,8 @@ nav button{font-size:9.5px}
     <div class="card"><h2><span class="dot"></span>ジムワーク ノート</h2><div class="list" id="gymList"></div></div>
     <div class="card"><h2><span class="dot"></span>スパーリング</h2><div class="list" id="sparList"></div></div>
   </div>
-</section>
 
-<!-- ============ タイマー ============ -->
-<section class="page" id="p-timer">
+  <div id="gym-timer" style="display:none">
   <div class="card timer" id="timerBox">
     <div class="phase" id="tPhase">READY</div>
     <div class="clock" id="tClock">3:00</div>
@@ -527,16 +632,18 @@ nav button{font-size:9.5px}
     </div>
     <div class="muted" style="font-size:12px;margin-top:10px">残り10秒で拍子木の合図、ゴングで開始・終了。画面はスリープしないようにします。</div>
   </div>
+  </div>
 </section>
+
 </main>
 
 <nav id="nav">
   <button class="on" data-p="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
   <button data-p="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="4.5" r="2.5"/><path d="M6 9h12M12 9v6m0 0-3 7m3-7 3 7"/></svg>ボディ</button>
+  <button data-p="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v8a2 2 0 0 0 2 2v8M5 3v5M9 3v5M17 21V3c-2 1-3 4-3 8h3"/></svg>食事</button>
   <button data-p="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>睡眠</button>
   <button data-p="phys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>フィジカル</button>
   <button data-p="gym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9c0-3 2-5 5-5h2c3 0 5 2 5 5v4c0 2-1 3-2 4v3H9v-3c-1-1-2-2-2-4z"/></svg>ジム</button>
-  <button data-p="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>タイマー</button>
 </nav>
 
 <!-- 痛み入力モーダル -->
@@ -568,6 +675,11 @@ nav button{font-size:9.5px}
       <div><label class="f">階級</label><input id="sClass" placeholder="例：スーパーフェザー級"></div>
       <div><label class="f">目標睡眠（時間）</label><input id="sSleep" type="number" inputmode="decimal" step="0.5" placeholder="8"></div>
     </div>
+    <div class="grid3">
+      <div><label class="f">身長 (cm)</label><input id="sH" type="number" inputmode="decimal"></div>
+      <div><label class="f">年齢</label><input id="sAge" type="number" inputmode="numeric"></div>
+      <div><label class="f">性別</label><select id="sSex"><option>男性</option><option>女性</option></select></div>
+    </div>
     <label class="f">気温・湿度を取得する地点（現在：<span id="sPlace"></span>）</label>
     <div class="row"><input id="sQuery" placeholder="例：後楽園、大阪市"><button class="btn sm" onclick="findPlace()">検索</button></div>
     <div class="list" id="placeRes"></div>
@@ -582,7 +694,7 @@ nav button{font-size:9.5px}
 /* ================= 基本 ================= */
 const $ = id => document.getElementById(id);
 const KEY = document.body.dataset.k || '';
-let DB = {body:[],pain:[],run:[],strength:[],gym:[],spar:[],sleep:[],settings:{}};
+let DB = {body:[],pain:[],run:[],strength:[],gym:[],spar:[],sleep:[],food:[],settings:{}};
 let WX = null;
 const charts = {};
 const pad = n => String(n).padStart(2,'0');
@@ -621,7 +733,7 @@ function seg(id, prefix, cb){
 }
 seg('segBody','body', v=>{ if(v==='weight') drawWeight(); });
 seg('segPhys','phys', v=>{ v==='run'?drawRun():drawStr(); });
-seg('segGym','gym');
+seg('segGym','gym', v=>{ if(v==='timer') tDraw(); });
 seg('segFace',null, v=>{ face=v; drawMap(); });
 
 /* ナビ */
@@ -715,6 +827,10 @@ function renderHome(){
   }
   $('weighin').innerHTML=h;
 
+  { const T=foodTarget(), d=foodByDay()[today()]||{kcal:0,p:0,water:0};
+    $('homeFood').innerHTML=`<div class="stat"><div class="k">カロリー</div><div class="v" style="font-size:20px">${Math.round(d.kcal)}<small>/${T.kcal}</small></div></div>
+    <div class="stat"><div class="k">たんぱく質</div><div class="v" style="font-size:20px">${Math.round(d.p)}<small>/${T.p}g</small></div></div>
+    <div class="stat"><div class="k">水分</div><div class="v" style="font-size:20px">${(d.water/1000).toFixed(1)}<small>L</small></div></div>`; }
   const SS=sleepsSorted(), ls=SS[SS.length-1];
   const d7=SS.filter(r=>daysAgo(r['日付'])<7).reduce((s,r)=>s+Math.max(0,sleepTarget()*60-num(r['睡眠時間(分)'])),0)/60;
   $('homeSleep').innerHTML = ls ? `<div class="stat"><div class="k">${md(ls['日付'])} の睡眠</div><div class="v" style="font-size:20px">${(num(ls['睡眠時間(分)'])/60).toFixed(1)}<small>h</small></div></div>
@@ -746,6 +862,7 @@ function renderHome(){
   DB.run.forEach(r=>all.push({t:r['記録日時'],k:'ロード',s:`${r['種類']} ${r['距離(km)']}km ${r['タイム(秒)']?fmtSec(r['タイム(秒)']):''}`}));
   DB.strength.forEach(r=>all.push({t:r['記録日時'],k:'筋トレ',s:`${r['種目']} ${r['重量(kg)']||0}kg×${r['回数']}×${r['セット']}`}));
   DB.gym.forEach(r=>all.push({t:r['記録日時'],k:'ジム',s:`${r['練習時間(分)']||''}分 RPE${r['RPE(1-10)']}`}));
+  DB.food.filter(r=>r['食事区分']!=='水分').forEach(r=>all.push({t:r['記録日時'],k:'食事',s:`${r['内容']} ${r['カロリー(kcal)']}kcal`}));
   DB.sleep.forEach(r=>all.push({t:r['記録日時'],k:'睡眠',s:`${fmtHM(num(r['睡眠時間(分)'])||0)}`}));
   DB.spar.forEach(r=>all.push({t:r['記録日時'],k:'スパー',s:`vs ${r['相手']} ${r['ラウンド数']}R`}));
   all.sort((a,b)=>a.t<b.t?1:-1);
@@ -1005,12 +1122,12 @@ async function sleepToggle(){
   if(!st){
     const v=today()+' '+pad(new Date().getHours())+':'+pad(new Date().getMinutes());
     DB.settings['就寝開始']=v; drawNight();
-    api('saveSettings',{'就寝開始':v}).then(s=>{ if(s) DB.settings=s; });
+    api('saveSettings',{'就寝開始':v}).then(s=>{ if(s){ s.__ai=DB.settings.__ai; DB.settings=s; } });
     toast('おやすみなさい 🌙');
   } else {
     $('slBed').value=toLocalInput(st); $('slWake').value=toLocalInput(new Date()); calcSleepDur();
     DB.settings['就寝開始']=''; drawNight();
-    api('saveSettings',{'就寝開始':''}).then(s=>{ if(s) DB.settings=s; });
+    api('saveSettings',{'就寝開始':''}).then(s=>{ if(s){ s.__ai=DB.settings.__ai; DB.settings=s; } });
     toast('おはようございます ☀️ 睡眠を記録しましょう');
     $('morningCard').scrollIntoView({behavior:'smooth'});
   }
@@ -1214,6 +1331,137 @@ function drawProf(){
   $('profCards').innerHTML = PROF.map(([ic,t,b,src])=>`<div class="card pc"><div class="pchead"><span class="pcic">${ic}</span><b>${t}</b></div><div class="pcbody">${b}</div><div class="pcsrc">出典：${src}</div></div>`).join('');
 }
 
+/* ================= 食事 ================= */
+let aiItems = [], aiMethod = '', fImg = null;
+single('mealType');
+seg('segFood','food', v=>{ if(v==='ana') drawFoodAna(); });
+seg('segIn','in');
+
+function foodByDay(){ // 1日合計(カロミル等)があればそれを優先
+  const by={};
+  DB.food.forEach(r=>{ const d=r['日付']; by[d]=by[d]||{rows:[],total:null,water:0};
+    by[d].water += num(r['水分(ml)'])||0;
+    if(r['食事区分']==='水分') return;
+    if(r['食事区分']==='1日合計') by[d].total=r; else by[d].rows.push(r); });
+  const out={};
+  Object.entries(by).forEach(([d,o])=>{ const src=o.total?[o.total]:o.rows;
+    out[d]={kcal:0,p:0,f:0,c:0,water:o.water};
+    src.forEach(r=>{ out[d].kcal+=num(r['カロリー(kcal)'])||0; out[d].p+=num(r['たんぱく質(g)'])||0; out[d].f+=num(r['脂質(g)'])||0; out[d].c+=num(r['炭水化物(g)'])||0; }); });
+  return out;
+}
+function latestWeight(){ const dw=dailyWeights(); return dw.length? dw[dw.length-1].w : null; }
+function foodTarget(){
+  const s=DB.settings, W=latestWeight()||num(s['目標体重(kg)'])||60;
+  const H=num(s['身長(cm)'])||170, A=num(s['年齢'])||25, female=s['性別']==='女性';
+  const bmr = 10*W + 6.25*H - 5*A + (female?-161:5);
+  const L=loads(); const wkLoad=sumDays(L,0,7);
+  const act = wkLoad>3500?1.9: wkLoad>2000?1.725: wkLoad>800?1.55:1.45;
+  const maint = Math.round(bmr*act);
+  let mode='通常期', kcal=maint, note='';
+  const tgt=num(s['目標体重(kg)']), wd=s['計量日'];
+  if(tgt && wd && W>tgt){
+    const days=Math.max(1,Math.ceil((dOf(wd)-dOf(today()))/864e5));
+    const need=W-tgt; const perDay=need*7200/days;
+    const deficit=Math.min(750,Math.max(300,perDay));
+    kcal=Math.round(maint-deficit); mode='減量期';
+    note = perDay>1000 ? `計量まで${days}日で${need.toFixed(1)}kg。食事だけで落とすには1日${Math.round(perDay)}kcalの不足が必要で、ペースが速すぎます。トレーナーと水抜きの計画も含めて相談を。` : `計量まで${days}日・あと${need.toFixed(1)}kg。1日あたり約${Math.round(deficit)}kcal控えめにします。`;
+  }
+  const p=Math.round(W*(mode==='減量期'?2.3:2.0)), f=Math.round(kcal*0.25/9), c=Math.max(0,Math.round((kcal-p*4-f*9)/4));
+  return {kcal,p,f,c,maint,mode,note,W,act};
+}
+function bar(label,v,t,color){ const pc=t?Math.min(100,v/t*100):0; return `<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin:5px 0"><span style="width:62px" class="muted">${label}</span><div class="bar" style="flex:1;margin:0"><i style="width:${pc}%;background:${color}"></i></div><span style="width:70px;text-align:right">${Math.round(v)}/${t}g</span></div>`; }
+function renderFood(){
+  $('aiSetup').style.display = DB.settings.__ai ? 'none' : '';
+  const T=foodTarget(), d=foodByDay()[today()]||{kcal:0,p:0,f:0,c:0,water:0};
+  $('fdMode').textContent=T.mode;
+  $('kcalTxt').textContent=Math.round(d.kcal); $('kcalSub').textContent=`/ ${T.kcal} kcal`;
+  $('kcalArc').setAttribute('stroke-dasharray',`${Math.min(314,d.kcal/T.kcal*314).toFixed(1)} 315`);
+  $('kcalArc').setAttribute('stroke', d.kcal>T.kcal*1.05?cv('--gold'):cv('--red'));
+  $('pfcBars').innerHTML = bar('たんぱく質',d.p,T.p,cv('--red'))+bar('脂質',d.f,T.f,cv('--gold'))+bar('炭水化物',d.c,T.c,cv('--blue'))+
+    `<div class="muted" style="font-size:11px;margin-top:4px">残り ${Math.max(0,T.kcal-Math.round(d.kcal))} kcal</div>`;
+  $('waterTxt').innerHTML = `${d.water}<small class="muted"> ml</small>`;
+  const rows=DB.food.filter(r=>r['日付']===today()).slice().reverse();
+  $('foodList').innerHTML = rows.map(r=>`<div class="item"><span class="tag ${r['食事区分']==='水分'?'':'gold'}">${esc(r['食事区分']||'—')}</span><div class="t"><b>${esc(r['内容'])}</b>
+    <div class="s">${r['食事区分']==='水分'?esc(r['水分(ml)'])+'ml':`${esc(r['カロリー(kcal)'])}kcal ・ P${esc(r['たんぱく質(g)'])} F${esc(r['脂質(g)'])} C${esc(r['炭水化物(g)'])}`} ・ ${esc(r['入力方法'])}</div></div>
+    <button class="del" onclick="del('food','${r.ID}')">✕</button></div>`).join('') || '<div class="empty">まだ記録がありません</div>';
+}
+async function saveAiKey(){
+  const v=$('aiKey').value.trim(); if(!v) return toast('APIキーを貼り付けてください');
+  await api('saveApiKey',v); DB.settings.__ai=true; $('aiKey').value=''; toast('AIを使えるようになりました'); renderFood();
+}
+async function addWater(ml){ await save('food',{'食事区分':'水分','内容':'水分','水分(ml)':ml,'入力方法':'ボタン'}); renderFood(); }
+
+// 画像を縮小してbase64に
+function loadImage(file){
+  return new Promise((res,rej)=>{ const fr=new FileReader(); fr.onload=()=>{ const img=new Image(); img.onload=()=>{
+    const max=1024, sc=Math.min(1,max/Math.max(img.width,img.height)); const cv_=document.createElement('canvas');
+    cv_.width=Math.round(img.width*sc); cv_.height=Math.round(img.height*sc); cv_.getContext('2d').drawImage(img,0,0,cv_.width,cv_.height);
+    res(cv_.toDataURL('image/jpeg',0.82)); }; img.onerror=rej; img.src=fr.result; }; fr.onerror=rej; fr.readAsDataURL(file); });
+}
+['fCam','fLib'].forEach(id=>$(id).addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return; fImg=await loadImage(f); $('fPrev').src=fImg; $('fPrev').style.display=''; e.target.value=''; }));
+async function runAI(req, method){
+  if(!DB.settings.__ai) { $('aiSetup').scrollIntoView({behavior:'smooth'}); return toast('先にAI設定をしてください'); }
+  toast('AIが分析中…');
+  try{
+    const r=await api('analyzeFood',req);
+    aiItems=(r&&r.items)||[]; aiMethod=method;
+    if(!aiItems.length){ toast('食べ物を読み取れませんでした'); $('aiComment').textContent=(r&&r.comment)||''; return; }
+    drawAiItems(); $('aiComment').textContent=r.comment||''; $('aiResult').style.display='';
+    $('aiResult').scrollIntoView({behavior:'smooth'}); toast('分析しました');
+  }catch(e){ toast('分析に失敗：'+(e.message||e)); }
+}
+function analyzePhoto(){ if(!fImg) return toast('写真を撮るか選んでください'); runAI({image:fImg.split(',')[1],mime:'image/jpeg',hint:$('fHint').value},'写真(AI)'); }
+function analyzeText(){ const t=$('fText').value.trim(); if(!t) return toast('食べたものを入力してください'); runAI({text:t},'テキスト(AI)'); }
+function drawAiItems(){
+  const tot=aiItems.reduce((a,x)=>({k:a.k+(+x.kcal||0),p:a.p+(+x.protein||0),f:a.f+(+x.fat||0),c:a.c+(+x.carbs||0)}),{k:0,p:0,f:0,c:0});
+  $('aiItems').innerHTML = aiItems.map((x,i)=>`<div class="aiItem"><div class="row" style="align-items:center"><input value="${esc(x.name)}" onchange="aiItems[${i}].name=this.value" style="flex:3">
+      <button class="del" onclick="aiItems.splice(${i},1);drawAiItems()">✕</button></div>
+      <div class="muted" style="font-size:11px;margin:3px 0">${esc(x.amount)}${x.meal?' ・ '+esc(x.meal):''}</div>
+      <div class="grid4">${[['kcal','kcal'],['protein','P'],['fat','F'],['carbs','C']].map(([k,l])=>`<label><span>${l}</span><input type="number" inputmode="decimal" value="${x[k]}" onchange="aiItems[${i}].${k}=+this.value;drawAiItems()"></label>`).join('')}</div></div>`).join('')+
+    `<div style="text-align:right;font-weight:800;margin-top:6px">合計 ${Math.round(tot.k)}kcal ・ P${tot.p.toFixed(0)} F${tot.f.toFixed(0)} C${tot.c.toFixed(0)}</div>`;
+}
+async function saveAi(){
+  const mt=pick('mealType');
+  for(const x of aiItems){
+    await save('food',{'食事区分':x.meal||mt||'食事','内容':x.name+(x.amount?'（'+x.amount+'）':''),'カロリー(kcal)':+x.kcal||0,'たんぱく質(g)':+x.protein||0,'脂質(g)':+x.fat||0,'炭水化物(g)':+x.carbs||0,'入力方法':aiMethod});
+  }
+  aiItems=[]; fImg=null; $('fPrev').style.display='none'; $('fText').value=''; $('fHint').value=''; $('aiResult').style.display='none'; renderFood();
+}
+async function saveNum(){
+  const k=num($('nK').value); if(k==null) return toast('カロリーを入力してください');
+  const mt=pick('mealType');
+  await save('food',{'食事区分':mt||'1日合計','内容':$('nName').value||(mt?mt:'1日合計'),'カロリー(kcal)':k,'たんぱく質(g)':num($('nP').value)??'','脂質(g)':num($('nF').value)??'','炭水化物(g)':num($('nC').value)??'','入力方法':'手入力'});
+  ['nName','nK','nP','nF','nC'].forEach(i=>$(i).value=''); renderFood();
+}
+function drawFoodAna(){
+  const T=foodTarget(), F=foodByDay();
+  $('fdPlan').innerHTML = `<h2><span class="dot"></span>今日の目標（${T.mode}）</h2>
+    <div class="row" style="align-items:flex-end"><div class="big">${T.kcal}<small> kcal</small></div>
+    <div style="text-align:right;font-size:13px"><div>たんぱく質 <b>${T.p}g</b></div><div>脂質 <b>${T.f}g</b>・炭水化物 <b>${T.c}g</b></div></div></div>
+    <div class="muted" style="font-size:12px;margin-top:8px">維持カロリーの目安 ${T.maint}kcal（体重${T.W.toFixed(1)}kg・直近の練習量から計算）${T.note?'<br>'+T.note:''}</div>
+    ${!DB.settings['身長(cm)']?'<div class="muted" style="font-size:12px;margin-top:6px">⚙で身長・年齢を入れると、より正確になります。</div>':''}`;
+  const labels=[],kc=[],wt=[]; const dwm={}; dailyWeights().forEach(x=>dwm[x.d]=x.w);
+  for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const k=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); labels.push((d.getMonth()+1)+'/'+d.getDate()); kc.push(F[k]?Math.round(F[k].kcal):null); wt.push(dwm[k]??null); }
+  chart('cFood',{type:'bar',data:{labels,datasets:[
+    {label:'摂取kcal',data:kc,backgroundColor:alpha(cv('--red'),.75),borderRadius:4,yAxisID:'y'},
+    {type:'line',label:'目標',data:labels.map(()=>T.kcal),borderColor:cv('--gold'),borderDash:[6,4],pointRadius:0,borderWidth:1.5,yAxisID:'y'},
+    {type:'line',label:'体重',data:wt,borderColor:cv('--blue'),backgroundColor:cv('--blue'),tension:.3,pointRadius:2,spanGaps:true,yAxisID:'y2'}]},
+    options:{plugins:{legend:{display:true,labels:{boxWidth:10,font:{size:11}}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:7}},y:{beginAtZero:true},y2:{position:'right',grid:{display:false}}}}});
+  const days=Object.keys(F).filter(d=>daysAgo(d)<7&&F[d].kcal>0);
+  if(days.length){ const s=days.reduce((a,d)=>({k:a.k+F[d].kcal,p:a.p+F[d].p,f:a.f+F[d].f,c:a.c+F[d].c}),{k:0,p:0,f:0,c:0}); const n=days.length;
+    $('fdAvg').innerHTML=Math.round(s.k/n)+'<small>kcal</small>'; $('fdPkg').innerHTML=(s.p/n/T.W).toFixed(1)+'<small>g/kg</small>';
+    const e=s.p*4+s.f*9+s.c*4||1; $('fdPfc').textContent=`${Math.round(s.p*4/e*100)}:${Math.round(s.f*9/e*100)}:${Math.round(s.c*4/e*100)}`;
+  } else { $('fdAvg').textContent='—'; $('fdPkg').textContent='—'; $('fdPfc').textContent='—'; }
+  const tips=[
+    ['たんぱく質は毎食に','体重1kgあたり2g前後（減量期は少し多め）を目安に、朝・昼・夜・練習後に分けてとると筋肉が落ちにくくなります。'],
+    ['炭水化物は練習の燃料','練習前後の炭水化物を削りすぎると、スパーやミットの質が落ちます。減らすなら夜や練習のない日から。'],
+    ['減量は計画的に','1週間で体重の1%前後のペースが目安。食事で落とす分と、計量前の水分調整は分けて考えましょう。'],
+    ['計量後のリカバリー','計量後は水分・塩分・消化の良い炭水化物から少しずつ。いきなり大量に食べるとお腹を壊しやすくなります。'],
+    ['水分もこまめに','練習前後の体重差から汗の量がわかります（ボディタブ）。減った分の1.5倍を目安に補給を。'],
+  ];
+  $('fdTips').innerHTML = tips.map(([t,b])=>`<div class="item"><div class="t"><b>${t}</b><div class="s">${b}</div></div></div>`).join('');
+}
+
 /* ================= 保存・削除 ================= */
 async function save(key, rec){
   toast('保存中…');
@@ -1236,7 +1484,7 @@ const currentPage = () => document.querySelector('#nav .on').dataset.p;
 /* ================= 設定 ================= */
 let placeSel=null;
 function openSettings(){
-  const s=DB.settings; $('sTarget').value=s['目標体重(kg)']||''; $('sDate').value=s['計量日']||''; $('sClass').value=s['階級']||''; $('sSleep').value=s['目標睡眠(時間)']||'';
+  const s=DB.settings; $('sTarget').value=s['目標体重(kg)']||''; $('sDate').value=s['計量日']||''; $('sClass').value=s['階級']||''; $('sSleep').value=s['目標睡眠(時間)']||''; $('sH').value=s['身長(cm)']||''; $('sAge').value=s['年齢']||''; $('sSex').value=s['性別']||'男性';
   $('sPlace').textContent=s['地点名']||'東京'; $('placeRes').innerHTML=''; placeSel=null; $('mSet').classList.add('on');
 }
 async function findPlace(){
@@ -1246,9 +1494,9 @@ async function findPlace(){
 }
 function pickPlace(r){ placeSel=r; $('sPlace').textContent=r.name; $('placeRes').innerHTML=''; }
 async function saveSet(){
-  const o={'目標体重(kg)':num($('sTarget').value)??'','計量日':$('sDate').value,'階級':$('sClass').value,'目標睡眠(時間)':num($('sSleep').value)??''};
+  const o={'目標体重(kg)':num($('sTarget').value)??'','計量日':$('sDate').value,'階級':$('sClass').value,'目標睡眠(時間)':num($('sSleep').value)??'','身長(cm)':num($('sH').value)??'','年齢':num($('sAge').value)??'','性別':$('sSex').value};
   if(placeSel){ o['地点名']=placeSel.name; o['緯度']=placeSel.lat; o['経度']=placeSel.lon; }
-  DB.settings = await api('saveSettings',o) || Object.assign(DB.settings,o);
+  const ai=DB.settings.__ai; DB.settings = await api('saveSettings',o) || Object.assign(DB.settings,o); DB.settings.__ai=ai;
   closeM('mSet'); toast('設定を保存しました'); renderHome();
   api('getWeatherApi').then(w=>{WX=w;showWx();});
 }
@@ -1298,6 +1546,7 @@ function render(p){
   if(p==='body'){ drawWeight(); renderPain(); }
   if(p==='phys'){ drawRun(); drawStr(); }
   if(p==='gym') renderGym();
+  if(p==='food'){ renderFood(); if(document.querySelector('#segFood .on').dataset.v==='ana') drawFoodAna(); }
   if(p==='sleep'){ renderSleepRec(); const v=document.querySelector('#segSleep .on').dataset.v; if(v==='ana') drawSleepAna(); if(v==='guide') drawGuide(); if(v==='prof') drawProf(); }
   if(p==='timer') tDraw();
 }
@@ -1317,7 +1566,7 @@ window.addEventListener('load', init);
 const MOCK = (function(){
   const D=[]; const now=new Date();
   const ds=i=>{ const d=new Date(now); d.setDate(d.getDate()-i); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
-  const db={sleep:[],settings:{'目標体重(kg)':58.9,'計量日':ds(-18),'階級':'スーパーフェザー級','地点名':'東京','緯度':35.69,'経度':139.69},body:[],pain:[],run:[],strength:[],gym:[],spar:[]};
+  const db={food:[],sleep:[],settings:{__ai:true,'目標体重(kg)':58.9,'計量日':ds(-18),'階級':'スーパーフェザー級','地点名':'東京','緯度':35.69,'経度':139.69},body:[],pain:[],run:[],strength:[],gym:[],spar:[]};
   let id=0; const I=()=>'m'+(id++);
   for(let i=40;i>=0;i--){
     const w=63.4-(40-i)*0.07+Math.sin(i)*0.25;
@@ -1329,6 +1578,8 @@ const MOCK = (function(){
   for(let i=20;i>=1;i--){ const bh=22+(i%4===0?2:i%3===0?1:0), bm=(i*17)%60, dur=330+((i*37)%170); const b=new Date(dOf(ds(i))); b.setHours(bh,bm); const w=new Date(b.getTime()+(dur+15)*60000);
     const f=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
     db.sleep.push({ID:I(),'記録日時':f(w),'日付':f(w).slice(0,10),'就寝時刻':f(b),'起床時刻':f(w),'睡眠時間(分)':dur,'寝つき(分)':15,'中途覚醒(回)':i%3,'睡眠の質(1-5)':dur>420?4:2+(i%2),'目覚め(1-5)':dur>420?4:2,'前日の習慣':i%2?'湯船に入った、朝日を浴びた':'寝る前ゲーム・SNS、14時以降カフェイン','寝室温度(℃)':19,'寝室湿度(%)':45,'気温(℃)':5,'湿度(%)':60,'メモ':''}); }
+  for(let i=13;i>=0;i--){ ['朝食','昼食','夕食'].forEach((m,j)=>db.food.push({ID:I(),'記録日時':ds(i)+' 0'+(7+j*5)+':00','日付':ds(i),'食事区分':m,'内容':['ご飯・納豆・卵','鶏むね定食','鮭・野菜炒め'][j],'カロリー(kcal)':550+((i*31+j*17)%250),'たんぱく質(g)':30+(i+j)%15,'脂質(g)':15+(i*j)%10,'炭水化物(g)':70+(i*7)%30,'水分(ml)':'','入力方法':'写真(AI)','メモ':''})); }
+  db.food.push({ID:I(),'記録日時':ds(0)+' 10:00','日付':ds(0),'食事区分':'水分','内容':'水分','カロリー(kcal)':'','たんぱく質(g)':'','脂質(g)':'','炭水化物(g)':'','水分(ml)':500,'入力方法':'ボタン','メモ':''});
   db.spar.push({ID:I(),'記録日時':ds(6)+' 20:00','日付':ds(6),'相手':'田中','相手の構え':'サウスポー','相手のタイプ':'カウンター','ラウンド数':4,'内容':'前手の差し合い','良かった点':'左ボディ','課題':'右ストレートのあとのリターン','自己評価(1-5)':3,'メモ':''});
   db.pain.push({ID:I(),'記録日時':ds(3)+' 21:00','日付':ds(3),'面':'正面','部位コード':'hdR','部位':'左拳・手首','種類':'関節痛','痛み(0-10)':5,'状態':'継続中','メモ':'サンドバッグ後'});
   db.pain.push({ID:I(),'記録日時':ds(1)+' 21:00','日付':ds(1),'面':'背面','部位コード':'abs','部位':'腰','種類':'張り','痛み(0-10)':3,'状態':'継続中','メモ':''});
@@ -1337,6 +1588,8 @@ const MOCK = (function(){
     getWeatherApi:()=>({temp:9.4,humidity:52,label:'晴れ',place:'東京'}),
     saveRecord:(k,r)=>Object.assign({ID:I(),'記録日時':today()+' 12:00','日付':today(),'気温(℃)':9.4,'湿度(%)':52},r),
     deleteRecord:()=>true, updateField:()=>true,
+    analyzeFood:r=>({items:[{name:'ご飯',amount:'200g',meal:'',kcal:312,protein:5,fat:0.6,carbs:74},{name:'鶏の照り焼き',amount:'1枚',meal:'',kcal:280,protein:24,fat:15,carbs:9}],comment:'たんぱく質がしっかりとれています。'}),
+    saveApiKey:()=>true,
     saveSettings:o=>Object.assign(db.settings,o), searchPlace:q=>[{name:q,admin:'東京都',country:'日本',lat:35.7,lon:139.7}]
   };
 })();

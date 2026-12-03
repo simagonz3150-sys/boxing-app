@@ -24,6 +24,8 @@ const SHEETS = {
               headers: ['ID','記録日時','日付','練習時間(分)','RPE(1-10)','シャドー(R)','ミット(R)','サンドバッグ(R)','スパー(R)','意識したこと','良かった点','反省点','次回の課題','気温(℃)','湿度(%)'] },
   sleep:    { name: '睡眠',         weather: true,
               headers: ['ID','記録日時','日付','就寝時刻','起床時刻','睡眠時間(分)','寝つき(分)','中途覚醒(回)','睡眠の質(1-5)','目覚め(1-5)','前日の習慣','寝室温度(℃)','寝室湿度(%)','気温(℃)','湿度(%)','メモ'] },
+  food:     { name: '食事',         weather: false,
+              headers: ['ID','記録日時','日付','食事区分','内容','カロリー(kcal)','たんぱく質(g)','脂質(g)','炭水化物(g)','水分(ml)','入力方法','メモ'] },
   spar:     { name: 'スパーリング', weather: false,
               headers: ['ID','記録日時','日付','相手','相手の構え','相手のタイプ','ラウンド数','内容','良かった点','課題','自己評価(1-5)','メモ'] },
 };
@@ -103,6 +105,7 @@ function toPlain_(v, header) {
 function getAll(key) {
   check_(key);
   const out = { settings: getSettings_() };
+  out.settings.__ai = !!PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
   Object.keys(SHEETS).forEach(key => {
     const sh = sheet_(key);
     const last = sh.getLastRow();
@@ -264,4 +267,64 @@ function searchPlace(k, name) {
     name: r.name, admin: r.admin1 || '', country: r.country || '',
     lat: r.latitude, lon: r.longitude
   }));
+}
+
+
+/* ---------- AI（Gemini）で食事を分析 ---------- */
+
+/** APIキーはスクリプト プロパティに保存（シートやGitHubには残らない） */
+function saveApiKey(k, apiKey) {
+  check_(k);
+  apiKey = String(apiKey || '').trim();
+  const p = PropertiesService.getScriptProperties();
+  if (!apiKey) { p.deleteProperty('GEMINI_API_KEY'); return false; }
+  p.setProperty('GEMINI_API_KEY', apiKey);
+  return true;
+}
+
+const FOOD_PROMPT = [
+  'あなたはスポーツ栄養に詳しい管理栄養士です。プロボクサーの食事記録を手伝います。',
+  '入力（食事の写真、または食べたものを書いたテキスト）から、食べた料理・食品ごとに量とカロリー・PFCを推定してください。',
+  'ルール:',
+  '- 日本の一般的な分量と、日本食品標準成分表に近い値で推定する。',
+  '- テキストにカロリーや栄養素の数値が書かれていれば（カロミルなど他アプリの記録を含む）、その数値をそのまま使う。',
+  '- テキストに朝・昼・夜などの区分があれば meal に入れる（朝食/昼食/夕食/間食/補食 のいずれか）。なければ空文字。',
+  '- 写真で量がわかりにくいときは標準的な1人前とし、comment に前提を書く。',
+  '- 食べ物が写っていない・読み取れない場合は items を空にして comment に理由を書く。',
+  '- 数値は整数（gは小数1桁まで可）。',
+  '次のJSONだけを返す:',
+  '{"items":[{"name":"料理名","amount":"量の目安","meal":"","kcal":0,"protein":0,"fat":0,"carbs":0}],"comment":"ひとことアドバイス（減量中のボクサー向け、60字以内）"}'
+].join('\n');
+
+function analyzeFood(k, req) {
+  check_(k);
+  const key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
+  if (!key) throw new Error('AIのAPIキーが未設定です（食事タブの「AI設定」から登録してください）');
+  const model = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || 'gemini-3.8-flash';
+  const parts = [{ text: FOOD_PROMPT }];
+  if (req && req.hint) parts.push({ text: '補足: ' + String(req.hint).slice(0, 300) });
+  if (req && req.text) parts.push({ text: '食べたもの:\n' + String(req.text).slice(0, 4000) });
+  if (req && req.image) parts.push({ inline_data: { mime_type: req.mime || 'image/jpeg', data: req.image } });
+  const body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } };
+  const call = m => UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+    method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify(body), muteHttpExceptions: true });
+  let res = call(model);
+  if (res.getResponseCode() === 404 || res.getResponseCode() === 429) res = call('gemini-3.5-flash-lite');
+  const code = res.getResponseCode();
+  if (code !== 200) {
+    let msg = res.getContentText().slice(0, 300);
+    try { msg = JSON.parse(res.getContentText()).error.message; } catch (e) {}
+    throw new Error('AIの分析に失敗しました（' + code + '）: ' + msg);
+  }
+  const j = JSON.parse(res.getContentText());
+  const txt = (((j.candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '';
+  let out;
+  try { out = JSON.parse(txt.replace(/^```json|```$/g, '').trim()); } catch (e) { throw new Error('AIの返答を読み取れませんでした'); }
+  out.items = (out.items || []).map(it => ({
+    name: String(it.name || ''), amount: String(it.amount || ''), meal: String(it.meal || ''),
+    kcal: Math.round(Number(it.kcal) || 0), protein: Number(Number(it.protein || 0).toFixed(1)),
+    fat: Number(Number(it.fat || 0).toFixed(1)), carbs: Number(Number(it.carbs || 0).toFixed(1))
+  }));
+  return out;
 }
