@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cut">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script>try{var p=localStorage.getItem('renshu_theme')||'auto';if(p==='light'||(p==='auto'&&matchMedia('(prefers-color-scheme: light)').matches))document.documentElement.dataset.theme='light';}catch(e){}</script>
 <style>
 :root{
@@ -86,6 +87,7 @@ input[type=datetime-local]{min-width:0;max-width:100%;font-size:15px}
 .del{background:none;border:0;color:var(--sub);font-size:16px;cursor:pointer;padding:2px 6px}
 .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--sub);margin-right:4px}
 .tag.red{background:var(--tagRed);color:var(--red2)}.tag.gold{background:var(--tagGold);color:var(--gold)}.tag.green{background:var(--tagGreen);color:var(--green)}
+.focus:empty{display:none}
 .focus{border-left:3px solid var(--gold);background:var(--focusBg);padding:10px 12px;border-radius:8px;font-size:14px;line-height:1.6}
 .chartbox{position:relative;height:220px}
 .rng{display:flex;gap:6px;margin-bottom:8px}
@@ -304,7 +306,7 @@ nav button{font-size:9.5px}
 
     <div class="card">
       <h2><span class="dot"></span>食事を記録</h2>
-      <div class="seg" id="segIn" style="margin-bottom:8px"><button class="on" data-v="photo">📷 写真</button><button data-v="text">✍️ テキスト</button><button data-v="num">🔢 数字</button></div>
+      <div class="seg" id="segIn" style="margin-bottom:8px"><button class="on" data-v="photo">📷 写真</button><button data-v="text">✍️ 文字</button><button data-v="bar">▦ バーコード</button><button data-v="num">🔢 数字</button></div>
       <label class="f">区分</label>
       <div class="chips" id="mealType"><button class="chip">朝食</button><button class="chip">昼食</button><button class="chip">夕食</button><button class="chip">間食</button><button class="chip">補食</button></div>
 
@@ -318,13 +320,29 @@ nav button{font-size:9.5px}
         <button class="btn" id="fGo" onclick="analyzePhoto()">AIで分析</button>
       </div>
       <div id="in-text" style="display:none">
-        <label class="f">食べたもの・カロミルの記録を貼り付け</label>
-        <textarea id="fText" style="min-height:110px" placeholder="例：&#10;朝 ご飯150g、納豆、卵2個、味噌汁&#10;昼 鶏むねのサラダチキン、おにぎり2個&#10;（カロミルの記録をコピーして貼り付けてもOK）"></textarea>
+        <label class="f">食べたものを書く（メモの貼り付けもOK）</label>
+        <textarea id="fText" style="min-height:110px" placeholder="例：&#10;朝 ご飯150g、納豆、卵2個、味噌汁&#10;昼 鶏むねのサラダチキン、おにぎり2個&#10;夜 豚の生姜焼き定食、ご飯少なめ"></textarea>
         <button class="btn" onclick="analyzeText()">AIで読み取る</button>
       </div>
+      <div id="in-bar" style="display:none">
+        <label class="btn ghost" style="margin-top:10px;text-align:center">▦ バーコードを撮影<input type="file" accept="image/*" capture="environment" id="bcCam" hidden></label>
+        <div class="muted" style="font-size:12px;margin:8px 0 0">バーコードを画面いっぱいに、ピントを合わせて撮ってください。</div>
+        <label class="f">または数字を入力</label>
+        <div class="row"><input id="bcCode" inputmode="numeric" placeholder="4901234567890" style="flex:3"><button class="btn sm" onclick="findBarcode($('bcCode').value)">検索</button></div>
+        <div id="bcStatus" class="muted" style="font-size:13px;margin-top:10px"></div>
+        <div id="bcLabel" style="display:none">
+          <label class="btn" style="text-align:center">📷 栄養成分表示を撮影<input type="file" accept="image/*" capture="environment" id="lbCam" hidden></label>
+        </div>
+        <div id="bcProd" style="display:none;margin-top:10px" class="aiItem">
+          <b id="bcName"></b><div class="muted" style="font-size:12px" id="bcBasis"></div>
+          <div class="row" style="margin-top:8px;align-items:center"><span class="muted" style="font-size:13px;flex:none">食べた量</span>
+            <div class="chips" id="bcQty" style="flex:1"><button class="chip" data-v="0.5">半分</button><button class="chip on" data-v="1">1つ</button><button class="chip" data-v="2">2つ</button><button class="chip" data-v="3">3つ</button></div></div>
+          <button class="btn" onclick="useProduct()">記録の内容に追加</button>
+        </div>
+      </div>
       <div id="in-num" style="display:none">
-        <div class="muted" style="font-size:12px;margin-top:8px">カロミルの「1日の合計」をそのまま入れる場合は、区分を選ばずに保存すると「1日合計」として記録されます。</div>
-        <label class="f">内容</label><input id="nName" placeholder="例：カロミル 1日合計">
+        <div class="muted" style="font-size:12px;margin-top:8px">区分を選ばずに保存すると「1日合計」として記録され、その日の他の食事と二重に数えません。</div>
+        <label class="f">内容</label><input id="nName" placeholder="例：プロテイン、1日合計">
         <div class="grid2">
           <div><label class="f">カロリー (kcal)</label><input id="nK" type="number" inputmode="numeric"></div>
           <div><label class="f">たんぱく質 (g)</label><input id="nP" type="number" inputmode="decimal" step="0.1"></div>
@@ -694,7 +712,7 @@ nav button{font-size:9.5px}
 /* ================= 基本 ================= */
 const $ = id => document.getElementById(id);
 const KEY = document.body.dataset.k || '';
-let DB = {body:[],pain:[],run:[],strength:[],gym:[],spar:[],sleep:[],food:[],settings:{}};
+let DB = {body:[],pain:[],run:[],strength:[],gym:[],spar:[],sleep:[],food:[],product:[],settings:{}};
 let WX = null;
 const charts = {};
 const pad = n => String(n).padStart(2,'0');
@@ -1337,7 +1355,7 @@ single('mealType');
 seg('segFood','food', v=>{ if(v==='ana') drawFoodAna(); });
 seg('segIn','in');
 
-function foodByDay(){ // 1日合計(カロミル等)があればそれを優先
+function foodByDay(){ // 「1日合計」があればそれを優先
   const by={};
   DB.food.forEach(r=>{ const d=r['日付']; by[d]=by[d]||{rows:[],total:null,water:0};
     by[d].water += num(r['水分(ml)'])||0;
@@ -1433,6 +1451,59 @@ async function saveNum(){
   await save('food',{'食事区分':mt||'1日合計','内容':$('nName').value||(mt?mt:'1日合計'),'カロリー(kcal)':k,'たんぱく質(g)':num($('nP').value)??'','脂質(g)':num($('nF').value)??'','炭水化物(g)':num($('nC').value)??'','入力方法':'手入力'});
   ['nName','nK','nP','nF','nC'].forEach(i=>$(i).value=''); renderFood();
 }
+
+/* ---- バーコード ---- */
+let bcProduct=null;
+single('bcQty');
+async function decodeBarcode(dataUrl){
+  try{
+    if(window.ZXing){ const hints=new Map(); hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+      const r=await new ZXing.BrowserMultiFormatReader(hints).decodeFromImageUrl(dataUrl); return r.getText(); }
+  }catch(e){}
+  if(DB.settings.__ai){ $('bcStatus').textContent='端末で読めなかったのでAIで数字を読んでいます…'; try{ return await api('readBarcodeAI', dataUrl.split(',')[1]); }catch(e){} }
+  return '';
+}
+$('bcCam').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  $('bcStatus').textContent='読み取り中…'; $('bcProd').style.display='none'; $('bcLabel').style.display='none';
+  const img=await loadImage(f); const code=await decodeBarcode(img);
+  if(!code){ $('bcStatus').textContent='読み取れませんでした。もう一度近づけて撮るか、数字を入力してください。'; return; }
+  $('bcCode').value=code; findBarcode(code); });
+async function findBarcode(code){
+  code=String(code||'').replace(/\D/g,''); if(code.length<8) return toast('バーコードの数字を確認してください');
+  $('bcProd').style.display='none'; $('bcLabel').style.display='none'; $('aiResult').style.display='none';
+  const saved=DB.product.slice().reverse().find(r=>String(r['バーコード']).replace(/\D/g,'')===code);
+  if(saved){ showProduct({found:true,code,source:'保存済み',name:saved['商品名'],basis:saved['基準量'],kcal:num(saved['カロリー(kcal)']),protein:num(saved['たんぱく質(g)']),fat:num(saved['脂質(g)']),carbs:num(saved['炭水化物(g)'])}); return; }
+  $('bcStatus').textContent=`${code} を検索中…`;
+  try{
+    const r=await api('lookupBarcode',code);
+    if(r&&r.found){ showProduct(r); return; }
+    $('bcStatus').innerHTML=`<b>${code}</b>${r&&r.name?'（'+esc(r.name)+'）':''} は栄養データが見つかりませんでした。<br>パッケージ裏の<b>栄養成分表示</b>を撮影すると、AIが数値を読み取って登録します（次回からはバーコードだけでOK）。`;
+    bcProduct={code,name:(r&&r.name)||''}; $('bcLabel').style.display='';
+  }catch(e){ $('bcStatus').textContent='検索に失敗：'+(e.message||e); }
+}
+$('lbCam').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  if(!DB.settings.__ai) return toast('先にAI設定をしてください');
+  $('bcStatus').textContent='栄養成分表示を読み取り中…';
+  try{ const img=await loadImage(f); const r=await api('readLabel', img.split(',')[1]);
+    if(r.kcal==null){ $('bcStatus').textContent='数値を読み取れませんでした。表示全体が写るように撮り直してください。'; return; }
+    showProduct({found:true,code:bcProduct&&bcProduct.code,source:'成分表示(AI)',name:r.name||(bcProduct&&bcProduct.name)||'商品',basis:r.basis,kcal:r.kcal,protein:r.protein,fat:r.fat,carbs:r.carbs,isNew:true});
+  }catch(err){ $('bcStatus').textContent='読み取りに失敗：'+(err.message||err); } });
+function showProduct(p){
+  bcProduct=p; $('bcLabel').style.display='none';
+  $('bcStatus').textContent=`見つかりました（${p.source}）`;
+  $('bcName').textContent=p.name||'商品'; $('bcBasis').textContent=`${p.basis||''}当たり ${p.kcal}kcal ・ P${p.protein} F${p.fat} C${p.carbs}`.replace('当たり当たり','当たり');
+  $('bcProd').style.display='';
+}
+async function useProduct(){
+  const p=bcProduct; if(!p) return; const q=+pick('bcQty')||1;
+  if(p.code && p.source!=='保存済み'){ // 次回のために商品を保存
+    api('saveRecord','product',{'バーコード':"'"+p.code,'商品名':p.name,'基準量':p.basis,'カロリー(kcal)':p.kcal,'たんぱく質(g)':p.protein,'脂質(g)':p.fat,'炭水化物(g)':p.carbs,'出典':p.source})
+      .then(r=>{ if(r) DB.product.push(r); }); }
+  aiItems=[{name:p.name,amount:(q===1?'':q+'×')+(p.basis||''),meal:'',kcal:Math.round(p.kcal*q),protein:+(p.protein*q).toFixed(1),fat:+(p.fat*q).toFixed(1),carbs:+(p.carbs*q).toFixed(1)}];
+  aiMethod='バーコード'; drawAiItems(); $('aiComment').textContent=''; $('aiResult').style.display=''; $('bcProd').style.display='none'; $('bcStatus').textContent='';
+  $('aiResult').scrollIntoView({behavior:'smooth'});
+}
+
 function drawFoodAna(){
   const T=foodTarget(), F=foodByDay();
   $('fdPlan').innerHTML = `<h2><span class="dot"></span>今日の目標（${T.mode}）</h2>
@@ -1566,7 +1637,7 @@ window.addEventListener('load', init);
 const MOCK = (function(){
   const D=[]; const now=new Date();
   const ds=i=>{ const d=new Date(now); d.setDate(d.getDate()-i); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
-  const db={food:[],sleep:[],settings:{__ai:true,'目標体重(kg)':58.9,'計量日':ds(-18),'階級':'スーパーフェザー級','地点名':'東京','緯度':35.69,'経度':139.69},body:[],pain:[],run:[],strength:[],gym:[],spar:[]};
+  const db={product:[],food:[],sleep:[],settings:{__ai:true,'目標体重(kg)':58.9,'計量日':ds(-18),'階級':'スーパーフェザー級','地点名':'東京','緯度':35.69,'経度':139.69},body:[],pain:[],run:[],strength:[],gym:[],spar:[]};
   let id=0; const I=()=>'m'+(id++);
   for(let i=40;i>=0;i--){
     const w=63.4-(40-i)*0.07+Math.sin(i)*0.25;
@@ -1590,6 +1661,8 @@ const MOCK = (function(){
     deleteRecord:()=>true, updateField:()=>true,
     analyzeFood:r=>({items:[{name:'ご飯',amount:'200g',meal:'',kcal:312,protein:5,fat:0.6,carbs:74},{name:'鶏の照り焼き',amount:'1枚',meal:'',kcal:280,protein:24,fat:15,carbs:9}],comment:'たんぱく質がしっかりとれています。'}),
     saveApiKey:()=>true,
+    lookupBarcode:c=>c.endsWith('0')?{found:false,code:c}:{found:true,code:c,source:'Open Food Facts',name:'テスト プロテインバー',basis:'1本（40g）',kcal:180,protein:15,fat:7,carbs:16},
+    readLabel:()=>({name:'ポテトチップス',basis:'1袋(60g)当たり',kcal:336,protein:3.2,fat:21.6,carbs:32}), readBarcodeAI:()=> '4901234567891',
     saveSettings:o=>Object.assign(db.settings,o), searchPlace:q=>[{name:q,admin:'東京都',country:'日本',lat:35.7,lon:139.7}]
   };
 })();

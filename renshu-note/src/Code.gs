@@ -26,6 +26,8 @@ const SHEETS = {
               headers: ['ID','記録日時','日付','就寝時刻','起床時刻','睡眠時間(分)','寝つき(分)','中途覚醒(回)','睡眠の質(1-5)','目覚め(1-5)','前日の習慣','寝室温度(℃)','寝室湿度(%)','気温(℃)','湿度(%)','メモ'] },
   food:     { name: '食事',         weather: false,
               headers: ['ID','記録日時','日付','食事区分','内容','カロリー(kcal)','たんぱく質(g)','脂質(g)','炭水化物(g)','水分(ml)','入力方法','メモ'] },
+  product:  { name: '商品',         weather: false,
+              headers: ['ID','記録日時','日付','バーコード','商品名','基準量','カロリー(kcal)','たんぱく質(g)','脂質(g)','炭水化物(g)','出典'] },
   spar:     { name: 'スパーリング', weather: false,
               headers: ['ID','記録日時','日付','相手','相手の構え','相手のタイプ','ラウンド数','内容','良かった点','課題','自己評価(1-5)','メモ'] },
 };
@@ -287,7 +289,7 @@ const FOOD_PROMPT = [
   '入力（食事の写真、または食べたものを書いたテキスト）から、食べた料理・食品ごとに量とカロリー・PFCを推定してください。',
   'ルール:',
   '- 日本の一般的な分量と、日本食品標準成分表に近い値で推定する。',
-  '- テキストにカロリーや栄養素の数値が書かれていれば（カロミルなど他アプリの記録を含む）、その数値をそのまま使う。',
+  '- テキストにカロリーや栄養素の数値が書かれていれば、その数値をそのまま使う。',
   '- テキストに朝・昼・夜などの区分があれば meal に入れる（朝食/昼食/夕食/間食/補食 のいずれか）。なければ空文字。',
   '- 写真で量がわかりにくいときは標準的な1人前とし、comment に前提を書く。',
   '- 食べ物が写っていない・読み取れない場合は items を空にして comment に理由を書く。',
@@ -298,33 +300,86 @@ const FOOD_PROMPT = [
 
 function analyzeFood(k, req) {
   check_(k);
-  const key = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
-  if (!key) throw new Error('AIのAPIキーが未設定です（食事タブの「AI設定」から登録してください）');
-  const model = PropertiesService.getScriptProperties().getProperty('GEMINI_MODEL') || 'gemini-3.8-flash';
   const parts = [{ text: FOOD_PROMPT }];
   if (req && req.hint) parts.push({ text: '補足: ' + String(req.hint).slice(0, 300) });
   if (req && req.text) parts.push({ text: '食べたもの:\n' + String(req.text).slice(0, 4000) });
   if (req && req.image) parts.push({ inline_data: { mime_type: req.mime || 'image/jpeg', data: req.image } });
-  const body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } };
-  const call = m => UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
-    method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key },
-    payload: JSON.stringify(body), muteHttpExceptions: true });
-  let res = call(model);
-  if (res.getResponseCode() === 404 || res.getResponseCode() === 429) res = call('gemini-3.5-flash-lite');
-  const code = res.getResponseCode();
-  if (code !== 200) {
-    let msg = res.getContentText().slice(0, 300);
-    try { msg = JSON.parse(res.getContentText()).error.message; } catch (e) {}
-    throw new Error('AIの分析に失敗しました（' + code + '）: ' + msg);
-  }
-  const j = JSON.parse(res.getContentText());
-  const txt = (((j.candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '';
-  let out;
-  try { out = JSON.parse(txt.replace(/^```json|```$/g, '').trim()); } catch (e) { throw new Error('AIの返答を読み取れませんでした'); }
+  const out = gemini_(parts);
   out.items = (out.items || []).map(it => ({
     name: String(it.name || ''), amount: String(it.amount || ''), meal: String(it.meal || ''),
     kcal: Math.round(Number(it.kcal) || 0), protein: Number(Number(it.protein || 0).toFixed(1)),
     fat: Number(Number(it.fat || 0).toFixed(1)), carbs: Number(Number(it.carbs || 0).toFixed(1))
   }));
   return out;
+}
+
+/** Gemini を呼び出して JSON を返す（混雑・上限時は軽量モデルで再試行） */
+function gemini_(parts) {
+  const props = PropertiesService.getScriptProperties();
+  const key = props.getProperty('GEMINI_API_KEY');
+  if (!key) throw new Error('AIのAPIキーが未設定です（食事タブの「AI設定」から登録してください）');
+  const model = props.getProperty('GEMINI_MODEL') || 'gemini-3.8-flash';
+  const body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } };
+  const call = m => UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
+    method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify(body), muteHttpExceptions: true });
+  let res = call(model);
+  if ([404, 429, 500, 503].indexOf(res.getResponseCode()) >= 0) res = call('gemini-3.5-flash-lite');
+  const code = res.getResponseCode();
+  if (code !== 200) {
+    if (code === 429) throw new Error('今日のAIの無料枠を使い切りました。夕方（日本時間16〜17時ごろ）にリセットされます。それまでは数字で入力してください');
+    let msg = res.getContentText().slice(0, 300);
+    try { msg = JSON.parse(res.getContentText()).error.message; } catch (e) {}
+    throw new Error('AIの分析に失敗しました（' + code + '）: ' + msg);
+  }
+  const j = JSON.parse(res.getContentText());
+  const txt = (((j.candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '';
+  try { return JSON.parse(txt.replace(/^```json|```$/g, '').trim()); } catch (e) { throw new Error('AIの返答を読み取れませんでした'); }
+}
+
+/* ---------- バーコード ---------- */
+
+/** Open Food Facts で商品を検索（日本の商品は未登録のものも多い） */
+function lookupBarcode(k, code) {
+  check_(k);
+  code = String(code || '').replace(/\D/g, '');
+  if (code.length < 8) throw new Error('バーコードの数字が足りません');
+  const res = UrlFetchApp.fetch('https://world.openfoodfacts.org/api/v2/product/' + code +
+    '.json?fields=product_name,product_name_ja,brands,quantity,serving_size,nutriments', {
+    muteHttpExceptions: true, headers: { 'User-Agent': 'RenshuNote/1.0 (personal training log)' } });
+  if (res.getResponseCode() !== 200) return { found: false, code: code };
+  const j = JSON.parse(res.getContentText());
+  if (j.status !== 1 || !j.product) return { found: false, code: code };
+  const p = j.product, n = p.nutriments || {};
+  const hasServing = n['energy-kcal_serving'] != null;
+  const pick = key => Number(n[key + (hasServing ? '_serving' : '_100g')]) || 0;
+  const kcal = n['energy-kcal' + (hasServing ? '_serving' : '_100g')];
+  if (kcal == null) return { found: false, code: code, name: p.product_name_ja || p.product_name || '' };
+  return {
+    found: true, code: code, source: 'Open Food Facts',
+    name: [p.brands, p.product_name_ja || p.product_name].filter(Boolean).join(' '),
+    basis: hasServing ? ('1食（' + (p.serving_size || '') + '）') : '100g', quantity: p.quantity || '',
+    kcal: Math.round(Number(kcal) || 0), protein: pick('proteins'), fat: pick('fat'), carbs: pick('carbohydrates')
+  };
+}
+
+/** バーコードの写真から数字だけ読み取る（端末で読めなかったとき用） */
+function readBarcodeAI(k, img) {
+  check_(k);
+  const r = gemini_([{ text: '写真のバーコード（JAN/EAN）の下に印字された数字を読み取り、{"code":"数字のみ"} のJSONだけを返す。読めなければ code は空文字。' },
+    { inline_data: { mime_type: 'image/jpeg', data: img } }]);
+  return String(r.code || '').replace(/\D/g, '');
+}
+
+/** 栄養成分表示の写真から数値を読み取る */
+function readLabel(k, img) {
+  check_(k);
+  const r = gemini_([{ text: [
+    '食品パッケージの「栄養成分表示」の写真です。表示の数値をそのまま読み取ってください。推定はしない。',
+    '基準量（例：1袋(60g)当たり、100g当たり、1本当たり）も読み取る。商品名が写っていれば name に入れる。',
+    '次のJSONだけを返す: {"name":"","basis":"1袋(60g)当たり","kcal":0,"protein":0,"fat":0,"carbs":0}',
+    '炭水化物の表示がなく糖質と食物繊維がある場合は合計を carbs にする。読めない場合は kcal を null にする。'].join('\n') },
+    { inline_data: { mime_type: 'image/jpeg', data: img } }]);
+  return { name: String(r.name || ''), basis: String(r.basis || ''), kcal: r.kcal == null ? null : Math.round(Number(r.kcal) || 0),
+    protein: Number(r.protein) || 0, fat: Number(r.fat) || 0, carbs: Number(r.carbs) || 0 };
 }
