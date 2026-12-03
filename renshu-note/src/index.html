@@ -154,6 +154,18 @@ input[type=range]{padding:0;accent-color:var(--red)}
 .pcbody{font-size:14px;line-height:1.75}
 .pcsrc{font-size:11px;color:var(--sub);margin-top:8px}
 nav button{font-size:9.5px}
+/* iPhoneのSafariツールバー対策 */
+body.navLift{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body.navLift nav{bottom:calc(74px + env(safe-area-inset-bottom));left:10px;right:10px;border:1px solid var(--line);border-radius:20px;padding-bottom:0;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+body.navLift .toast{bottom:160px}
+body.navTop{padding-bottom:20px}
+body.navTop nav{top:59px;bottom:auto;border-top:0;border-bottom:1px solid var(--line);padding-bottom:0}
+body.navTop nav button{flex-direction:row;justify-content:center;gap:4px;padding:8px 0;font-size:11px}
+body.navTop nav button svg{display:none}
+body.navTop nav button{white-space:nowrap;font-size:12px;padding:11px 0}
+body.navTop nav button.on{box-shadow:inset 0 -2px 0 var(--red2)}
+body.navTop main{padding-top:58px}
+
 .tgrid>div{min-width:0}
 .dayCard input[type=time]{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;min-width:0;text-align:left}
 .hwRow{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
@@ -872,6 +884,8 @@ nav button{font-size:9.5px}
 <div class="modal" id="mSet" onclick="if(event.target===this)closeM('mSet')">
   <div class="sheet">
     <h3>設定</h3>
+    <label class="f">下のメニューの位置</label>
+    <div class="seg" id="segNav" style="margin-bottom:0"><button data-v="auto">自動</button><button data-v="lift">少し上に</button><button data-v="bottom">一番下</button><button data-v="top">画面の上</button></div>
     <label class="f">画面の明るさ</label>
     <div class="seg" id="segTheme" style="margin-bottom:0"><button data-v="auto">自動（スマホに合わせる）</button><button data-v="light">昼間</button><button data-v="dark">ナイト</button></div>
     <div class="row">
@@ -996,6 +1010,19 @@ const ICON_MOON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" str
 function toggleTheme(){ applyTheme(document.documentElement.dataset.theme==='light' ? 'dark' : 'light'); toast(document.documentElement.dataset.theme==='light'?'昼間モード':'ナイトモード'); }
 if(mq && mq.addEventListener) mq.addEventListener('change',()=>{ if(themePref()==='auto') applyTheme(); });
 $('segTheme').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) applyTheme(b.dataset.v); });
+
+
+/* ---- メニューの位置 ---- */
+const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function navPref(){ try{ return localStorage.getItem('renshu_nav')||'auto'; }catch(e){ return 'auto'; } }
+function applyNav(v){
+  if(v){ try{ localStorage.setItem('renshu_nav',v); }catch(e){} } else v=navPref();
+  const mode = v==='auto' ? (IS_IOS?'lift':'bottom') : v;
+  document.body.classList.toggle('navLift',mode==='lift'); document.body.classList.toggle('navTop',mode==='top');
+  document.querySelectorAll('#segNav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+}
+$('segNav').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ applyNav(b.dataset.v); toast('メニューの位置を変えました'); } });
+applyNav();
 
 /* ================= Chart 共通 ================= */
 if (window.Chart) {
