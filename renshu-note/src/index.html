@@ -154,6 +154,7 @@ input[type=range]{padding:0;accent-color:var(--red)}
 .pcbody{font-size:14px;line-height:1.75}
 .pcsrc{font-size:11px;color:var(--sub);margin-top:8px}
 nav button{font-size:9.5px}
+#segIn button{font-size:12px;white-space:nowrap;padding:9px 2px}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .grid4 label{font-size:10px;color:var(--sub)}
 .grid4 input{padding:8px 6px;font-size:15px}
@@ -707,6 +708,18 @@ nav button{font-size:9.5px}
     <div class="list" id="placeRes"></div>
     <button class="btn" onclick="saveSet()">保存</button>
     <button class="btn ghost" onclick="closeM('mSet')">閉じる</button>
+  </div>
+</div>
+
+<!-- 確認モーダル -->
+<div class="modal" id="mConfirm" style="align-items:center;padding:20px">
+  <div class="sheet" style="border-radius:18px;max-width:360px">
+    <h3 id="cfTitle">確認</h3>
+    <div id="cfDetail" style="margin-top:10px;font-size:15px;line-height:1.6"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn ghost" id="cfNo" style="margin:0">キャンセル</button>
+      <button class="btn" id="cfOk" style="margin:0">削除する</button>
+    </div>
   </div>
 </div>
 
@@ -1434,10 +1447,11 @@ async function runAI(req, method){
 }
 function analyzePhoto(){ if(!fImg) return toast('写真を撮るか選んでください'); runAI({image:fImg.split(',')[1],mime:'image/jpeg',hint:$('fHint').value},'写真(AI)'); }
 function analyzeText(){ const t=$('fText').value.trim(); if(!t) return toast('食べたものを入力してください'); runAI({text:t},'テキスト(AI)'); }
+async function removeAiItem(i){ if(await askConfirm('この料理を外しますか？',`<b>${esc(aiItems[i].name)}</b>`,'外す')){ aiItems.splice(i,1); drawAiItems(); } }
 function drawAiItems(){
   const tot=aiItems.reduce((a,x)=>({k:a.k+(+x.kcal||0),p:a.p+(+x.protein||0),f:a.f+(+x.fat||0),c:a.c+(+x.carbs||0)}),{k:0,p:0,f:0,c:0});
   $('aiItems').innerHTML = aiItems.map((x,i)=>`<div class="aiItem"><div class="row" style="align-items:center"><input value="${esc(x.name)}" onchange="aiItems[${i}].name=this.value" style="flex:3">
-      <button class="del" onclick="aiItems.splice(${i},1);drawAiItems()">✕</button></div>
+      <button class="del" onclick="removeAiItem(${i})">✕</button></div>
       <div class="muted" style="font-size:11px;margin:3px 0">${esc(x.amount)}${x.meal?' ・ '+esc(x.meal):''}</div>
       <div class="grid4">${[['kcal','kcal'],['protein','P'],['fat','F'],['carbs','C']].map(([k,l])=>`<label><span>${l}</span><input type="number" inputmode="decimal" value="${x[k]}" onchange="aiItems[${i}].${k}=+this.value;drawAiItems()"></label>`).join('')}</div></div>`).join('')+
     `<div style="text-align:right;font-weight:800;margin-top:6px">合計 ${Math.round(tot.k)}kcal ・ P${tot.p.toFixed(0)} F${tot.f.toFixed(0)} C${tot.c.toFixed(0)}</div>`;
@@ -1569,8 +1583,22 @@ async function save(key, rec){
     renderHome();
   }catch(e){ toast('保存に失敗：'+(e.message||e)); throw e; }
 }
+function askConfirm(title, detail, okLabel){
+  return new Promise(res=>{
+    $('cfTitle').textContent=title; $('cfDetail').innerHTML=detail||''; $('cfOk').textContent=okLabel||'削除する';
+    const m=$('mConfirm'); m.classList.add('on');
+    const done=v=>{ m.classList.remove('on'); $('cfOk').onclick=$('cfNo').onclick=m.onclick=null; res(v); };
+    $('cfOk').onclick=()=>done(true); $('cfNo').onclick=()=>done(false); m.onclick=e=>{ if(e.target===m) done(false); };
+  });
+}
+const DEL_LABEL={food:r=>r['食事区分']==='水分'?`水分 ${r['水分(ml)']}ml`:`${r['内容']}（${r['カロリー(kcal)']}kcal）`,
+  body:r=>`${r['タイミング']} ${r['体重(kg)']}kg`, run:r=>`${r['種類']} ${r['距離(km)']}km`, strength:r=>`${r['種目']} ${r['重量(kg)']||0}kg×${r['回数']}`,
+  gym:r=>`ジムワーク ${r['練習時間(分)']||''}分`, spar:r=>`スパー vs ${r['相手']}`, pain:r=>`${r['部位']}（${r['種類']}）`, sleep:r=>`睡眠 ${fmtHM(num(r['睡眠時間(分)'])||0)}`};
 async function del(key,id){
-  if(!confirm('この記録を削除しますか？')) return;
+  const r=DB[key].find(x=>x.ID===id);
+  const label=r&&DEL_LABEL[key]?DEL_LABEL[key](r):'';
+  const when=r?String(r['記録日時']||r['日付']||''):'';
+  if(!await askConfirm('この記録を削除しますか？', `<b>${esc(label)}</b><div class="muted" style="font-size:12px;margin-top:4px">${esc(when)}</div><div class="muted" style="font-size:12px;margin-top:8px">削除すると元に戻せません。</div>`)) return;
   await api('deleteRecord',key,id);
   DB[key]=DB[key].filter(r=>r.ID!==id);
   toast('削除しました'); render(currentPage());
