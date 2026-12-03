@@ -154,6 +154,17 @@ input[type=range]{padding:0;accent-color:var(--red)}
 .pcbody{font-size:14px;line-height:1.75}
 .pcsrc{font-size:11px;color:var(--sub);margin-top:8px}
 nav button{font-size:9.5px}
+.dayCard{background:var(--card2);border-radius:12px;padding:10px;margin-top:8px}
+.dayCard .dh{display:flex;align-items:center;gap:8px;cursor:pointer}
+.dayCard .dh b{font-size:16px;width:24px}
+.dayCard .dh .sum{flex:1;font-size:12px;color:var(--sub);line-height:1.4}
+.dayCard .db{margin-top:8px}
+.dayCard input,.dayCard select{background:var(--card);padding:8px;font-size:15px}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tgrid input{width:100%;min-width:0}
+.wd span{display:block}
+.tgrid label{font-size:10.5px;color:var(--sub)}
+.dayCard .chip{padding:6px 10px;font-size:12px}
 .weekRow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .wd{background:var(--card2);border-radius:10px;padding:6px 2px;text-align:center;font-size:10px;line-height:1.3;min-height:58px}
 .wd b{display:block;font-size:13px}
@@ -708,14 +719,10 @@ nav button{font-size:9.5px}
           <div><label class="f">起床</label><input id="pfWake" type="time" value="06:30"></div>
           <div><label class="f">就寝</label><input id="pfSleep" type="time" value="23:00"></div>
         </div>
-        <label class="f">仕事</label>
-        <div class="chips" id="pfWork"><button class="chip">なし</button><button class="chip on">日勤</button><button class="chip">夜勤あり</button><button class="chip">シフト制</button></div>
-        <label class="f">仕事の時間・曜日</label><input id="pfWorkTime" placeholder="例：月〜金 9:00-18:00、夜勤は週2（火・金）">
-        <label class="f">ジム練習の曜日</label>
-        <div class="chips" id="pfGymDays"><button class="chip">月</button><button class="chip">火</button><button class="chip">水</button><button class="chip">木</button><button class="chip">金</button><button class="chip">土</button><button class="chip">日</button></div>
-        <label class="f">ジム練習の時間帯</label>
-        <div class="chips" id="pfGymTime"><button class="chip">朝</button><button class="chip">昼</button><button class="chip">夕方</button><button class="chip on">夜</button></div>
-        <label class="f">ロードワーク</label>
+        <div style="font-weight:800;margin-top:16px">1週間の予定（曜日ごと）</div>
+        <div class="muted" style="font-size:12px;margin-top:2px">出発・出勤・退勤・帰宅の時刻と、その日にやる予定を入れてください。AIはこの予定に合わせてメニューを組みます。</div>
+        <div id="pfWeek"></div>
+        <label class="f">ロードワークの基本の時間帯</label>
         <div class="chips" id="pfRun"><button class="chip on">朝</button><button class="chip">昼</button><button class="chip">夜</button><button class="chip">しない</button></div>
         <div class="row">
           <div><label class="f">筋トレできる日数/週</label><select id="pfDays"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
@@ -1938,11 +1945,49 @@ function drawSources(){
   $('planSources').innerHTML=S.map(([t,u,d])=>`<div class="item"><div class="t"><a href="${H+u}" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700;text-decoration:none">${esc(t)}</a><div class="s">${esc(d)}</div></div></div>`).join('');
 }
 
+
+/* ---- 曜日ごとの予定 ---- */
+const DOWS=['月','火','水','木','金','土','日'];
+const PLANS=['ジム練習','スパー','ロードワーク','筋トレOK','完全休養'];
+const WORKS=['休み','日勤','夜勤','夜勤明け','半日'];
+function dayDefault(){ return {work:'日勤',leave:'',start:'',end:'',home:'',plans:[],gymTime:'',memo:''}; }
+function drawWeekForm(sch){
+  $('pfWeek').innerHTML=DOWS.map(d=>{ const x=Object.assign(dayDefault(),sch[d]||{});
+    return `<div class="dayCard" data-d="${d}"><div class="dh" onclick="this.parentNode.querySelector('.db').style.display=this.parentNode.querySelector('.db').style.display==='none'?'':'none'"><b class="${d==='土'?'sat':d==='日'?'sun':''}">${d}</b><div class="sum">${daySummary(x)}</div><span class="muted">▾</span></div>
+    <div class="db" style="display:none">
+      <select class="w-work">${WORKS.map(w=>`<option ${w===x.work?'selected':''}>${w}</option>`).join('')}</select>
+      <div class="tgrid" style="margin-top:6px">
+        <div><label>出発</label><input type="time" class="w-leave" value="${x.leave}"></div>
+        <div><label>出勤</label><input type="time" class="w-start" value="${x.start}"></div>
+        <div><label>退勤</label><input type="time" class="w-end" value="${x.end}"></div>
+        <div><label>帰宅</label><input type="time" class="w-home" value="${x.home}"></div>
+      </div>
+      <div class="muted" style="font-size:11px;margin:8px 0 4px">この日の予定</div>
+      <div class="chips w-plans">${PLANS.map(p=>`<button class="chip ${x.plans.includes(p)?'on':''}" onclick="this.classList.toggle('on');refreshDay(this)">${p}</button>`).join('')}</div>
+      <div class="row" style="margin-top:6px">
+        <div><label style="font-size:10.5px;color:var(--sub)">練習の開始時刻</label><input type="time" class="w-gym" value="${x.gymTime}"></div>
+        <div style="flex:2"><label style="font-size:10.5px;color:var(--sub)">メモ</label><input class="w-memo" value="${esc(x.memo)}" placeholder="例：19時〜ミット"></div>
+      </div>
+      ${d!=='月'?`<button class="btn sm ghost" style="margin-top:8px" onclick="copyPrevDay('${d}')">前の曜日と同じにする</button>`:''}
+    </div></div>`; }).join('');
+  $('pfWeek').querySelectorAll('input,select').forEach(el=>el.addEventListener('change',()=>refreshDay(el)));
+}
+function daySummary(x){
+  const t=[x.work]; if(x.work!=='休み'&&(x.leave||x.start)) t.push(`出発${x.leave||'—'} 出勤${x.start||'—'}〜${x.end||'—'} 帰宅${x.home||'—'}`);
+  if(x.plans.length) t.push(x.plans.join('・')+(x.gymTime?` ${x.gymTime}〜`:'')); if(x.memo) t.push(x.memo);
+  return esc(t.join(' ／ '));
+}
+function readDay(card){ return {work:card.querySelector('.w-work').value,leave:card.querySelector('.w-leave').value,start:card.querySelector('.w-start').value,end:card.querySelector('.w-end').value,home:card.querySelector('.w-home').value,
+  plans:[...card.querySelectorAll('.w-plans .on')].map(b=>b.textContent.trim()),gymTime:card.querySelector('.w-gym').value,memo:card.querySelector('.w-memo').value}; }
+function refreshDay(el){ const card=el.closest('.dayCard'); card.querySelector('.sum').innerHTML=daySummary(readDay(card)); }
+function readWeek(){ const o={}; $('pfWeek').querySelectorAll('.dayCard').forEach(c=>o[c.dataset.d]=readDay(c)); return o; }
+function copyPrevDay(d){ const i=DOWS.indexOf(d), w=readWeek(); w[d]=JSON.parse(JSON.stringify(w[DOWS[i-1]])); drawWeekForm(w); const c=$('pfWeek').querySelector(`[data-d="${d}"] .db`); if(c) c.style.display=''; }
+
 /* ================= 筋トレメニュー作成 ================= */
 const CLASSES=[['ミニマム級',47.62],['ライトフライ級',48.97],['フライ級',50.80],['スーパーフライ級',52.16],['バンタム級',53.52],['スーパーバンタム級',55.34],['フェザー級',57.15],['スーパーフェザー級',58.97],['ライト級',61.23],['スーパーライト級',63.50],['ウェルター級',66.68],['スーパーウェルター級',69.85],['ミドル級',72.57],['スーパーミドル級',76.20],['ライトヘビー級',79.38],['クルーザー級',90.72],['ヘビー級',null]];
 $('pfClass').innerHTML='<option value="">選択してください</option>'+CLASSES.map(([n,w])=>`<option value="${n}">${n}${w?`（${w}kg）`:''}</option>`).join('');
-['pfStance','pfStyle','pfWork','pfGymTime','pfRun','pfPlace'].forEach(single);
-['pfWeak','pfGymDays'].forEach(id=>$(id).addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) b.classList.toggle('on'); }));
+['pfStance','pfStyle','pfRun','pfPlace'].forEach(single);
+['pfWeak'].forEach(id=>$(id).addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) b.classList.toggle('on'); }));
 const multi=id=>[...$(id).querySelectorAll('.on')].map(b=>b.textContent.trim());
 const setSingle=(id,v)=>{ if(!v) return; $(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent.trim()===v)); };
 const setMulti=(id,arr)=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',(arr||[]).includes(b.textContent.trim())));
@@ -1954,17 +1999,17 @@ function fillProfile(){
   const p=getProfile(), s=DB.settings, b=bodyNow();
   $('pfH').value=s['身長(cm)']||''; $('pfAge').value=s['年齢']||''; $('pfReach').value=p.reach||''; $('pfClass').value=s['階級']||'';
   setSingle('pfStance',p.stance); setSingle('pfStyle',p.style); setMulti('pfWeak',p.weak); $('pfWeakText').value=p.weakText||''; $('pfInjury').value=p.injury||'';
-  if(p.wake) $('pfWake').value=p.wake; if(p.sleep) $('pfSleep').value=p.sleep; setSingle('pfWork',p.work); $('pfWorkTime').value=p.workTime||'';
-  setMulti('pfGymDays',p.gymDays); setSingle('pfGymTime',p.gymTime); setSingle('pfRun',p.run); if(p.days) $('pfDays').value=p.days; if(p.min) $('pfMin').value=p.min; setSingle('pfPlace',p.place);
+  if(p.wake) $('pfWake').value=p.wake; if(p.sleep) $('pfSleep').value=p.sleep; drawWeekForm(p.schedule||{});
+  setSingle('pfRun',p.run); if(p.days) $('pfDays').value=p.days; if(p.min) $('pfMin').value=p.min; setSingle('pfPlace',p.place);
   $('pfBody').textContent=`体重 ${b.w?b.w.toFixed(1)+'kg':'未記録'}・体脂肪率 ${b.bf?b.bf+'%':'未記録'}（ボディタブの最新の記録を使います）`;
   const ok=s['階級']||p.weak;
-  $('profSummary').innerHTML = ok ? `<b>${esc(s['階級']||'階級未設定')}</b> ・ ${esc(s['身長(cm)']||'—')}cm ・ ${b.w?b.w.toFixed(1)+'kg':'—'} ・ ${esc(p.stance||'')} ${esc(p.style||'')}<br><span class="muted">苦手：${esc((p.weak||[]).join('、')||'—')}</span><br><span class="muted">生活：起床${esc(p.wake||'—')} 就寝${esc(p.sleep||'—')} ・ ${esc(p.work||'')} ・ ジム ${esc((p.gymDays||[]).join('')||'—')} ${esc(p.gymTime||'')}</span>`
+  $('profSummary').innerHTML = ok ? `<b>${esc(s['階級']||'階級未設定')}</b> ・ ${esc(s['身長(cm)']||'—')}cm ・ ${b.w?b.w.toFixed(1)+'kg':'—'} ・ ${esc(p.stance||'')} ${esc(p.style||'')}<br><span class="muted">苦手：${esc((p.weak||[]).join('、')||'—')}</span><br><span class="muted">起床${esc(p.wake||'—')} 就寝${esc(p.sleep||'—')}</span>${p.schedule?`<div class="weekRow" style="margin-top:6px">${DOWS.map(d=>{const x=p.schedule[d]||{}; return `<div class="wd ${(x.plans||[]).some(v=>v==='ジム練習'||v==='スパー')?'on':''}"><b>${d}</b><span>${esc(x.work||'')}</span><span>${esc((x.plans||[]).map(v=>v.replace('ロードワーク','ロード').replace('ジム練習','ジム').replace('筋トレOK','筋トレ').replace('完全休養','休養')).join(' '))}</span></div>`;}).join('')}</div>`:''}`
     : '<span class="muted">まずは「編集」から体格・苦手・生活リズムを入れてください。</span>';
   if(!ok) toggleProf(true);
 }
 async function saveProfile(){
   const p={reach:num($('pfReach').value)||'',stance:pick('pfStance'),style:pick('pfStyle'),weak:multi('pfWeak'),weakText:$('pfWeakText').value,injury:$('pfInjury').value,
-    wake:$('pfWake').value,sleep:$('pfSleep').value,work:pick('pfWork'),workTime:$('pfWorkTime').value,gymDays:multi('pfGymDays'),gymTime:pick('pfGymTime'),run:pick('pfRun'),
+    wake:$('pfWake').value,sleep:$('pfSleep').value,schedule:readWeek(),run:pick('pfRun'),
     days:+$('pfDays').value,min:+$('pfMin').value,place:pick('pfPlace')};
   const cls=$('pfClass').value, o={'プロフィール':JSON.stringify(p),'身長(cm)':num($('pfH').value)??'','年齢':num($('pfAge').value)??'','階級':cls};
   const cw=(CLASSES.find(c=>c[0]===cls)||[])[1]; if(cw && !num(DB.settings['目標体重(kg)'])) o['目標体重(kg)']=cw;
