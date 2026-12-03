@@ -46,7 +46,7 @@
   <div class="seg" id="seg"><button data-m="bar">バーコード</button><button data-m="label">栄養成分表示</button><button data-m="food">食べ物</button></div>
 </div>
 <div class="err" id="err"><div><div id="errTxt"></div><button onclick="back()">アプリに戻る</button></div></div>
-<form id="post" method="post" style="display:none"><input name="k"><input name="mode"><input name="img"></form>
+<form id="post" method="post" style="display:none"><input name="k"><input name="mode"><input name="img"><input name="bc"></form>
 <canvas id="cv" style="display:none"></canvas>
 <script>
   var APP_URL = 'https://script.google.com/macros/s/AKfycbxIrCnLE7smmCGfnEtPb2Es42FZKEk-B2ZjzaIVFLQlEMKgi9CFE2WhZYg2iPkAySU/exec';
@@ -132,7 +132,7 @@
     var cv = frameCanvas(1280); if (!cv) return;
     document.getElementById('msg').textContent = '送信中…';
     var f = document.getElementById('post'); f.action = APP_URL;
-    f.k.value = key; f.mode.value = mode; f.img.value = cv.toDataURL('image/jpeg', 0.82).split(',')[1];
+    f.k.value = key; f.mode.value = mode; f.bc.value = (new URLSearchParams(location.search).get('bc')) || ''; f.img.value = cv.toDataURL('image/jpeg', 0.82).split(',')[1];
     if (stream) stream.getTracks().forEach(function(t){ t.stop(); });
     f.submit();
   }

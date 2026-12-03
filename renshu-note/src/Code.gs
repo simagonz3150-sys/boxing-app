@@ -320,12 +320,14 @@ function analyzeFood(k, req) {
 }
 
 /** Gemini を呼び出して JSON を返す（混雑・上限時は軽量モデルで再試行） */
-function gemini_(parts) {
+function gemini_(parts, opt) {
+  opt = opt || {};
   const props = PropertiesService.getScriptProperties();
   const key = props.getProperty('GEMINI_API_KEY');
   if (!key) throw new Error('AIのAPIキーが未設定です（食事タブの「AI設定」から登録してください）');
   const model = props.getProperty('GEMINI_MODEL') || 'gemini-3.8-flash';
-  const body = { contents: [{ role: 'user', parts: parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } };
+  const body = { contents: [{ role: 'user', parts: parts }], generationConfig: { temperature: 0.2 } };
+  if (opt.search) body.tools = [{ google_search: {} }]; else body.generationConfig.responseMimeType = 'application/json';
   const call = m => UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {
     method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key },
     payload: JSON.stringify(body), muteHttpExceptions: true });
@@ -340,7 +342,8 @@ function gemini_(parts) {
   }
   const j = JSON.parse(res.getContentText());
   const txt = (((j.candidates || [])[0] || {}).content || {}).parts ? j.candidates[0].content.parts.map(p => p.text || '').join('') : '';
-  try { return JSON.parse(txt.replace(/^```json|```$/g, '').trim()); } catch (e) { throw new Error('AIの返答を読み取れませんでした'); }
+  const mm = txt.match(/\{[\s\S]*\}/);
+  try { return JSON.parse(mm ? mm[0] : txt); } catch (e) { throw new Error('AIの返答を読み取れませんでした'); }
 }
 
 /* ---------- バーコード ---------- */
@@ -391,3 +394,20 @@ function readLabel(k, img) {
 }
 
 function logClientError(msg) { console.error('CLIENT: ' + msg); }
+
+/** データベースにない商品を、AIにGoogle検索で調べてもらう（無料枠では使えない場合あり） */
+function lookupBarcodeWeb(k, code) {
+  check_(k);
+  code = String(code || '').replace(/\D/g, '');
+  try {
+    const r = gemini_([{ text: [
+      'JANコード「' + code + '」の日本の食品をGoogle検索で調べ、メーカー公式などの栄養成分表示を確認してください。',
+      '見つからない・確信が持てない場合は found を false にする。推定値は使わない。',
+      '次のJSONだけを返す: {"found":true,"name":"メーカー名 商品名","basis":"1包装当たり","kcal":0,"protein":0,"fat":0,"carbs":0}'].join('\n') }], { search: true });
+    if (!r.found || r.kcal == null) return { found: false, code: code };
+    return { found: true, code: code, source: 'ネット検索(AI)', name: String(r.name || ''), basis: String(r.basis || ''),
+      kcal: Math.round(Number(r.kcal) || 0), protein: Number(r.protein) || 0, fat: Number(r.fat) || 0, carbs: Number(r.carbs) || 0 };
+  } catch (e) {
+    return { found: false, code: code, error: String(e.message || e) };
+  }
+}

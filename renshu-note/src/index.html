@@ -338,7 +338,7 @@ nav button{font-size:9.5px}
           <label class="btn ghost" style="margin-top:8px;text-align:center;font-size:14px;padding:10px">写真で撮る<input type="file" accept="image/*" capture="environment" id="lbCam" hidden></label>
         </div>
         <div id="bcProd" style="display:none;margin-top:10px" class="aiItem">
-          <b id="bcName"></b><div class="muted" style="font-size:12px" id="bcBasis"></div>
+          <input id="bcName" style="font-weight:700;background:var(--card)" placeholder="商品名"><div class="muted" style="font-size:12px" id="bcBasis"></div>
           <div class="row" style="margin-top:8px;align-items:center"><span class="muted" style="font-size:13px;flex:none">食べた量</span>
             <div class="chips" id="bcQty" style="flex:1"><button class="chip" data-v="0.5">半分</button><button class="chip on" data-v="1">1つ</button><button class="chip" data-v="2">2つ</button><button class="chip" data-v="3">3つ</button></div></div>
           <button class="btn" onclick="useProduct()">記録の内容に追加</button>
@@ -1481,7 +1481,8 @@ async function findBarcode(code){
   try{
     const r=await api('lookupBarcode',code);
     if(r&&r.found){ showProduct(r); return; }
-    $('bcStatus').innerHTML=`<b>${code}</b>${r&&r.name?'（'+esc(r.name)+'）':''} は栄養データが見つかりませんでした。<br>パッケージ裏の<b>栄養成分表示</b>を撮影すると、AIが数値を読み取って登録します（次回からはバーコードだけでOK）。`;
+    if(DB.settings.__ai){ $('bcStatus').textContent=`${code} をネットで調べています…`; const w=await api('lookupBarcodeWeb',code); if(w&&w.found){ showProduct(w); return; } }
+    $('bcStatus').innerHTML=`<b>${code}</b>${r&&r.name?'（'+esc(r.name)+'）':''} は登録されていませんでした。<br>パッケージ裏の<b>栄養成分表示</b>をスキャンすると、AIが数値を読み取って<b>この商品を登録</b>します。次からはバーコードだけで出ます。`;
     bcProduct={code,name:(r&&r.name)||''}; sessionSet('lastBc',code); $('bcLabel').style.display='';
   }catch(e){ $('bcStatus').textContent='検索に失敗：'+(e.message||e); }
 }
@@ -1495,11 +1496,11 @@ $('lbCam').addEventListener('change',async e=>{ const f=e.target.files[0]; e.tar
 function showProduct(p){
   bcProduct=p; $('bcLabel').style.display='none';
   $('bcStatus').textContent=`見つかりました（${p.source}）`;
-  $('bcName').textContent=p.name||'商品'; $('bcBasis').textContent=`${p.basis||''}当たり ${p.kcal}kcal ・ P${p.protein} F${p.fat} C${p.carbs}`.replace('当たり当たり','当たり');
+  $('bcName').value=p.name||''; if(!p.name||p.name==='商品') setTimeout(()=>$('bcName').focus(),300); $('bcBasis').textContent=`${p.basis||''}当たり ${p.kcal}kcal ・ P${p.protein} F${p.fat} C${p.carbs}`.replace('当たり当たり','当たり');
   $('bcProd').style.display='';
 }
 async function useProduct(){
-  const p=bcProduct; if(!p) return; const q=+pick('bcQty')||1;
+  const p=bcProduct; if(!p) return; const q=+pick('bcQty')||1; p.name=$('bcName').value.trim()||p.name||'商品';
   if(p.code && p.source!=='保存済み'){ // 次回のために商品を保存
     api('saveRecord','product',{'バーコード':"'"+p.code,'商品名':p.name,'基準量':p.basis,'カロリー(kcal)':p.kcal,'たんぱく質(g)':p.protein,'脂質(g)':p.fat,'炭水化物(g)':p.carbs,'出典':p.source})
       .then(r=>{ if(r) DB.product.push(r); }); }
@@ -1511,17 +1512,17 @@ async function useProduct(){
 
 /* ---- スキャン画面（GitHub Pages）との受け渡し ---- */
 const SCAN_URL='https:'+'/'+'/simagonz3150-sys.github.io/boxing-app/renshu-note/scan.html';
-function openScan(m,a){ if(m!=='bar' && !DB.settings.__ai){ toast('先にAI設定をしてください'); return false; } a.href=SCAN_URL+'?mode='+m+'#k='+encodeURIComponent(KEY); return true; }
+function openScan(m,a){ if(m!=='bar' && !DB.settings.__ai){ toast('先にAI設定をしてください'); return false; } a.href=SCAN_URL+'?mode='+m+(m==='label'&&bcProduct&&bcProduct.code?'&bc='+bcProduct.code:'')+'#k='+encodeURIComponent(KEY); return true; }
 async function handleScanReturn(){
   const bc=document.body.dataset.bc||'', md=document.body.dataset.mode||'', img=($('initImg').value||'').trim();
   if(!bc && !(md&&img)) return;
   document.querySelector('#nav [data-p=food]').click();
-  if(bc){ document.querySelector('#segIn [data-v=bar]').click(); $('bcCode').value=bc; await findBarcode(bc); $('in-bar').scrollIntoView({behavior:'smooth'}); return; }
+  if(bc && !(md&&img)){ document.querySelector('#segIn [data-v=bar]').click(); $('bcCode').value=bc; await findBarcode(bc); $('in-bar').scrollIntoView({behavior:'smooth'}); return; }
   const url='data:image/jpeg;base64,'+img;
   if(md==='food'){ document.querySelector('#segIn [data-v=photo]').click(); fImg=url; $('fPrev').src=url; $('fPrev').style.display=''; analyzePhoto(); }
   if(md==='label'){ document.querySelector('#segIn [data-v=bar]').click(); $('bcStatus').textContent='栄養成分表示を読み取り中…'; $('in-bar').scrollIntoView({behavior:'smooth'});
     try{ const r=await api('readLabel',img); if(r.kcal==null){ $('bcStatus').textContent='数値を読み取れませんでした。表示全体が入るように撮り直してください。'; return; }
-      const code=(bcProduct&&bcProduct.code)||sessionGet('lastBc');
+      const code=bc||(bcProduct&&bcProduct.code)||sessionGet('lastBc');
       showProduct({found:true,code,source:'成分表示(AI)',name:r.name||'商品',basis:r.basis,kcal:r.kcal,protein:r.protein,fat:r.fat,carbs:r.carbs,isNew:true});
     }catch(e){ $('bcStatus').textContent='読み取りに失敗：'+(e.message||e); } }
 }
