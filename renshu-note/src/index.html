@@ -2101,7 +2101,11 @@ function drawSources(){
 const DOWS=['月','火','水','木','金','土','日'];
 const PLANS=['ジム練習','スパー','ロードワーク','筋トレOK','完全休養'];
 const WORKS=['休み','日勤','夜勤','夜勤明け','半日'];
-function dayDefault(){ return {work:'日勤',leave:'',start:'',end:'',home:'',plans:[],gymTime:'',memo:''}; }
+function dayDefault(){ return {work:'日勤',leave:'',start:'',end:'',home:'',plans:[],gymTime:'',memo:'',runWhen:'',runTime:'',strWhen:'',strTime:''}; }
+const WHENS=['おまかせ','起床後（朝）','出勤前','昼休み','仕事のあと','帰宅後','ジム練習の前','ジム練習の後','寝る前'];
+function whenTxt(w,t){ return t?t+(w&&w!=='おまかせ'?'（'+w+'）':''):(w&&w!=='おまかせ'?w:''); }
+function whenRow(cls,label,w,t,show){ return `<div class="${cls}" style="margin-top:8px;${show?'':'display:none'}"><div class="muted" style="font-size:11px;margin-bottom:4px">${label}</div>
+  <div class="tgrid"><div><select class="${cls}-w">${WHENS.map(v=>`<option ${v===(w||'おまかせ')?'selected':''}>${v}</option>`).join('')}</select></div><div><input type="time" class="${cls}-t" value="${t||''}" placeholder="時刻（任意）"></div></div></div>`; }
 function dayFieldsHTML(x, withCopy, d){
   return `<select class="w-work">${WORKS.map(w=>`<option ${w===x.work?'selected':''}>${w}</option>`).join('')}</select>
       <div class="tgrid" style="margin-top:6px">
@@ -2112,6 +2116,8 @@ function dayFieldsHTML(x, withCopy, d){
       </div>
       <div class="muted" style="font-size:11px;margin:8px 0 4px">この日の予定</div>
       <div class="chips w-plans">${PLANS.map(p=>`<button class="chip ${x.plans.includes(p)?'on':''}" onclick="this.classList.toggle('on');refreshDay(this)">${p}</button>`).join('')}</div>
+      ${whenRow('w-run','🏃 ロードワークはいつやる？（時刻は任意）',x.runWhen,x.runTime,x.plans.includes('ロードワーク'))}
+      ${whenRow('w-str','💪 筋トレはいつやる？（時刻は任意）',x.strWhen,x.strTime,x.plans.includes('筋トレOK'))}
       <div class="tgrid" style="margin-top:6px">
         <div><label>練習の開始時刻</label><input type="time" class="w-gym" value="${x.gymTime}"></div>
         <div><label>メモ</label><input class="w-memo" value="${esc(x.memo)}" placeholder="例：19時〜ミット"></div>
@@ -2126,12 +2132,15 @@ function drawWeekForm(sch){
 }
 function daySummary(x){
   const t=[x.work]; if(x.work!=='休み'&&(x.leave||x.start)) t.push(`出発${x.leave||'—'} 出勤${x.start||'—'}〜${x.end||'—'} 帰宅${x.home||'—'}`);
-  if(x.plans.length) t.push(x.plans.join('・')+(x.gymTime?` ${x.gymTime}〜`:'')); if(x.memo) t.push(x.memo);
+  if(x.plans.length) t.push(x.plans.map(p=>p==='ロードワーク'&&whenTxt(x.runWhen,x.runTime)?p+'('+whenTxt(x.runWhen,x.runTime)+')':p==='筋トレOK'&&whenTxt(x.strWhen,x.strTime)?'筋トレ('+whenTxt(x.strWhen,x.strTime)+')':p).join('・')+(x.gymTime?` 練習${x.gymTime}〜`:'')); if(x.memo) t.push(x.memo);
   return esc(t.join(' ／ '));
 }
 function readDay(card){ return {work:card.querySelector('.w-work').value,leave:card.querySelector('.w-leave').value,start:card.querySelector('.w-start').value,end:card.querySelector('.w-end').value,home:card.querySelector('.w-home').value,
-  plans:[...card.querySelectorAll('.w-plans .on')].map(b=>b.textContent.trim()),gymTime:card.querySelector('.w-gym').value,memo:card.querySelector('.w-memo').value}; }
-function refreshDay(el){ const card=el.closest('.dayCard'); if(!card) return; const sm=card.querySelector('.sum'); if(sm) sm.innerHTML=daySummary(readDay(card)); }
+  plans:[...card.querySelectorAll('.w-plans .on')].map(b=>b.textContent.trim()),gymTime:card.querySelector('.w-gym').value,memo:card.querySelector('.w-memo').value,
+  runWhen:card.querySelector('.w-run-w').value,runTime:card.querySelector('.w-run-t').value,strWhen:card.querySelector('.w-str-w').value,strTime:card.querySelector('.w-str-t').value}; }
+function refreshDay(el){ const card=el.closest('.dayCard')||el.closest('#bulkBox')||el.closest('#schBox'); if(!card) return;
+  const pl=[...card.querySelectorAll('.w-plans .on')].map(b=>b.textContent.trim());
+  const r=card.querySelector('.w-run'), q=card.querySelector('.w-str'); if(r) r.style.display=pl.includes('ロードワーク')?'':'none'; if(q) q.style.display=pl.includes('筋トレOK')?'':'none'; const sm=card.querySelector('.sum'); if(sm) sm.innerHTML=daySummary(readDay(card)); }
 function readWeek(){ const o={}; $('pfWeek').querySelectorAll('.dayCard[data-d]').forEach(c=>o[c.dataset.d]=readDay(c)); return o; }
 function copyPrevDay(d){ const i=DOWS.indexOf(d), w=readWeek(); w[d]=JSON.parse(JSON.stringify(w[DOWS[i-1]])); drawWeekForm(w); const c=$('pfWeek').querySelector(`[data-d="${d}"] .db`); if(c) c.style.display=''; }
 
@@ -2160,7 +2169,7 @@ function renderWeekHome(){
     const mw=(menu&&menu.week||[]).find(w=>w.day===dow), rw=((getRunMenu()||{}).week||[]).find(w=>w.day===dow), ph=phaseOn(c,d), nt=notes[d]||[];
     const unset = x.work==='日勤'&&!x.start&&!x.leave&&!(x.plans||[]).length&&!x.memo;
     const work = unset?'<span class="muted" style="font-size:12px">未設定</span>': x.work==='休み'?'<span class="tag green">休み</span>':`<span class="tag">${esc(x.work)}</span>${x.start?` ${esc(x.start)}〜${esc(x.end||'')}`:''}`;
-    const plans=(x.plans||[]).map(v=>`<span class="tag ${v==='スパー'?'red':v==='完全休養'?'green':'gold'}">${esc(v)}${(v==='ジム練習'||v==='スパー')&&x.gymTime?' '+esc(x.gymTime):''}</span>`).join('');
+    const plans=(x.plans||[]).map(v=>`<span class="tag ${v==='スパー'?'red':v==='完全休養'?'green':'gold'}">${v==='ロードワーク'?'🏃 ':v==='筋トレOK'?'💪 ':''}${esc(v==='筋トレOK'?'筋トレ':v)}${(v==='ジム練習'||v==='スパー')&&x.gymTime?' '+esc(x.gymTime):''}${v==='ロードワーク'&&whenTxt(x.runWhen,x.runTime)?' '+esc(whenTxt(x.runWhen,x.runTime)):''}${v==='筋トレOK'&&whenTxt(x.strWhen,x.strTime)?' '+esc(whenTxt(x.strWhen,x.strTime)):''}</span>`).join('');
     h+=`<div class="hwRow${i===0?' today':''}" onclick="openSched('${d}')"><div class="hwDate"><b>${dt.getMonth()+1}/${dt.getDate()}</b><span class="${dow==='土'?'sat':dow==='日'?'sun':''}">${dow}</span></div>
       <div class="hwBody"><div>${work} ${x._ov?'<span class="tag red">変更</span>':''}${ph==='weigh'?'<span class="tag" style="background:#9b5de5;color:#fff">計量</span>':ph==='fight'?'<span class="tag" style="background:#3ecf8e;color:#fff">試合</span>':''}</div>
       ${x.work!=='休み'&&(x.leave||x.home)?`<div class="s">出発 ${esc(x.leave||'—')} ／ 帰宅 ${esc(x.home||'—')}</div>`:''}
