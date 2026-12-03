@@ -158,8 +158,9 @@ nav button{font-size:9.5px}
 body.navLift{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 body.navLift nav{bottom:calc(14px + env(safe-area-inset-bottom));left:10px;right:10px;border:1px solid var(--line);border-radius:20px;padding-bottom:0;box-shadow:0 6px 24px rgba(0,0,0,.18)}
 body.navLift .toast{bottom:110px}
-body.navTop .toast{bottom:40px}
-body.navTop{padding-bottom:20px}
+body.navTop .toast{bottom:calc(110px + env(safe-area-inset-bottom))}
+body.navTop{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body.navTop .sheet{padding-bottom:calc(110px + env(safe-area-inset-bottom));max-height:92vh}
 body.navTop nav{top:59px;bottom:auto;border-top:0;border-bottom:1px solid var(--line);padding-bottom:0}
 body.navTop nav button{flex-direction:row;justify-content:center;gap:4px;padding:8px 0;font-size:11px}
 body.navTop nav button svg{display:none}
