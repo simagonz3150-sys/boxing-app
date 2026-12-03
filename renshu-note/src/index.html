@@ -160,7 +160,8 @@ nav button{font-size:9.5px}
 .aiItem input{background:var(--card)}
 </style>
 </head>
-<body data-k="<?= key ?>">
+<body data-k="<?= key ?>" data-bc="<?= bc ?>" data-mode="<?= mode ?>">
+<textarea id="initImg" hidden><?= img ?></textarea>
 <div class="loading" id="loading"><div class="spin"></div><div>読み込み中…</div></div>
 
 <header>
@@ -311,7 +312,8 @@ nav button{font-size:9.5px}
       <div class="chips" id="mealType"><button class="chip">朝食</button><button class="chip">昼食</button><button class="chip">夕食</button><button class="chip">間食</button><button class="chip">補食</button></div>
 
       <div id="in-photo">
-        <div class="row" style="margin-top:10px">
+        <a class="btn" style="margin-top:10px;text-align:center;text-decoration:none" target="_top" onclick="return openScan('food',this)">📷 カメラで撮る（枠つき）</a>
+        <div class="row" style="margin-top:8px">
           <label class="btn ghost" style="margin:0;text-align:center">📷 撮影<input type="file" accept="image/*" capture="environment" id="fCam" hidden></label>
           <label class="btn ghost" style="margin:0;text-align:center">🖼 写真を選ぶ<input type="file" accept="image/*" id="fLib" hidden></label>
         </div>
@@ -325,13 +327,14 @@ nav button{font-size:9.5px}
         <button class="btn" onclick="analyzeText()">AIで読み取る</button>
       </div>
       <div id="in-bar" style="display:none">
-        <label class="btn ghost" style="margin-top:10px;text-align:center">▦ バーコードを撮影<input type="file" accept="image/*" capture="environment" id="bcCam" hidden></label>
-        <div class="muted" style="font-size:12px;margin:8px 0 0">バーコードを画面いっぱいに、ピントを合わせて撮ってください。</div>
+        <a class="btn" style="margin-top:10px;text-align:center;text-decoration:none" target="_top" onclick="return openScan('bar',this)">▦ カメラでスキャン</a>
+        <label class="btn ghost" style="margin-top:8px;text-align:center;font-size:14px;padding:10px">うまくいかない時：写真で撮る<input type="file" accept="image/*" capture="environment" id="bcCam" hidden></label>
         <label class="f">または数字を入力</label>
         <div class="row"><input id="bcCode" inputmode="numeric" placeholder="4901234567890" style="flex:3"><button class="btn sm" onclick="findBarcode($('bcCode').value)">検索</button></div>
         <div id="bcStatus" class="muted" style="font-size:13px;margin-top:10px"></div>
         <div id="bcLabel" style="display:none">
-          <label class="btn" style="text-align:center">📷 栄養成分表示を撮影<input type="file" accept="image/*" capture="environment" id="lbCam" hidden></label>
+          <a class="btn" style="text-align:center;text-decoration:none" target="_top" onclick="return openScan('label',this)">📷 栄養成分表示をスキャン</a>
+          <label class="btn ghost" style="margin-top:8px;text-align:center;font-size:14px;padding:10px">写真で撮る<input type="file" accept="image/*" capture="environment" id="lbCam" hidden></label>
         </div>
         <div id="bcProd" style="display:none;margin-top:10px" class="aiItem">
           <b id="bcName"></b><div class="muted" style="font-size:12px" id="bcBasis"></div>
@@ -1478,7 +1481,7 @@ async function findBarcode(code){
     const r=await api('lookupBarcode',code);
     if(r&&r.found){ showProduct(r); return; }
     $('bcStatus').innerHTML=`<b>${code}</b>${r&&r.name?'（'+esc(r.name)+'）':''} は栄養データが見つかりませんでした。<br>パッケージ裏の<b>栄養成分表示</b>を撮影すると、AIが数値を読み取って登録します（次回からはバーコードだけでOK）。`;
-    bcProduct={code,name:(r&&r.name)||''}; $('bcLabel').style.display='';
+    bcProduct={code,name:(r&&r.name)||''}; sessionSet('lastBc',code); $('bcLabel').style.display='';
   }catch(e){ $('bcStatus').textContent='検索に失敗：'+(e.message||e); }
 }
 $('lbCam').addEventListener('change',async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
@@ -1503,6 +1506,26 @@ async function useProduct(){
   aiMethod='バーコード'; drawAiItems(); $('aiComment').textContent=''; $('aiResult').style.display=''; $('bcProd').style.display='none'; $('bcStatus').textContent='';
   $('aiResult').scrollIntoView({behavior:'smooth'});
 }
+
+
+/* ---- スキャン画面（GitHub Pages）との受け渡し ---- */
+const SCAN_URL='https://simagonz3150-sys.github.io/boxing-app/renshu-note/scan.html';
+function openScan(m,a){ if(m!=='bar' && !DB.settings.__ai){ toast('先にAI設定をしてください'); return false; } a.href=SCAN_URL+'?mode='+m+'#k='+encodeURIComponent(KEY); return true; }
+async function handleScanReturn(){
+  const bc=document.body.dataset.bc||'', md=document.body.dataset.mode||'', img=($('initImg').value||'').trim();
+  if(!bc && !(md&&img)) return;
+  document.querySelector('#nav [data-p=food]').click();
+  if(bc){ document.querySelector('#segIn [data-v=bar]').click(); $('bcCode').value=bc; await findBarcode(bc); $('in-bar').scrollIntoView({behavior:'smooth'}); return; }
+  const url='data:image/jpeg;base64,'+img;
+  if(md==='food'){ document.querySelector('#segIn [data-v=photo]').click(); fImg=url; $('fPrev').src=url; $('fPrev').style.display=''; analyzePhoto(); }
+  if(md==='label'){ document.querySelector('#segIn [data-v=bar]').click(); $('bcStatus').textContent='栄養成分表示を読み取り中…'; $('in-bar').scrollIntoView({behavior:'smooth'});
+    try{ const r=await api('readLabel',img); if(r.kcal==null){ $('bcStatus').textContent='数値を読み取れませんでした。表示全体が入るように撮り直してください。'; return; }
+      const code=(bcProduct&&bcProduct.code)||sessionGet('lastBc');
+      showProduct({found:true,code,source:'成分表示(AI)',name:r.name||'商品',basis:r.basis,kcal:r.kcal,protein:r.protein,fat:r.fat,carbs:r.carbs,isNew:true});
+    }catch(e){ $('bcStatus').textContent='読み取りに失敗：'+(e.message||e); } }
+}
+function sessionGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+function sessionSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 
 function drawFoodAna(){
   const T=foodTarget(), F=foodByDay();
@@ -1628,7 +1651,7 @@ async function init(){
     const [all, w] = await Promise.all([api('getAll'), api('getWeatherApi')]);
     DB = Object.assign(DB, all||{}); WX = w;
   }catch(e){ toast('読み込みに失敗しました'); }
-  applyTheme(); showWx(); render('home'); drawRounds(); tDraw();
+  applyTheme(); showWx(); render('home'); setTimeout(handleScanReturn,50); drawRounds(); tDraw();
   $('loading').style.display='none';
 }
 window.addEventListener('load', init);

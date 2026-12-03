@@ -36,6 +36,8 @@ const SETTING_KEYS = ['目標体重(kg)','計量日','階級','地点名','緯�
 
 /* ---------- Webアプリ ---------- */
 
+function doPost(e) { return doGet(e); }  // スキャン画面から写真を受け取る
+
 function doGet(e) {
   const key = (e && e.parameter && e.parameter.k) || '';
   if (!appKey_() || key !== appKey_()) {
@@ -45,6 +47,10 @@ function doGet(e) {
   }
   const t = HtmlService.createTemplateFromFile('index');
   t.key = key;
+  const p = (e && e.parameter) || {};
+  t.bc = String(p.bc || '').replace(/\D/g, '');
+  t.mode = /^(label|food)$/.test(p.mode || '') ? p.mode : '';
+  t.img = t.mode ? String(p.img || '').replace(/[^A-Za-z0-9+/=]/g, '') : '';
   return t.evaluate()
     .setTitle('練習ノート')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cut')
