@@ -155,9 +155,10 @@ input[type=range]{padding:0;accent-color:var(--red)}
 .pcsrc{font-size:11px;color:var(--sub);margin-top:8px}
 nav button{font-size:9.5px}
 /* iPhoneのSafariツールバー対策 */
-body.navLift{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
-body.navLift nav{bottom:calc(74px + env(safe-area-inset-bottom));left:10px;right:10px;border:1px solid var(--line);border-radius:20px;padding-bottom:0;box-shadow:0 6px 24px rgba(0,0,0,.18)}
-body.navLift .toast{bottom:160px}
+body.navLift{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+body.navLift nav{bottom:calc(14px + env(safe-area-inset-bottom));left:10px;right:10px;border:1px solid var(--line);border-radius:20px;padding-bottom:0;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+body.navLift .toast{bottom:110px}
+body.navTop .toast{bottom:40px}
 body.navTop{padding-bottom:20px}
 body.navTop nav{top:59px;bottom:auto;border-top:0;border-bottom:1px solid var(--line);padding-bottom:0}
 body.navTop nav button{flex-direction:row;justify-content:center;gap:4px;padding:8px 0;font-size:11px}
@@ -1017,7 +1018,7 @@ const IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==
 function navPref(){ try{ return localStorage.getItem('renshu_nav')||'auto'; }catch(e){ return 'auto'; } }
 function applyNav(v){
   if(v){ try{ localStorage.setItem('renshu_nav',v); }catch(e){} } else v=navPref();
-  const mode = v==='auto' ? (IS_IOS?'lift':'bottom') : v;
+  const mode = v==='auto' ? (IS_IOS?'top':'bottom') : v;
   document.body.classList.toggle('navLift',mode==='lift'); document.body.classList.toggle('navTop',mode==='top');
   document.querySelectorAll('#segNav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
 }
