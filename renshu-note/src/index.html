@@ -154,6 +154,20 @@ input[type=range]{padding:0;accent-color:var(--red)}
 .pcbody{font-size:14px;line-height:1.75}
 .pcsrc{font-size:11px;color:var(--sub);margin-top:8px}
 nav button{font-size:9.5px}
+.calHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.calDow span{text-align:center;font-size:11px;color:var(--sub);padding-bottom:2px}
+.cal{background:var(--card2);border-radius:8px;min-height:54px;padding:3px 2px;text-align:center;cursor:pointer;overflow:hidden}
+.cal.empty{background:none;cursor:default}
+.cal.today{outline:2px solid var(--red)}
+.cd{font-size:12px;font-weight:700}.sat{color:var(--blue)}.sun{color:var(--red2)}
+.cw{font-size:10.5px;font-weight:800}.ct{font-size:10px;color:var(--sub)}
+.ci{font-size:10px;line-height:1.2;min-height:12px}
+.dotn{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-left:1px;vertical-align:1px}
+.calLegend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--sub);margin-top:8px}
+.calLegend i{display:inline-block;width:10px;height:4px;border-radius:2px;margin-right:3px;vertical-align:2px}
+#segBody button{font-size:12.5px}
+
 #segIn button{font-size:12px;white-space:nowrap;padding:9px 2px}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .grid4 label{font-size:10px;color:var(--sub)}
@@ -180,7 +194,7 @@ nav button{font-size:9.5px}
 <main>
 <!-- ============ ホーム ============ -->
 <section class="page on" id="p-home">
-  <div class="card hero" id="weighin"></div>
+  <div class="card hero" id="weighin" onclick="goPlan()" style="cursor:pointer"></div>
   <div class="card" onclick="document.querySelector('#nav [data-p=food]').click()" style="cursor:pointer">
     <h2><span class="dot"></span>今日の食事</h2>
     <div class="grid3" id="homeFood"></div>
@@ -218,6 +232,7 @@ nav button{font-size:9.5px}
   <div class="seg" id="segBody">
     <button class="on" data-v="weight">体重・体調</button>
     <button data-v="pain">痛み・ケガ</button>
+    <button data-v="plan">減量計画</button>
   </div>
 
   <div id="body-weight">
@@ -258,6 +273,81 @@ nav button{font-size:9.5px}
       <div class="chartbox" style="height:180px"><canvas id="cCond"></canvas></div>
     </div>
     <div class="card"><h2><span class="dot"></span>履歴</h2><div class="list" id="bodyList"></div></div>
+  </div>
+
+  <div id="body-plan" style="display:none">
+    <div class="card hero" id="planHero"></div>
+
+    <div class="card">
+      <h2><span class="dot"></span>計画の設定</h2>
+      <div class="row">
+        <div><label class="f">計量日</label><input id="plWeigh" type="date"></div>
+        <div><label class="f">試合日</label><input id="plFight" type="date"></div>
+      </div>
+      <div class="row">
+        <div><label class="f">契約体重 (kg)</label><input id="plTarget" type="number" inputmode="decimal" step="0.1"></div>
+        <div><label class="f">減量開始日</label><input id="plStart" type="date"></div>
+      </div>
+      <label class="f">計量から試合まで</label>
+      <div class="chips" id="plGap"><button class="chip on" data-v="30">前日計量（約30時間）</button><button class="chip" data-v="6">当日計量（数時間）</button></div>
+      <label class="f">水抜きの幅 <b id="plWcV">3</b>%（<span id="plWcKg">—</span>）</label>
+      <input id="plWc" type="range" min="0" max="8" step="0.5" value="3" oninput="$('plWcV').textContent=this.value;planPreviewWc()">
+      <div class="muted" style="font-size:12px;margin-top:4px" id="plWcNote"></div>
+      <button class="btn" onclick="savePlan()">この内容で計画を作る</button>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>カレンダー</h2>
+      <div class="calHead"><button class="btn sm ghost" onclick="calMove(-1)">‹</button><b id="calTitle"></b><button class="btn sm ghost" onclick="calMove(1)">›</button></div>
+      <div class="calGrid calDow"><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span><span class="sun">日</span></div>
+      <div class="calGrid" id="calGrid"></div>
+      <div class="calLegend" id="calLegend"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>目標体重と実際の体重</h2>
+      <div class="chartbox"><canvas id="cPlan"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>フェーズごとのやること</h2>
+      <div class="tl" id="phaseList"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>今日の食事の目安</h2>
+      <div id="planFood"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>計量後のリカバリー計画</h2>
+      <div id="planRecovery"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>身体作り（試合がない時期）</h2>
+      <div id="planBuild"></div>
+      <div class="chartbox" style="height:170px;margin-top:10px"><canvas id="cLbm"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>ソース（出典）</h2>
+      <div class="list" id="planSources"></div>
+      <div class="muted" style="font-size:11px;margin-top:8px">※計画は一般的な目安です。水抜きや大きな減量は、トレーナー・医師・管理栄養士と相談しながら行ってください。体調に異変を感じたら中止してください。</div>
+    </div>
+  </div>
+
+  <!-- 日の詳細 -->
+  <div class="modal" id="mDay" onclick="if(event.target===this)closeM('mDay')">
+    <div class="sheet">
+      <h3 id="dayTitle"></h3>
+      <div id="dayBody" style="margin-top:8px"></div>
+      <label class="f">予定・メモを追加</label>
+      <div class="chips" id="dayType"><button class="chip on">予定</button><button class="chip">スパー</button><button class="chip">計量予行</button><button class="chip">リフィード</button><button class="chip">休み</button><button class="chip">メモ</button></div>
+      <input id="dayText" placeholder="例：〇〇ジムに出稽古、体重測定" style="margin-top:8px">
+      <button class="btn" onclick="saveDayNote()">追加</button>
+      <button class="btn ghost" onclick="closeM('mDay')">閉じる</button>
+    </div>
   </div>
 
   <div id="body-pain" style="display:none">
@@ -729,7 +819,7 @@ nav button{font-size:9.5px}
 /* ================= 基本 ================= */
 const $ = id => document.getElementById(id);
 const KEY = document.body.dataset.k || '';
-let DB = {body:[],pain:[],run:[],strength:[],gym:[],spar:[],sleep:[],food:[],product:[],settings:{}};
+let DB = {body:[],pain:[],run:[],strength:[],gym:[],spar:[],sleep:[],food:[],product:[],cal:[],settings:{}};
 let WX = null;
 const charts = {};
 const pad = n => String(n).padStart(2,'0');
@@ -766,7 +856,7 @@ function seg(id, prefix, cb){
     cb && cb(b.dataset.v);
   });
 }
-seg('segBody','body', v=>{ if(v==='weight') drawWeight(); });
+seg('segBody','body', v=>{ if(v==='weight') drawWeight(); if(v==='plan') drawPlan(); });
 seg('segPhys','phys', v=>{ v==='run'?drawRun():drawStr(); });
 seg('segGym','gym', v=>{ if(v==='timer') tDraw(); });
 seg('segFace',null, v=>{ face=v; drawMap(); });
@@ -840,6 +930,7 @@ function activePains(){
 }
 
 /* ================= ホーム ================= */
+function goPlan(){ document.querySelector('#nav [data-p=body]').click(); document.querySelector('#segBody [data-v=plan]').click(); }
 function renderHome(){
   const s=DB.settings, dw=dailyWeights(), last=dw[dw.length-1];
   const tgt=num(s['目標体重(kg)']); const wd=s['計量日'];
@@ -1388,21 +1479,22 @@ function latestWeight(){ const dw=dailyWeights(); return dw.length? dw[dw.length
 function foodTarget(){
   const s=DB.settings, W=latestWeight()||num(s['目標体重(kg)'])||60;
   const H=num(s['身長(cm)'])||170, A=num(s['年齢'])||25, female=s['性別']==='女性';
-  const bmr = 10*W + 6.25*H - 5*A + (female?-161:5);
+  const c=planCfg();
+  const bmr = c.lbm ? 370+21.6*c.lbm : 10*W + 6.25*H - 5*A + (female?-161:5);
   const L=loads(); const wkLoad=sumDays(L,0,7);
-  const act = wkLoad>3500?1.9: wkLoad>2000?1.725: wkLoad>800?1.55:1.45;
+  const act = wkLoad>3500?1.85: wkLoad>2000?1.7: wkLoad>800?1.55:1.45;
   const maint = Math.round(bmr*act);
   let mode='通常期', kcal=maint, note='';
-  const tgt=num(s['目標体重(kg)']), wd=s['計量日'];
-  if(tgt && wd && W>tgt){
-    const days=Math.max(1,Math.ceil((dOf(wd)-dOf(today()))/864e5));
-    const need=W-tgt; const perDay=need*7200/days;
-    const deficit=Math.min(750,Math.max(300,perDay));
+  if(c.ok && W>c.dietGoal && today()<c.weigh){
+    const days=Math.max(1,diffDays(today(),c.dietEnd>today()?c.dietEnd:c.weigh));
+    const need=W-c.dietGoal, perDay=need*7200/days;
+    const deficit=Math.min(650,Math.max(300,perDay));
     kcal=Math.round(maint-deficit); mode='減量期';
-    note = perDay>1000 ? `計量まで${days}日で${need.toFixed(1)}kg。食事だけで落とすには1日${Math.round(perDay)}kcalの不足が必要で、ペースが速すぎます。トレーナーと水抜きの計画も含めて相談を。` : `計量まで${days}日・あと${need.toFixed(1)}kg。1日あたり約${Math.round(deficit)}kcal控えめにします。`;
+    note = perDay>800 ? `${c.dietGoal}kgまで${need.toFixed(1)}kg。食事だけで落とすには1日${Math.round(perDay)}kcalの不足が必要で、ペースが速すぎます（800kcal超の不足は練習の質と回復を落とします）。計画を見直してください。` : `計画どおりなら1日あたり約${Math.round(deficit)}kcal控えめにします。`;
   }
-  const p=Math.round(W*(mode==='減量期'?2.3:2.0)), f=Math.round(kcal*0.25/9), c=Math.max(0,Math.round((kcal-p*4-f*9)/4));
-  return {kcal,p,f,c,maint,mode,note,W,act};
+  const M=planMacros(Object.assign({},c,{W}));
+  const p=Math.round((M.p[0]+M.p[1])/2), f=Math.round((M.f[0]+M.f[1])/2), cc=Math.max(0,Math.round((kcal-p*4-f*9)/4));
+  return {kcal,p,f,c:cc,maint,mode,note,W,act};
 }
 function bar(label,v,t,color){ const pc=t?Math.min(100,v/t*100):0; return `<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin:5px 0"><span style="width:62px" class="muted">${label}</span><div class="bar" style="flex:1;margin:0"><i style="width:${pc}%;background:${color}"></i></div><span style="width:70px;text-align:right">${Math.round(v)}/${t}g</span></div>`; }
 function renderFood(){
@@ -1572,6 +1664,214 @@ function drawFoodAna(){
   $('fdTips').innerHTML = tips.map(([t,b])=>`<div class="item"><div class="t"><b>${t}</b><div class="s">${b}</div></div></div>`).join('');
 }
 
+/* ================= 減量計画・身体作り ================= */
+let calYM = null;
+single('plGap'); single('dayType');
+const addDays=(s,n)=>{ const d=dOf(s); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const diffDays=(a,b)=>Math.round((dOf(b)-dOf(a))/864e5);
+function planCfg(){
+  const s=DB.settings, dw=dailyWeights(), W=dw.length?dw[dw.length-1].w:null;
+  const weigh=s['計量日']||'', fight=s['試合日']||(weigh?addDays(weigh,1):''), T=num(s['目標体重(kg)']);
+  const gap=num(s['計量→試合(時間)'])||30, wc=num(s['水抜き(%)'])??(gap<12?1.5:3);
+  let start=s['減量開始日']||''; if(!start&&dw.length) start=dw[Math.max(0,dw.length-1)].d;
+  const w0=(dw.find(x=>x.d>=start)||dw[dw.length-1]||{}).w||W;
+  const dietGoal=T?+(T*(1+wc/100)).toFixed(1):null;
+  const dietEnd=weigh?addDays(weigh,-7):'';
+  const lbm=(()=>{ const r=DB.body.slice().reverse().find(x=>num(x['体脂肪率(%)'])&&num(x['体重(kg)'])); return r? num(r['体重(kg)'])*(1-num(r['体脂肪率(%)'])/100) : null; })();
+  return {W,w0,T,weigh,fight,gap,wc,start,dietGoal,dietEnd,lbm,ok:!!(W&&T&&weigh)};
+}
+function targetOn(c,d){
+  if(!c.ok||!c.start||d<c.start) return null;
+  if(d===c.weigh) return c.T;
+  if(d>c.weigh) return d<=c.fight? +(c.T*(1+c.wc/100)).toFixed(1) : null;
+  if(d>=c.dietEnd) return c.dietGoal;
+  const total=Math.max(1,diffDays(c.start,c.dietEnd)), k=diffDays(c.start,d)/total;
+  return +(c.w0+(c.dietGoal-c.w0)*k).toFixed(1);
+}
+function phaseOn(c,d){
+  if(!c.ok) return null;
+  if(d===c.weigh) return 'weigh'; if(d===c.fight) return 'fight';
+  if(d>c.fight||d<c.start) return null;
+  const n=diffDays(d,c.weigh);
+  if(n>=1&&n<=7) return 'week'; if(n>=8&&n<=14) return 'adjust'; return 'cut';
+}
+const PH={cut:['減量期','#e5383b'],adjust:['調整期','#f2b134'],week:['ファイトウィーク','#4ea8de'],weigh:['計量日','#9b5de5'],fight:['試合日','#3ecf8e']};
+function dayTasks(c,d){
+  const n=c.weigh?diffDays(d,c.weigh):null, t=[];
+  if(n==null) return t;
+  if(n>=2&&n<=4) t.push(['🍚','低残渣食（食物繊維・かさの多い食べ物を減らす）']);
+  if(n>=2&&n<=4&&c.gap>=12&&c.wc>0) t.push(['💧','ウォーターローディング（水を多めに）']);
+  if(n===1&&c.wc>0) t.push(['🚱','計量前24時間：水分を控え、必要なら半身浴で発汗']);
+  if(n===0) t.push(['⚖️','計量 → すぐリカバリー開始']);
+  if(d===c.fight) t.push(['🥊','試合']);
+  if(n>=8&&n<=21) t.push(['🍙','高強度の練習日は炭水化物を少し多めに']);
+  return t;
+}
+function planPreviewWc(){
+  const T=num($('plTarget').value), wc=+$('plWc').value, gap=+pick('plGap');
+  $('plWcKg').textContent = T? `約${(T*wc/100).toFixed(1)}kg` : '—';
+  let note;
+  if(gap<12) note='当日計量で試合まで数時間しかない場合は、1〜2%以内が目安です。';
+  else if(T&&T<=55.4) note='スーパーバンタム級以下の軽量級は2〜3%が基本とされています（30時間で回復しやすい範囲）。';
+  else note='前日計量なら3〜5%が目安で、上限は5〜6%程度。それ以上は経験のあるスタッフと計画する場合に限られます。';
+  if(wc>5) note+=' ⚠️ 5%を超えると回復の結果がばらつきやすくなります。';
+  $('plWcNote').textContent=note;
+}
+['plTarget'].forEach(i=>$(i).addEventListener('input',planPreviewWc));
+$('plGap').addEventListener('click',()=>setTimeout(planPreviewWc,0));
+async function savePlan(){
+  const o={'計量日':$('plWeigh').value,'試合日':$('plFight').value,'目標体重(kg)':num($('plTarget').value)??'','減量開始日':$('plStart').value||today(),'計量→試合(時間)':+pick('plGap'),'水抜き(%)':+$('plWc').value};
+  if(!o['計量日']||!o['目標体重(kg)']) return toast('計量日と契約体重を入れてください');
+  if(!o['試合日']) o['試合日']=addDays(o['計量日'], o['計量→試合(時間)']<12?0:1);
+  toast('保存中…');
+  const ai=DB.settings.__ai; DB.settings = await api('saveSettings',o) || Object.assign(DB.settings,o); DB.settings.__ai=ai;
+  toast('計画を作りました'); calYM=null; drawPlan(); renderHome();
+}
+function drawPlan(){
+  const c=planCfg(), s=DB.settings;
+  $('plWeigh').value=s['計量日']||''; $('plFight').value=s['試合日']||''; $('plTarget').value=s['目標体重(kg)']||''; $('plStart').value=s['減量開始日']||'';
+  $('plGap').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(c.gap<12?6:30)));
+  $('plWc').value=c.wc; $('plWcV').textContent=c.wc; planPreviewWc();
+  // ヒーロー
+  if(!c.ok){ $('planHero').innerHTML='<h2><span class="dot"></span>減量計画</h2><div class="muted" style="font-size:14px;line-height:1.7">下で計量日と契約体重を入れると、週ごとの目標体重・カレンダー・食事の目安・リカバリー計画を自動で作ります。体重の記録も1回以上入れてください。</div>'; }
+  else {
+    const left=diffDays(today(),c.weigh), wk=Math.max(0.1,diffDays(today(),c.dietEnd)/7), need=c.W-c.dietGoal;
+    const pct=need>0? need/wk/c.W*100 : 0;
+    const st= need<=0?['達成','down']: pct<0.5?['余裕あり','down']: pct<=1.0?['適正ペース','down']: pct<=1.5?['ペースが速い','']:['危険なペース','up'];
+    const startBy=need>0? addDays(c.dietEnd, -Math.ceil(need/(c.W*0.0075)*7)) : null;
+    $('planHero').innerHTML=`<h2><span class="dot"></span>計量まで</h2>
+      <div class="row" style="align-items:flex-end"><div class="big">${left>=0?left:'—'}<small> 日</small></div>
+      <div style="text-align:right"><div class="muted" style="font-size:12px">${esc(c.weigh)} 計量 / ${esc(c.fight)} 試合</div><div style="font-size:15px;font-weight:700">${c.W.toFixed(1)} → ${c.dietGoal}kg → ${c.T}kg</div></div></div>
+      <div class="grid3" style="margin-top:10px">
+        <div class="stat"><div class="k">食事で落とす</div><div class="v" style="font-size:18px">${Math.max(0,need).toFixed(1)}<small>kg</small></div></div>
+        <div class="stat"><div class="k">水抜き</div><div class="v" style="font-size:18px">${(c.T*c.wc/100).toFixed(1)}<small>kg</small></div></div>
+        <div class="stat"><div class="k">1週間のペース</div><div class="v" style="font-size:18px">${pct.toFixed(2)}<small>%</small></div></div>
+      </div>
+      <div style="margin-top:8px;font-size:13px"><b class="${st[1]}">${st[0]}</b>：${need>0?`${esc(c.dietEnd)}（計量1週間前）までに${c.dietGoal}kgへ。1週間に約${(need/wk).toFixed(2)}kg（体重の${pct.toFixed(2)}%）。目安は0.5〜1.0%/週。`:'食事で落とす分は達成しています。体重をキープしましょう。'}
+      ${startBy&&pct>1.0?`<br>無理のないペースなら <b>${esc(startBy)}</b> ごろに始める計算です。`:''}</div>`;
+  }
+  drawCal(c); drawPlanChart(c); drawPhases(c); drawPlanFood(c); drawRecovery(c); drawBuild(c); drawSources();
+}
+function calMove(n){ const [y,m]=calYM; const d=new Date(y,m+n,1); calYM=[d.getFullYear(),d.getMonth()]; drawCal(planCfg()); }
+function drawCal(c){
+  if(!calYM){ const d=new Date(); calYM=[d.getFullYear(),d.getMonth()]; }
+  const [y,m]=calYM; $('calTitle').textContent=`${y}年${m+1}月`;
+  const first=new Date(y,m,1), off=(first.getDay()+6)%7, days=new Date(y,m+1,0).getDate();
+  const wmap={}; dailyWeights().forEach(x=>wmap[x.d]=x.w);
+  const notes={}; DB.cal.forEach(r=>(notes[r['日付']]=notes[r['日付']]||[]).push(r));
+  let h=''; for(let i=0;i<off;i++) h+='<div class="cal empty"></div>';
+  for(let dd=1;dd<=days;dd++){
+    const d=`${y}-${pad(m+1)}-${pad(dd)}`, ph=phaseOn(c,d), tg=targetOn(c,d), aw=wmap[d], tk=dayTasks(c,d), nt=notes[d]||[];
+    const dow=(off+dd-1)%7;
+    h+=`<div class="cal${d===today()?' today':''}" onclick="openDay('${d}')" style="${ph?`box-shadow:inset 0 -3px 0 ${PH[ph][1]}`:''}">
+      <div class="cd ${dow===5?'sat':dow===6?'sun':''}">${dd}</div>
+      ${aw?`<div class="cw">${aw.toFixed(1)}</div>`:tg?`<div class="ct">${tg.toFixed(1)}</div>`:''}
+      <div class="ci">${tk.slice(0,2).map(t=>t[0]).join('')}${nt.length?'<i class="dotn"></i>':''}</div></div>`;
+  }
+  $('calGrid').innerHTML=h;
+  $('calLegend').innerHTML=Object.values(PH).map(([n,col])=>`<span><i style="background:${col}"></i>${n}</span>`).join('')+'<span class="muted">太字=実際の体重 / 薄字=目標</span>';
+}
+function openDay(d){
+  const c=planCfg(), ph=phaseOn(c,d), tg=targetOn(c,d), aw=(dailyWeights().find(x=>x.d===d)||{}).w, F=(foodByDay()[d]||null);
+  const gym=DB.gym.filter(r=>r['日付']===d), run=DB.run.filter(r=>r['日付']===d), nt=DB.cal.filter(r=>r['日付']===d);
+  const dt=dOf(d); $('dayTitle').textContent=`${dt.getMonth()+1}月${dt.getDate()}日（${'日月火水木金土'[dt.getDay()]}）`;
+  $('dayBody').innerHTML=`${ph?`<span class="tag" style="background:${PH[ph][1]};color:#fff">${PH[ph][0]}</span>`:''}
+    <div class="grid2" style="margin-top:8px"><div class="stat"><div class="k">目標体重</div><div class="v" style="font-size:18px">${tg?tg.toFixed(1)+'<small>kg</small>':'—'}</div></div>
+    <div class="stat"><div class="k">実際の体重</div><div class="v" style="font-size:18px">${aw?aw.toFixed(1)+'<small>kg</small>':'—'}</div></div></div>
+    ${dayTasks(c,d).map(t=>`<div class="item"><span style="font-size:18px">${t[0]}</span><div class="t">${t[1]}</div></div>`).join('')}
+    ${F?`<div class="muted" style="font-size:13px;margin-top:6px">食事：${Math.round(F.kcal)}kcal（P${Math.round(F.p)} F${Math.round(F.f)} C${Math.round(F.c)}）</div>`:''}
+    ${gym.length||run.length?`<div class="muted" style="font-size:13px">練習：${gym.map(r=>'ジム'+(r['練習時間(分)']||'')+'分').concat(run.map(r=>r['種類']+r['距離(km)']+'km')).join('、')}</div>`:''}
+    <div class="list" style="margin-top:6px">${nt.map(r=>`<div class="item"><span class="tag gold">${esc(r['種類'])}</span><div class="t">${esc(r['内容'])}</div><button class="del" onclick="delNote('${r.ID}')">✕</button></div>`).join('')}</div>`;
+  $('mDay').dataset.d=d; $('dayText').value=''; $('mDay').classList.add('on');
+}
+async function saveDayNote(){
+  const d=$('mDay').dataset.d, t=$('dayText').value.trim(), ty=pick('dayType');
+  if(!t && ty==='メモ') return toast('内容を入力してください');
+  await save('cal',{'日付':d,'種類':ty,'内容':t||ty}); openDay(d); drawCal(planCfg());
+}
+async function delNote(id){ const r=DB.cal.find(x=>x.ID===id); if(!await askConfirm('この予定を削除しますか？',`<b>${esc(r?r['内容']:'')}</b>`)) return;
+  await api('deleteRecord','cal',id); DB.cal=DB.cal.filter(x=>x.ID!==id); openDay($('mDay').dataset.d); drawCal(planCfg()); }
+function drawPlanChart(c){
+  if(!c.ok) { chart('cPlan',{type:'line',data:{labels:[],datasets:[]}}); return; }
+  const from=c.start<addDays(today(),-60)?addDays(today(),-60):c.start, to=c.fight;
+  const wmap={}; dailyWeights().forEach(x=>wmap[x.d]=x.w);
+  const L=[],tg=[],ac=[]; for(let d=from; d<=to; d=addDays(d,1)){ L.push(md(d)); tg.push(targetOn(c,d)); ac.push(wmap[d]??null); if(L.length>200) break; }
+  chart('cPlan',{type:'line',data:{labels:L,datasets:[
+    {label:'目標',data:tg,borderColor:cv('--gold'),borderDash:[6,4],pointRadius:0,borderWidth:2},
+    {label:'実際',data:ac,borderColor:cv('--red'),backgroundColor:cv('--red'),pointRadius:2,spanGaps:true,tension:.3}]},
+    options:{plugins:{legend:{display:true,labels:{boxWidth:10,font:{size:11}}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:7}},y:{ticks:{maxTicksLimit:5}}}}});
+}
+function drawPhases(c){
+  if(!c.ok){ $('phaseList').innerHTML='<div class="empty">計画を作ると表示されます</div>'; return; }
+  const P=[
+    ['cut',`${c.start} 〜 ${addDays(c.weigh,-15)}`,'減量期','体重の0.5〜1.0%/週のペースで、食事と練習で体脂肪を落とします。カロリーは維持量の10〜15%減から。1日800kcalを超える不足を続けると、練習の質と回復が落ちます。'],
+    ['adjust',`${addDays(c.weigh,-14)} 〜 ${addDays(c.weigh,-8)}`,'調整期',`計量1週間前までに「契約体重＋水抜き分」（${c.dietGoal}kg）に到達。高強度の練習日は炭水化物を少し増やして、スパーの質を保ちます。`],
+    ['week',`${addDays(c.weigh,-7)} 〜 ${addDays(c.weigh,-1)}`,'ファイトウィーク', c.wc>0 ? `計量2〜4日前から低残渣食（お腹の中身を減らす）。約3日のウォーターローディングのあと、最後の24時間で水分を控えて${(c.T*c.wc/100).toFixed(1)}kg（${c.wc}%）を調整。サウナでの近道は避け、発汗は半身浴を基本に。前日のジムでの発汗は疲れが残るので避けます。` : '水抜きはしない計画です。低残渣食でお腹の中身を軽くし、体重をキープします。'],
+    ['weigh',c.weigh,'計量日','計量後すぐ、水・塩分・炭水化物を少しずつ同時にとり始めます（下のリカバリー計画）。'],
+    ['fight',c.fight,'試合日','消化の良い炭水化物中心の食事で。新しい食べ物やサプリは試さないこと。'],
+  ];
+  $('phaseList').innerHTML=P.map(([k,when,n,b])=>`<div class="tli"><div class="tlic" style="background:${PH[k][1]};color:#fff;font-weight:800;font-size:12px">${n.slice(0,2)}</div><div class="tlt"><div class="when">${esc(when)}</div><b>${n}</b><div class="s">${b}</div></div></div>`).join('');
+}
+function planMacros(c){
+  const W=c.W||60, lbm=c.lbm;
+  const p=lbm? [Math.round(lbm*2.2),Math.round(lbm*2.6)] : [Math.round(W*1.8),Math.round(W*2.2)];
+  return {p, f:[Math.round(W*0.8),Math.round(W*1.0)], cHi:[Math.round(W*4),Math.round(W*6)], cLo:[Math.round(W*2.5),Math.round(W*4)]};
+}
+function drawPlanFood(c){
+  const T=foodTarget(), M=planMacros(c);
+  $('planFood').innerHTML=`<div class="row" style="align-items:flex-end"><div class="big" style="font-size:32px">${T.kcal}<small> kcal</small></div><div class="muted" style="font-size:12px;text-align:right">維持の目安 ${T.maint}kcal<br>${T.mode}</div></div>
+    <div class="list" style="margin-top:8px">
+      <div class="item"><div class="t"><b>たんぱく質 ${M.p[0]}〜${M.p[1]}g</b><div class="s">${c.lbm?'除脂肪体重×2.2〜2.6g':'体重×1.8〜2.2g（体脂肪率を記録すると除脂肪体重で計算）'}</div></div></div>
+      <div class="item"><div class="t"><b>脂質 ${M.f[0]}〜${M.f[1]}g</b><div class="s">体重×0.8〜1.0g。極端に削らない</div></div></div>
+      <div class="item"><div class="t"><b>炭水化物 強い練習の日 ${M.cHi[0]}〜${M.cHi[1]}g ／ 軽い日 ${M.cLo[0]}〜${M.cLo[1]}g</b><div class="s">練習の前後に集めると練習の質を保ちやすい</div></div></div>
+      <div class="item"><div class="t"><b>体重が止まったら</b><div class="s">①炭水化物のタイミング調整 ②脂質を10〜15g減 ③有酸素で100〜150kcal。疲れが強い週はリフィード（1日だけ+300〜600kcal、主に炭水化物）も選択肢</div></div></div>
+    </div>`;
+}
+function drawRecovery(c){
+  if(!c.ok){ $('planRecovery').innerHTML='<div class="empty">計画を作ると表示されます</div>'; return; }
+  const lost=c.T*c.wc/100, W=c.T;
+  if(c.gap<12){ $('planRecovery').innerHTML=`<div style="font-size:14px;line-height:1.7">当日計量で試合まで数時間の場合、回復できる量に限りがあります。水抜きは1〜2%以内に抑え、計量後は経口補水液と消化の良い炭水化物を少しずつ。</div>`; return; }
+  $('planRecovery').innerHTML=`<div class="grid3">
+      <div class="stat"><div class="k">水分</div><div class="v" style="font-size:18px">${(lost*1.25).toFixed(1)}〜${(lost*1.5).toFixed(1)}<small>L</small></div></div>
+      <div class="stat"><div class="k">炭水化物</div><div class="v" style="font-size:18px">${Math.round(W*6)}〜${Math.round(W*8)}<small>g</small></div></div>
+      <div class="stat"><div class="k">塩分(ナトリウム)</div><div class="v" style="font-size:18px">8〜10<small>g</small></div></div></div>
+    <div class="tl" style="margin-top:10px">
+      <div class="tli"><div class="tlic">💧</div><div class="tlt"><div class="when">計量直後〜3時間</div><b>少しずつ、こまめに</b><div class="s">経口補水液や糖質ドリンクを中心に、最初の1〜2時間で500ml〜1Lを目安に。ナトリウム2〜3g。一気飲みは逆効果。食物繊維は控えめに。</div></div></div>
+      <div class="tli"><div class="tlic">🍙</div><div class="tlt"><div class="when">3〜24時間</div><b>炭水化物をしっかり</b><div class="s">白米・うどん・もち・粉末の糖質など消化の良いものを。たんぱく質は20〜40gを1日3〜5回。脂っこい物は避ける。</div></div></div>
+      <div class="tli"><div class="tlic">😴</div><div class="tlt"><div class="when">前夜</div><b>しっかり眠る</b><div class="s">睡眠不足は翌日の動きに直結します（睡眠タブも参考に）。</div></div></div>
+      <div class="tli"><div class="tlic">🥊</div><div class="tlt"><div class="when">試合当日</div><b>体重の戻りを確認</b><div class="s">朝の体重を記録して、計量時からどれだけ戻ったかを見ます。目安は水抜きした分（${lost.toFixed(1)}kg）前後。</div></div></div>
+    </div>`;
+}
+function drawBuild(c){
+  const T=c.T, W=c.W;
+  let h='';
+  if(T&&W){ const pct=(W/T-1)*100;
+    h+=`<div class="grid2"><div class="stat"><div class="k">契約体重との差</div><div class="v" style="font-size:20px">${pct>=0?'+':''}${pct.toFixed(1)}<small>%</small></div></div>
+      <div class="stat"><div class="k">試合のない時期の目安</div><div class="v" style="font-size:16px">${(T*1.12).toFixed(1)}〜${(T*1.15).toFixed(1)}<small>kg</small></div></div></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">国際スポーツ栄養学会は、試合のない時期は階級の体重の12〜15%上に収めることを勧めています。${pct>15?'今は上限を超えているので、普段の体重を少し絞ると次の減量が楽になります。':''}</div>`; }
+  h+=`<div class="list" style="margin-top:8px">
+    <div class="item"><div class="t"><b>筋トレでスピードは落ちない</b><div class="s">スクワット・デッドリフト・ベンチプレスなどの大きな種目が、パンチ力や踏み込みを支えます（フィジカルタブで記録）。</div></div></div>
+    <div class="item"><div class="t"><b>除脂肪体重を増やす</b><div class="s">体脂肪率を記録すると、筋肉など脂肪以外の重さの推移が下のグラフに出ます。</div></div></div></div>`;
+  $('planBuild').innerHTML=h;
+  const R=DB.body.filter(r=>num(r['体脂肪率(%)'])&&num(r['体重(kg)'])).slice(-60);
+  chart('cLbm',{type:'line',data:{labels:R.map(r=>md(r['日付'])),datasets:[{label:'除脂肪体重',data:R.map(r=>+(num(r['体重(kg)'])*(1-num(r['体脂肪率(%)'])/100)).toFixed(1)),borderColor:cv('--green'),pointRadius:2,tension:.3}]},
+    options:{plugins:{legend:{display:true,labels:{boxWidth:10,font:{size:11}}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:6}}}}});
+}
+function drawSources(){
+  const H='https:'+'/'+'/';
+  const S=[
+    ['BOXING DIETLOG（かいとう／元プロボクサー・看護師）','nurse-man-blog.com/','このページの土台。カロリー設定・減量ペース・PFC・水抜き幅・リカバリー量'],
+    ['同：プロボクサーの正しいカロリー設定と減量法','nurse-man-blog.com/porobokusa-nikarori-kannri/','0.5〜1.0%/週、TDEE−10〜15%、PFC、停滞時の対応'],
+    ['同：水抜きは何％が最強か？','nurse-man-blog.com/mizunukihabahanannpa-sennto/','階級別の水抜き幅、24時間前からの水制限、計量後の水分・塩分・炭水化物'],
+    ['同：プロボクサーの水抜き完全ガイド','nurse-man-blog.com/mizunukinomeritto/','前日計量3〜5%・当日計量1〜2%、脱水率とパフォーマンス'],
+    ['同：チートデイとリフィードの違い','nurse-man-blog.com/cheatdaihicarbo/','リフィードの考え方'],
+    ['ISSN（国際スポーツ栄養学会）公式見解 2025：格闘技の栄養と減量','pubmed.ncbi.nlm.nih.gov/40059405/','試合のない時期は階級+12〜15%、塩分制限と水分負荷、計量後の炭水化物'],
+    ['Reale R. GSSI Sports Science Exchange #183（2018）','www.gssiweb.org/sports-science-exchange/article/acute-weight-management-in-combat-sports-pre-weigh-in-weight-loss-post-weigh-in-recovery-and-competition-nutrition-strategies','計量から試合までの時間と水抜き幅、計量前の計画と練習'],
+    ['ACSM 専門家合意声明：階級制スポーツの減量（Burke ほか, 2021）','researchonline.ljmu.ac.uk/id/eprint/17789/','階級制スポーツの減量の考え方'],
+  ];
+  $('planSources').innerHTML=S.map(([t,u,d])=>`<div class="item"><div class="t"><a href="${H+u}" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700;text-decoration:none">${esc(t)}</a><div class="s">${esc(d)}</div></div></div>`).join('');
+}
+
 /* ================= 保存・削除 ================= */
 async function save(key, rec){
   toast('保存中…');
@@ -1667,7 +1967,7 @@ function tReset(){ clearInterval(T.iv); releaseLock(); T={...T,run:false,phase:'
 /* ================= 描画ルーター ================= */
 function render(p){
   if(p==='home') renderHome();
-  if(p==='body'){ drawWeight(); renderPain(); }
+  if(p==='body'){ drawWeight(); renderPain(); if(document.querySelector('#segBody .on').dataset.v==='plan') drawPlan(); }
   if(p==='phys'){ drawRun(); drawStr(); }
   if(p==='gym') renderGym();
   if(p==='food'){ renderFood(); if(document.querySelector('#segFood .on').dataset.v==='ana') drawFoodAna(); }
@@ -1690,7 +1990,7 @@ window.addEventListener('load', init);
 const MOCK = (function(){
   const D=[]; const now=new Date();
   const ds=i=>{ const d=new Date(now); d.setDate(d.getDate()-i); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
-  const db={product:[],food:[],sleep:[],settings:{__ai:true,'目標体重(kg)':58.9,'計量日':ds(-18),'階級':'スーパーフェザー級','地点名':'東京','緯度':35.69,'経度':139.69},body:[],pain:[],run:[],strength:[],gym:[],spar:[]};
+  const db={cal:[],product:[],food:[],sleep:[],settings:{__ai:true,'目標体重(kg)':58.9,'計量日':ds(-18),'階級':'スーパーフェザー級','地点名':'東京','緯度':35.69,'経度':139.69},body:[],pain:[],run:[],strength:[],gym:[],spar:[]};
   let id=0; const I=()=>'m'+(id++);
   for(let i=40;i>=0;i--){
     const w=63.4-(40-i)*0.07+Math.sin(i)*0.25;
