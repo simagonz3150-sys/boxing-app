@@ -389,3 +389,5 @@ function readLabel(k, img) {
   return { name: String(r.name || ''), basis: String(r.basis || ''), kcal: r.kcal == null ? null : Math.round(Number(r.kcal) || 0),
     protein: Number(r.protein) || 0, fat: Number(r.fat) || 0, carbs: Number(r.carbs) || 0 };
 }
+
+function logClientError(msg) { console.error('CLIENT: ' + msg); }
