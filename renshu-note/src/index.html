@@ -154,6 +154,10 @@ input[type=range]{padding:0;accent-color:var(--red)}
 .pcbody{font-size:14px;line-height:1.75}
 .pcsrc{font-size:11px;color:var(--sub);margin-top:8px}
 nav button{font-size:9.5px}
+.weekRow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.wd{background:var(--card2);border-radius:10px;padding:6px 2px;text-align:center;font-size:10px;line-height:1.3;min-height:58px}
+.wd b{display:block;font-size:13px}
+.wd.on{background:var(--tagRed);color:var(--red2)}
 .calHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .calDow span{text-align:center;font-size:11px;color:var(--sub);padding-bottom:2px}
@@ -608,7 +612,7 @@ nav button{font-size:9.5px}
 
 <!-- ============ フィジカル ============ -->
 <section class="page" id="p-phys">
-  <div class="seg" id="segPhys"><button class="on" data-v="run">ロードワーク</button><button data-v="str">筋トレ</button></div>
+  <div class="seg" id="segPhys"><button class="on" data-v="run">ロードワーク</button><button data-v="str">筋トレ</button><button data-v="menu">メニュー作成</button></div>
 
   <div id="phys-run">
     <div class="card">
@@ -668,6 +672,68 @@ nav button{font-size:9.5px}
       <div class="chartbox" style="margin-top:10px"><canvas id="cStr"></canvas></div>
     </div>
     <div class="card"><h2><span class="dot"></span>履歴</h2><div class="list" id="strList"></div></div>
+  </div>
+  <div id="phys-menu" style="display:none">
+    <div class="card">
+      <h2><span class="dot"></span>プロフィール <button class="btn sm ghost" style="margin-left:auto" onclick="toggleProf()" id="profToggle">編集</button></h2>
+      <div id="profSummary" style="font-size:14px;line-height:1.7"></div>
+      <div id="profForm" style="display:none">
+        <div style="font-weight:800;margin-top:10px">体格・階級</div>
+        <div class="grid3">
+          <div><label class="f">身長 (cm)</label><input id="pfH" type="number" inputmode="decimal"></div>
+          <div><label class="f">年齢</label><input id="pfAge" type="number" inputmode="numeric"></div>
+          <div><label class="f">リーチ (cm)</label><input id="pfReach" type="number" inputmode="decimal" placeholder="任意"></div>
+        </div>
+        <label class="f">階級</label>
+        <select id="pfClass"></select>
+        <div class="muted" style="font-size:12px;margin-top:4px" id="pfBody"></div>
+        <label class="f">構え</label>
+        <div class="chips" id="pfStance"><button class="chip on">オーソドックス</button><button class="chip">サウスポー</button><button class="chip">スイッチ</button></div>
+        <label class="f">スタイル</label>
+        <div class="chips" id="pfStyle"><button class="chip">ファイター</button><button class="chip">ボクサー</button><button class="chip">ボクサーファイター</button><button class="chip">カウンター</button></div>
+
+        <div style="font-weight:800;margin-top:16px">苦手なこと・伸ばしたいこと（いくつでも）</div>
+        <div class="chips" id="pfWeak" style="margin-top:6px">
+          <button class="chip">後半スタミナが切れる</button><button class="chip">パンチ力が足りない</button><button class="chip">手が遅い</button><button class="chip">足が止まる・フットワーク</button>
+          <button class="chip">踏み込みが弱い</button><button class="chip">腕が上がらなくなる（ガードが下がる）</button><button class="chip">打たれ弱い・首</button><button class="chip">体幹がブレる</button>
+          <button class="chip">クリンチ・押し合いで負ける</button><button class="chip">反応が遅い</button><button class="chip">体が硬い</button><button class="chip">減量で力が落ちる</button>
+        </div>
+        <label class="f">その他の苦手・目標（自由に）</label>
+        <textarea id="pfWeakText" placeholder="例：左ボディを打った後に右がもらいやすい。懸垂が1回もできない"></textarea>
+        <label class="f">ケガ・痛いところ（痛みマップの継続中も自動で反映）</label>
+        <input id="pfInjury" placeholder="例：右肩を前に痛めた">
+
+        <div style="font-weight:800;margin-top:16px">生活リズム</div>
+        <div class="row">
+          <div><label class="f">起床</label><input id="pfWake" type="time" value="06:30"></div>
+          <div><label class="f">就寝</label><input id="pfSleep" type="time" value="23:00"></div>
+        </div>
+        <label class="f">仕事</label>
+        <div class="chips" id="pfWork"><button class="chip">なし</button><button class="chip on">日勤</button><button class="chip">夜勤あり</button><button class="chip">シフト制</button></div>
+        <label class="f">仕事の時間・曜日</label><input id="pfWorkTime" placeholder="例：月〜金 9:00-18:00、夜勤は週2（火・金）">
+        <label class="f">ジム練習の曜日</label>
+        <div class="chips" id="pfGymDays"><button class="chip">月</button><button class="chip">火</button><button class="chip">水</button><button class="chip">木</button><button class="chip">金</button><button class="chip">土</button><button class="chip">日</button></div>
+        <label class="f">ジム練習の時間帯</label>
+        <div class="chips" id="pfGymTime"><button class="chip">朝</button><button class="chip">昼</button><button class="chip">夕方</button><button class="chip on">夜</button></div>
+        <label class="f">ロードワーク</label>
+        <div class="chips" id="pfRun"><button class="chip on">朝</button><button class="chip">昼</button><button class="chip">夜</button><button class="chip">しない</button></div>
+        <div class="row">
+          <div><label class="f">筋トレできる日数/週</label><select id="pfDays"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+          <div><label class="f">1回の時間</label><select id="pfMin"><option>20</option><option>30</option><option selected>45</option><option>60</option><option>90</option></select></div>
+        </div>
+        <label class="f">筋トレの場所・器具</label>
+        <div class="chips" id="pfPlace"><button class="chip on">ジム（器具あり）</button><button class="chip">自宅（ダンベルあり）</button><button class="chip">器具なし</button></div>
+        <button class="btn" onclick="saveProfile()">プロフィールを保存</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>筋トレメニューを作る</h2>
+      <div class="muted" style="font-size:13px;line-height:1.7">プロフィール・苦手・生活リズム・減量計画（試合までの期間）・痛みの記録をもとに、AIが1週間のメニューを組みます。</div>
+      <button class="btn" onclick="makeMenu()" id="menuBtn">AIでメニューを作る</button>
+      <div class="muted" style="font-size:12px;margin-top:6px" id="menuDate"></div>
+    </div>
+    <div id="menuOut"></div>
   </div>
 </section>
 
@@ -857,7 +923,7 @@ function seg(id, prefix, cb){
   });
 }
 seg('segBody','body', v=>{ if(v==='weight') drawWeight(); if(v==='plan') drawPlan(); });
-seg('segPhys','phys', v=>{ v==='run'?drawRun():drawStr(); });
+seg('segPhys','phys', v=>{ if(v==='run') drawRun(); else if(v==='str') drawStr(); else { fillProfile(); drawMenu(); } });
 seg('segGym','gym', v=>{ if(v==='timer') tDraw(); });
 seg('segFace',null, v=>{ face=v; drawMap(); });
 
@@ -1872,6 +1938,80 @@ function drawSources(){
   $('planSources').innerHTML=S.map(([t,u,d])=>`<div class="item"><div class="t"><a href="${H+u}" target="_blank" rel="noopener" style="color:var(--blue);font-weight:700;text-decoration:none">${esc(t)}</a><div class="s">${esc(d)}</div></div></div>`).join('');
 }
 
+/* ================= 筋トレメニュー作成 ================= */
+const CLASSES=[['ミニマム級',47.62],['ライトフライ級',48.97],['フライ級',50.80],['スーパーフライ級',52.16],['バンタム級',53.52],['スーパーバンタム級',55.34],['フェザー級',57.15],['スーパーフェザー級',58.97],['ライト級',61.23],['スーパーライト級',63.50],['ウェルター級',66.68],['スーパーウェルター級',69.85],['ミドル級',72.57],['スーパーミドル級',76.20],['ライトヘビー級',79.38],['クルーザー級',90.72],['ヘビー級',null]];
+$('pfClass').innerHTML='<option value="">選択してください</option>'+CLASSES.map(([n,w])=>`<option value="${n}">${n}${w?`（${w}kg）`:''}</option>`).join('');
+['pfStance','pfStyle','pfWork','pfGymTime','pfRun','pfPlace'].forEach(single);
+['pfWeak','pfGymDays'].forEach(id=>$(id).addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) b.classList.toggle('on'); }));
+const multi=id=>[...$(id).querySelectorAll('.on')].map(b=>b.textContent.trim());
+const setSingle=(id,v)=>{ if(!v) return; $(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent.trim()===v)); };
+const setMulti=(id,arr)=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',(arr||[]).includes(b.textContent.trim())));
+function getProfile(){ try{ return JSON.parse(DB.settings['プロフィール']||'{}'); }catch(e){ return {}; } }
+function getMenu(){ try{ return JSON.parse(DB.settings['筋トレメニュー']||'null'); }catch(e){ return null; } }
+function toggleProf(force){ const f=$('profForm'), show=force!=null?force:f.style.display==='none'; f.style.display=show?'':'none'; $('profToggle').textContent=show?'閉じる':'編集'; }
+function bodyNow(){ const r=DB.body.slice().reverse(); const w=(r.find(x=>num(x['体重(kg)']))||{})['体重(kg)'], bf=(r.find(x=>num(x['体脂肪率(%)']))||{})['体脂肪率(%)']; return {w:num(w),bf:num(bf)}; }
+function fillProfile(){
+  const p=getProfile(), s=DB.settings, b=bodyNow();
+  $('pfH').value=s['身長(cm)']||''; $('pfAge').value=s['年齢']||''; $('pfReach').value=p.reach||''; $('pfClass').value=s['階級']||'';
+  setSingle('pfStance',p.stance); setSingle('pfStyle',p.style); setMulti('pfWeak',p.weak); $('pfWeakText').value=p.weakText||''; $('pfInjury').value=p.injury||'';
+  if(p.wake) $('pfWake').value=p.wake; if(p.sleep) $('pfSleep').value=p.sleep; setSingle('pfWork',p.work); $('pfWorkTime').value=p.workTime||'';
+  setMulti('pfGymDays',p.gymDays); setSingle('pfGymTime',p.gymTime); setSingle('pfRun',p.run); if(p.days) $('pfDays').value=p.days; if(p.min) $('pfMin').value=p.min; setSingle('pfPlace',p.place);
+  $('pfBody').textContent=`体重 ${b.w?b.w.toFixed(1)+'kg':'未記録'}・体脂肪率 ${b.bf?b.bf+'%':'未記録'}（ボディタブの最新の記録を使います）`;
+  const ok=s['階級']||p.weak;
+  $('profSummary').innerHTML = ok ? `<b>${esc(s['階級']||'階級未設定')}</b> ・ ${esc(s['身長(cm)']||'—')}cm ・ ${b.w?b.w.toFixed(1)+'kg':'—'} ・ ${esc(p.stance||'')} ${esc(p.style||'')}<br><span class="muted">苦手：${esc((p.weak||[]).join('、')||'—')}</span><br><span class="muted">生活：起床${esc(p.wake||'—')} 就寝${esc(p.sleep||'—')} ・ ${esc(p.work||'')} ・ ジム ${esc((p.gymDays||[]).join('')||'—')} ${esc(p.gymTime||'')}</span>`
+    : '<span class="muted">まずは「編集」から体格・苦手・生活リズムを入れてください。</span>';
+  if(!ok) toggleProf(true);
+}
+async function saveProfile(){
+  const p={reach:num($('pfReach').value)||'',stance:pick('pfStance'),style:pick('pfStyle'),weak:multi('pfWeak'),weakText:$('pfWeakText').value,injury:$('pfInjury').value,
+    wake:$('pfWake').value,sleep:$('pfSleep').value,work:pick('pfWork'),workTime:$('pfWorkTime').value,gymDays:multi('pfGymDays'),gymTime:pick('pfGymTime'),run:pick('pfRun'),
+    days:+$('pfDays').value,min:+$('pfMin').value,place:pick('pfPlace')};
+  const cls=$('pfClass').value, o={'プロフィール':JSON.stringify(p),'身長(cm)':num($('pfH').value)??'','年齢':num($('pfAge').value)??'','階級':cls};
+  const cw=(CLASSES.find(c=>c[0]===cls)||[])[1]; if(cw && !num(DB.settings['目標体重(kg)'])) o['目標体重(kg)']=cw;
+  toast('保存中…'); const ai=DB.settings.__ai; DB.settings=await api('saveSettings',o)||Object.assign(DB.settings,o); DB.settings.__ai=ai;
+  toast('保存しました'); toggleProf(false); fillProfile();
+}
+async function makeMenu(){
+  if(!DB.settings.__ai) return toast('先に食事タブでAI設定をしてください');
+  const p=getProfile(); if(!DB.settings['階級'] && !(p.weak||[]).length) { toggleProf(true); return toast('先にプロフィールを入れてください'); }
+  const c=planCfg(), b=bodyNow();
+  const weeks=c.weigh? Math.round(diffDays(today(),c.weigh)/7*10)/10 : null;
+  const pains=activePains().map(r=>`${r['部位']}（${r['種類']}・痛み${r['痛み(0-10)']}）`);
+  const recent=DB.strength.slice(-15).map(r=>`${r['日付']} ${r['種目']} ${r['重量(kg)']||0}kg×${r['回数']}×${r['セット']}`);
+  const req={profile:p, height:DB.settings['身長(cm)'], age:DB.settings['年齢'], sex:DB.settings['性別']||'男性', cls:DB.settings['階級'], weight:b.w, bodyFat:b.bf,
+    contract:c.T, weighIn:c.weigh, weeksToWeighIn:weeks, mode:foodTarget().mode, pains, injury:p.injury, recent};
+  $('menuBtn').disabled=true; $('menuBtn').textContent='AIがメニューを作っています…（30秒ほど）';
+  try{
+    const m=await api('generateMenu',req); m.made=today();
+    const ai=DB.settings.__ai; DB.settings=await api('saveSettings',{'筋トレメニュー':JSON.stringify(m)})||Object.assign(DB.settings,{'筋トレメニュー':JSON.stringify(m)}); DB.settings.__ai=ai;
+    drawMenu(); toast('メニューができました'); $('menuOut').scrollIntoView({behavior:'smooth'});
+  }catch(e){ toast('作成に失敗：'+(e.message||e)); }
+  $('menuBtn').disabled=false; $('menuBtn').textContent='AIでメニューを作り直す';
+}
+function drawMenu(){
+  const m=getMenu();
+  $('menuDate').textContent = m? `${m.made} に作成` : '';
+  if(!m){ $('menuOut').innerHTML=''; return; }
+  $('menuBtn').textContent='AIでメニューを作り直す';
+  const W=(m.week||[]);
+  $('menuOut').innerHTML = `<div class="card hero"><h2><span class="dot"></span>今の時期の方針</h2><div style="font-size:14px;line-height:1.7">${esc(m.summary||'')}</div>
+      ${(m.policy||[]).length?`<ul style="font-size:13px;line-height:1.7;padding-left:18px;margin:8px 0 0">${m.policy.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</div>
+    <div class="card"><h2><span class="dot"></span>1週間の流れ</h2><div class="weekRow">${W.map(d=>`<div class="wd ${d.type&&d.type.includes('筋トレ')?'on':''}"><b>${esc(d.day)}</b><span>${esc(d.type||'')}</span></div>`).join('')}</div></div>
+    ${W.filter(d=>(d.exercises||[]).length).map((d,di)=>`<div class="card"><h2><span class="dot"></span>${esc(d.day)}曜 ${esc(d.type||'')} <span class="muted" style="font-weight:400;font-size:12px;margin-left:auto">${esc(d.time||'')} ・ ${esc(d.duration||'')}</span></h2>
+      <div class="focus" style="margin-bottom:8px">${esc(d.focus||'')}</div>
+      <div class="list">${d.exercises.map((x,i)=>`<div class="item"><div class="t"><b>${esc(x.name)}</b> <span class="tag">${esc(x.part||'')}</span>
+        <div style="font-size:13px;margin-top:2px">${esc(x.sets)}セット × ${esc(x.reps)} ・ 休憩${esc(x.rest||'')}</div>
+        ${x.how?`<div class="s">やり方：${esc(x.how)}</div>`:''}${x.why?`<div class="s" style="color:var(--gold)">ねらい：${esc(x.why)}</div>`:''}</div>
+        <button class="btn sm ghost" onclick="logEx('${esc(x.name).replace(/'/g,'')}','${esc(x.part||'').replace(/'/g,'')}')">記録</button></div>`).join('')}</div></div>`).join('')}
+    ${(m.cautions||[]).length?`<div class="card"><h2><span class="dot"></span>注意点</h2><ul style="font-size:13px;line-height:1.7;padding-left:18px;margin:0">${m.cautions.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}`;
+}
+function logEx(name,part){
+  document.querySelector('#segPhys [data-v=str]').click(); $('sname').value=name;
+  const map={'脚':'脚','下半身':'脚','胸':'胸','背中':'背中','肩':'肩','腕':'腕','体幹':'体幹','首':'体幹','全身':'全身'};
+  const k=Object.keys(map).find(k=>part.includes(k)); if(k) setSingle('spart',map[k]);
+  $('skg').focus(); window.scrollTo(0,0);
+}
+
 /* ================= 保存・削除 ================= */
 async function save(key, rec){
   toast('保存中…');
@@ -1968,7 +2108,7 @@ function tReset(){ clearInterval(T.iv); releaseLock(); T={...T,run:false,phase:'
 function render(p){
   if(p==='home') renderHome();
   if(p==='body'){ drawWeight(); renderPain(); if(document.querySelector('#segBody .on').dataset.v==='plan') drawPlan(); }
-  if(p==='phys'){ drawRun(); drawStr(); }
+  if(p==='phys'){ drawRun(); drawStr(); if(document.querySelector('#segPhys .on').dataset.v==='menu'){ fillProfile(); drawMenu(); } }
   if(p==='gym') renderGym();
   if(p==='food'){ renderFood(); if(document.querySelector('#segFood .on').dataset.v==='ana') drawFoodAna(); }
   if(p==='sleep'){ renderSleepRec(); const v=document.querySelector('#segSleep .on').dataset.v; if(v==='ana') drawSleepAna(); if(v==='guide') drawGuide(); if(v==='prof') drawProf(); }
@@ -2014,6 +2154,7 @@ const MOCK = (function(){
     deleteRecord:()=>true, updateField:()=>true,
     analyzeFood:r=>({items:[{name:'ご飯',amount:'200g',meal:'',kcal:312,protein:5,fat:0.6,carbs:74},{name:'鶏の照り焼き',amount:'1枚',meal:'',kcal:280,protein:24,fat:15,carbs:9}],comment:'たんぱく質がしっかりとれています。'}),
     saveApiKey:()=>true,
+    generateMenu:()=>({summary:'計量まで8週以上あるので、筋力とパワーの土台作りの時期です。',policy:['大きな種目を週2回','スタミナはジム練習で'],week:[{day:'月',type:'筋トレA',time:'6:30〜7:15',duration:'45分',focus:'下半身のパワー',exercises:[{name:'スクワット',part:'脚',sets:4,reps:'5回',rest:'2分',how:'しゃがむ深さは太ももが床と平行',why:'踏み込みとパンチ力'},{name:'メディシンボール回旋投げ',part:'体幹',sets:3,reps:'左右6回',rest:'60秒',how:'腰からひねって壁に投げる',why:'パンチの回旋パワー'}]},{day:'火',type:'ジム練習',exercises:[]},{day:'水',type:'休み',exercises:[]},{day:'木',type:'筋トレB',time:'7:00',duration:'45分',focus:'肩の持久力',exercises:[{name:'懸垂',part:'背中',sets:3,reps:'限界-1回',rest:'90秒',how:'反動を使わない',why:'引きの強さ'}]},{day:'金',type:'ジム練習',exercises:[]},{day:'土',type:'ジム練習',exercises:[]},{day:'日',type:'休み',exercises:[]}],cautions:['痛みが出たら中止']}),
     lookupBarcode:c=>c.endsWith('0')?{found:false,code:c}:{found:true,code:c,source:'Open Food Facts',name:'テスト プロテインバー',basis:'1本（40g）',kcal:180,protein:15,fat:7,carbs:16},
     readLabel:()=>({name:'ポテトチップス',basis:'1袋(60g)当たり',kcal:336,protein:3.2,fat:21.6,carbs:32}), readBarcodeAI:()=> '4901234567891',
     saveSettings:o=>Object.assign(db.settings,o), searchPlace:q=>[{name:q,admin:'東京都',country:'日本',lat:35.7,lon:139.7}]
