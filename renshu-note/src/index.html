@@ -211,6 +211,10 @@ body.navTop main{padding-top:58px}
 .grid4 input{padding:8px 6px;font-size:15px}
 .aiItem{background:var(--card2);border-radius:12px;padding:8px 10px;margin-bottom:8px}
 .aiItem input{background:var(--card)}
+.ilRow{display:flex;align-items:center;justify-content:center;gap:4px;background:var(--card2);border-radius:14px;padding:8px 4px}
+.ilf{flex:1;max-width:150px;text-align:center}.ilf svg{width:100%;height:auto;display:block}.ilf span{font-size:11px;color:var(--sub)}
+.ilArrow{font-size:22px;color:var(--red);font-weight:700}
+.howBtn{background:none;border:1px solid var(--line);color:var(--gold);border-radius:999px;padding:3px 9px;font-size:11.5px;margin-left:6px;cursor:pointer}
 </style>
 </head>
 <body data-k="<?= key ?>" data-bc="<?= bc ?>" data-mode="<?= mode ?>">
@@ -653,6 +657,14 @@ body.navTop main{padding-top:58px}
 
   <div id="phys-run">
     <div class="card">
+      <h2><span class="dot"></span>走りメニュー（AI）<span class="muted" id="runMenuDate" style="font-weight:400;font-size:11px;margin-left:auto"></span></h2>
+      <div class="muted" style="font-size:12.5px;line-height:1.6">予定・計量日・ケガ・最近の記録から、1週間の走りメニューを作ります。</div>
+      <label class="f">今いちばん伸ばしたいこと</label>
+      <div class="chips" id="runGoal"><button class="chip on">スタミナの土台</button><button class="chip">ラウンドを戦い抜く持久力</button><button class="chip">ダッシュ力・瞬発力</button><button class="chip">減量のため</button><button class="chip">疲れを抜く</button></div>
+      <button class="btn" id="runBtn" onclick="makeRunMenu()">AIで走りメニューを作る</button>
+      <div id="runOut"></div>
+    </div>
+    <div class="card">
       <h2><span class="dot"></span>タイム・ペースの推移</h2>
       <div class="chips" id="runFilter" style="margin-bottom:8px"></div>
       <div class="chartbox"><canvas id="cRun"></canvas></div>
@@ -688,7 +700,7 @@ body.navTop main{padding-top:58px}
   <div id="phys-str" style="display:none">
     <div class="card">
       <h2><span class="dot"></span>記録する</h2>
-      <label class="f">種目</label>
+      <label class="f">種目 <button class="howBtn" onclick="howFromInput()">📖 やり方を見る</button></label>
       <input id="sname" list="exList" placeholder="例：スクワット">
       <datalist id="exList"></datalist>
       <label class="f">部位</label>
@@ -923,6 +935,15 @@ body.navTop main{padding-top:58px}
   </div>
 </div>
 
+<!-- やり方モーダル -->
+<div class="modal" id="mHow">
+  <div class="sheet">
+    <h3 id="howTitle">やり方</h3>
+    <div id="howBody" style="margin-top:10px"></div>
+    <button class="btn ghost" onclick="closeM('mHow')">閉じる</button>
+  </div>
+</div>
+
 <!-- 確認モーダル -->
 <div class="modal" id="mConfirm" style="align-items:center;padding:20px">
   <div class="sheet" style="border-radius:18px;max-width:360px">
@@ -967,7 +988,7 @@ function api(fn, ...args){
 /* チップ／顔ボタン（単一選択） */
 function single(id){ const el=$(id); el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!el.contains(b))return; el.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); }); }
 function pick(id){ const b=$(id).querySelector('.on'); return b ? (b.dataset.v || b.textContent.trim()) : ''; }
-['timing','cond','runType','spart','stance','otype','sscore','ptype'].forEach(single);
+['timing','cond','runType','runGoal','spart','stance','otype','sscore','ptype'].forEach(single);
 
 /* セグメント切替 */
 function seg(id, prefix, cb){
@@ -1290,7 +1311,7 @@ function drawStr(){
   const isBW = rs.length && rs.every(r=>!(num(r['重量(kg)'])>0));
   chart('cStr',{type:'line',data:{labels:ks.map(md),datasets:[{data:ks.map(k=>+by[k].toFixed(1)),borderColor:cv('--green'),backgroundColor:alpha(cv('--green'),.15),fill:true,tension:.3,pointRadius:3}]},
     options:{scales:{x:{grid:{display:false}},y:{title:{display:true,text:isBW?'総回数':'推定1RM (kg)'}}}}});
-  $('strList').innerHTML = DB.strength.slice().reverse().slice(0,25).map(r=>`<div class="item"><div class="t"><b>${esc(r['種目'])}</b> <span class="tag">${esc(r['部位'])}</span> ${num(r['重量(kg)'])?esc(r['重量(kg)'])+'kg × ':''}${esc(r['回数'])}回 × ${esc(r['セット'])}set
+  $('strList').innerHTML = DB.strength.slice().reverse().slice(0,25).map(r=>`<div class="item"><div class="t"><b>${esc(r['種目'])}</b> <span class="tag">${esc(r['部位'])}</span><button class="howBtn" onclick="openHow('${esc(r['種目']).replace(/'/g,'')}')">やり方</button> ${num(r['重量(kg)'])?esc(r['重量(kg)'])+'kg × ':''}${esc(r['回数'])}回 × ${esc(r['セット'])}set
     <div class="s">${esc(r['日付'])} ・ RPE${esc(r['RPE(1-10)'])} ${esc(r['メモ']||'')}</div></div><button class="del" onclick="del('strength','${r.ID}')">✕</button></div>`).join('') || '<div class="empty">まだ記録がありません</div>';
 }
 async function saveStr(){
@@ -2069,14 +2090,14 @@ function renderWeekHome(){
   const p=getProfile(), menu=getMenu(), c=planCfg(), notes={}; DB.cal.forEach(r=>(notes[r['日付']]=notes[r['日付']]||[]).push(r));
   if(!p.schedule && !Object.keys(getOverrides()).length){ $('homeWeek').innerHTML='<div class="muted" style="font-size:13px">フィジカル →「メニュー作成」→ プロフィールで、基本の1週間の予定を入れると、ここに日付つきで表示されます。</div>'; return; }
   let h=''; for(let i=0;i<7;i++){ const d=addDays(today(),i), x=scheduleFor(d)||dayDefault(), dt=dOf(d), dow=DOWS[(dt.getDay()+6)%7];
-    const mw=(menu&&menu.week||[]).find(w=>w.day===dow), ph=phaseOn(c,d), nt=notes[d]||[];
+    const mw=(menu&&menu.week||[]).find(w=>w.day===dow), rw=((getRunMenu()||{}).week||[]).find(w=>w.day===dow), ph=phaseOn(c,d), nt=notes[d]||[];
     const unset = x.work==='日勤'&&!x.start&&!x.leave&&!(x.plans||[]).length&&!x.memo;
     const work = unset?'<span class="muted" style="font-size:12px">未設定</span>': x.work==='休み'?'<span class="tag green">休み</span>':`<span class="tag">${esc(x.work)}</span>${x.start?` ${esc(x.start)}〜${esc(x.end||'')}`:''}`;
     const plans=(x.plans||[]).map(v=>`<span class="tag ${v==='スパー'?'red':v==='完全休養'?'green':'gold'}">${esc(v)}${(v==='ジム練習'||v==='スパー')&&x.gymTime?' '+esc(x.gymTime):''}</span>`).join('');
     h+=`<div class="hwRow${i===0?' today':''}" onclick="openSched('${d}')"><div class="hwDate"><b>${dt.getMonth()+1}/${dt.getDate()}</b><span class="${dow==='土'?'sat':dow==='日'?'sun':''}">${dow}</span></div>
       <div class="hwBody"><div>${work} ${x._ov?'<span class="tag red">変更</span>':''}${ph==='weigh'?'<span class="tag" style="background:#9b5de5;color:#fff">計量</span>':ph==='fight'?'<span class="tag" style="background:#3ecf8e;color:#fff">試合</span>':''}</div>
       ${x.work!=='休み'&&(x.leave||x.home)?`<div class="s">出発 ${esc(x.leave||'—')} ／ 帰宅 ${esc(x.home||'—')}</div>`:''}
-      <div style="margin-top:3px">${plans}${mw&&(mw.exercises||[]).length?`<span class="tag red">💪 ${esc(mw.type)}${mw.time?' '+esc(mw.time):''}</span>`:''}</div>
+      <div style="margin-top:3px">${plans}${mw&&(mw.exercises||[]).length?`<span class="tag red">💪 ${esc(mw.type)}${mw.time?' '+esc(mw.time):''}</span>`:''}${rw&&num(rw.distance)?`<span class="tag gold">🏃 ${esc(rw.type)} ${esc(rw.distance)}km</span>`:''}</div>
       ${x.memo||nt.length?`<div class="s">${esc([x.memo].concat(nt.map(r=>r['内容'])).filter(Boolean).join('・'))}</div>`:''}</div></div>`; }
   $('homeWeek').innerHTML=h;
 }
@@ -2160,7 +2181,7 @@ function drawMenu(){
     <div class="card"><h2><span class="dot"></span>1週間の流れ</h2><div class="weekRow">${W.map(d=>`<div class="wd ${d.type&&d.type.includes('筋トレ')?'on':''}"><b>${esc(d.day)}</b><span>${esc(d.type||'')}</span></div>`).join('')}</div></div>
     ${W.filter(d=>(d.exercises||[]).length).map((d,di)=>`<div class="card"><h2><span class="dot"></span>${esc(d.day)}曜 ${esc(d.type||'')} <span class="muted" style="font-weight:400;font-size:12px;margin-left:auto">${esc(d.time||'')} ・ ${esc(d.duration||'')}</span></h2>
       <div class="focus" style="margin-bottom:8px">${esc(d.focus||'')}</div>
-      <div class="list">${d.exercises.map((x,i)=>`<div class="item"><div class="t"><b>${esc(x.name)}</b> <span class="tag">${esc(x.part||'')}</span>
+      <div class="list">${d.exercises.map((x,i)=>`<div class="item"><div class="t"><b>${esc(x.name)}</b> <span class="tag">${esc(x.part||'')}</span><button class="howBtn" onclick="howMenu(${W.indexOf(d)},${i})">📖 やり方</button>
         <div style="font-size:13px;margin-top:2px">${esc(x.sets)}セット × ${esc(x.reps)} ・ 休憩${esc(x.rest||'')}</div>
         ${x.how?`<div class="s">やり方：${esc(x.how)}</div>`:''}${x.why?`<div class="s" style="color:var(--gold)">ねらい：${esc(x.why)}</div>`:''}</div>
         <button class="btn sm ghost" onclick="logEx('${esc(x.name).replace(/'/g,'')}','${esc(x.part||'').replace(/'/g,'')}')">記録</button></div>`).join('')}</div></div>`).join('')}
@@ -2171,6 +2192,136 @@ function logEx(name,part){
   const map={'脚':'脚','下半身':'脚','胸':'胸','背中':'背中','肩':'肩','腕':'腕','体幹':'体幹','首':'体幹','全身':'全身'};
   const k=Object.keys(map).find(k=>part.includes(k)); if(k) setSingle('spart',map[k]);
   $('skg').focus(); window.scrollTo(0,0);
+}
+
+/* ================= 種目のイラスト（棒人間で動きを図解） ================= */
+// 角度は「右=0、上=90、下=-90」。足首→ひざ→腰→肩→ひじ→手 の順につなぐ
+const SEG={shin:24,thigh:24,torso:32,upper:17,fore:16};
+function pt(p,a,l){ const r=a*Math.PI/180; return [p[0]+Math.cos(r)*l, p[1]-Math.sin(r)*l]; }
+function figure(P){
+  const ank=P.ank||[60,110], knee=pt(ank,P.a1,SEG.shin), hip=pt(knee,P.a2,SEG.thigh), sh=pt(hip,P.a3,SEG.torso);
+  const head=pt(sh,P.a3,10), el=pt(sh,P.a4,SEG.upper), hand=pt(el,P.a5,SEG.fore);
+  let g='';
+  const L=(a,b,w,o)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="currentColor" stroke-width="${w||5}" stroke-linecap="round" opacity="${o||1}"/>`;
+  if(P.b1!=null){ const k2=pt(hip,P.b2,SEG.thigh), a2=pt(k2,P.b1,SEG.shin); g+=L(hip,k2,5,.45)+L(k2,a2,5,.45); }
+  if(P.c4!=null){ const e2=pt(sh,P.c4,SEG.upper), h2=pt(e2,P.c5,SEG.fore); g+=L(sh,e2,4,.45)+L(e2,h2,4,.45); }
+  g+=L(ank,knee)+L(knee,hip)+L(hip,sh,6)+L(sh,el,4.5)+L(el,hand,4.5);
+  const at=P.eqAt==='sh'?sh:P.eqAt==='hip'?hip:hand;
+  if(P.eq==='bar') g+=`<line x1="${at[0]-16}" y1="${at[1]}" x2="${at[0]+16}" y2="${at[1]}" stroke="var(--sub)" stroke-width="3"/><circle cx="${at[0]}" cy="${at[1]}" r="8" fill="none" stroke="var(--red)" stroke-width="4"/>`;
+  if(P.eq==='db') g+=`<rect x="${at[0]-7}" y="${at[1]-3}" width="14" height="6" rx="2" fill="var(--red)"/>`;
+  if(P.eq==='ball') g+=`<circle cx="${at[0]}" cy="${at[1]}" r="7" fill="var(--gold)"/>`;
+  if(P.eq==='kb') g+=`<circle cx="${at[0]}" cy="${at[1]+5}" r="6" fill="var(--red)"/><path d="M${at[0]-4} ${at[1]+1} q4 -7 8 0" stroke="var(--red)" stroke-width="2" fill="none"/>`;
+  g+=`<circle cx="${head[0].toFixed(1)}" cy="${head[1].toFixed(1)}" r="7.5" fill="currentColor"/>`;
+  return g;
+}
+function scene(P){
+  let s='<line x1="4" y1="112" x2="116" y2="112" stroke="var(--line)" stroke-width="2"/>';
+  if(P.bench) s+=`<rect x="${P.bench[0]}" y="${P.bench[1]}" width="${P.bench[2]}" height="7" rx="3" fill="var(--line)"/><rect x="${P.bench[0]+6}" y="${P.bench[1]+7}" width="4" height="${112-P.bench[1]-7}" fill="var(--line)"/><rect x="${P.bench[0]+P.bench[2]-10}" y="${P.bench[1]+7}" width="4" height="${112-P.bench[1]-7}" fill="var(--line)"/>`;
+  if(P.box) s+=`<rect x="${P.box[0]}" y="${P.box[1]}" width="${P.box[2]}" height="${112-P.box[1]}" rx="3" fill="var(--line)"/>`;
+  if(P.pull) s+=`<line x1="20" y1="${P.pull}" x2="100" y2="${P.pull}" stroke="var(--sub)" stroke-width="3"/>`;
+  return s;
+}
+const ILLUS={
+  squat:{n:'スクワット',f:[{a1:90,a2:90,a3:90,a4:-150,a5:60,eq:'bar',eqAt:'sh'},{a1:62,a2:170,a3:58,a4:-150,a5:40,eq:'bar',eqAt:'sh'}],
+    tip:['足は肩幅、つま先はやや外向き','胸を張ったまま、お尻を後ろに引いてしゃがむ','太ももが床と平行まで下げ、かかとで押して立つ']},
+  deadlift:{n:'デッドリフト',f:[{a1:75,a2:120,a3:30,a4:-90,a5:-90,eq:'bar'},{a1:90,a2:90,a3:90,a4:-90,a5:-90,eq:'bar'}],
+    tip:['バーをすねに近づけて立つ','背中をまっすぐのまま、お尻を引いてバーを握る','床を押す意識で、腰と肩を同時に持ち上げる']},
+  bench:{n:'ベンチプレス',f:[{ank:[20,110],a1:80,a2:-5,a3:0,a4:90,a5:90,eq:'bar',bench:[34,82,70]},{ank:[20,110],a1:80,a2:-5,a3:0,a4:-125,a5:75,eq:'bar',bench:[34,82,70]}],
+    tip:['肩甲骨を寄せて、胸を張ってベンチに寝る','バーを胸の一番高いところまでゆっくり下ろす','足で床を押しながら、まっすぐ押し上げる']},
+  pullup:{n:'懸垂',f:[{ank:[60,95],a1:10,a2:170,a3:90,a4:90,a5:90,pull:22},{ank:[60,62],a1:10,a2:170,a3:90,a4:-110,a5:80,pull:22}],
+    tip:['肩幅より少し広くバーを握る','肩をすくめず、胸をバーに近づけるように引く','反動を使わず、ゆっくり下ろす']},
+  pushup:{n:'腕立て伏せ',f:[{ank:[14,110],a1:12,a2:12,a3:12,a4:-90,a5:-90},{ank:[14,110],a1:4,a2:4,a3:4,a4:-150,a5:-40}],
+    tip:['手は肩幅より少し広く、体は頭からかかとまで一直線','ひじを斜め後ろに曲げて、胸を床に近づける','お腹とお尻を締めたまま押し上げる']},
+  lunge:{n:'ランジ',f:[{a1:90,a2:90,a3:90,a4:-90,a5:-90,b2:-90,b1:-90},{ank:[78,110],a1:90,a2:180,a3:90,a4:-90,a5:-90,b2:-115,b1:-180}],
+    tip:['大きく一歩前に踏み出す','後ろのひざを床すれすれまで下ろす','前の足のかかとで押して戻る']},
+  split_squat:{n:'ブルガリアンスクワット',f:[{ank:[70,110],a1:90,a2:90,a3:88,a4:-90,a5:-90,eq:'db',b2:-120,b1:-150,box:[8,86,26]},{ank:[70,110],a1:70,a2:160,a3:75,a4:-90,a5:-90,eq:'db',b2:-100,b1:-175,box:[8,86,26]}],
+    tip:['後ろ足をベンチに乗せ、前足は大きく前へ','上体をやや前に傾け、まっすぐ下にしゃがむ','前足のかかとで押して立つ。左右行う']},
+  plank:{n:'プランク',f:[{ank:[14,110],a1:10,a2:10,a3:10,a4:-90,a5:0},{ank:[14,110],a1:10,a2:10,a3:10,a4:-90,a5:0}],
+    tip:['ひじは肩の真下、体は一直線','お腹を締めて、腰が反ったり落ちたりしないように','呼吸を止めずに時間キープ']},
+  mb_throw:{n:'メディシンボール投げ',f:[{a1:85,a2:100,a3:80,a4:-120,a5:-150,eq:'ball'},{a1:95,a2:80,a3:95,a4:10,a5:20,eq:'ball'}],
+    tip:['壁に対して横向きに立ち、ボールを後ろの腰に構える','後ろ足を蹴り、腰→肩の順にひねる','腕ではなく体のひねりで壁に投げる（パンチと同じ）']},
+  mb_slam:{n:'メディシンボールスラム',f:[{a1:90,a2:90,a3:95,a4:100,a5:95,eq:'ball'},{a1:65,a2:160,a3:30,a4:-70,a5:-80,eq:'ball'}],
+    tip:['ボールを頭の上に持ち上げ、つま先立ちに','お腹を締めて、全身で床に叩きつける','ひざを軽く曲げてキャッチし、すぐ繰り返す']},
+  hip_thrust:{n:'ヒップスラスト',f:[{ank:[92,110],a1:110,a2:200,a3:180,a4:-60,a5:0,eq:'bar',eqAt:'hip',bench:[4,80,30]},{ank:[92,110],a1:95,a2:175,a3:175,a4:-60,a5:0,eq:'bar',eqAt:'hip',bench:[4,80,30]}],
+    tip:['肩甲骨の下あたりをベンチにのせる','かかとで押して、お尻を締めながら腰を上げる','肩からひざまで一直線で一瞬止める']},
+  shoulder_press:{n:'ショルダープレス',f:[{a1:90,a2:90,a3:90,a4:-60,a5:95,eq:'db'},{a1:90,a2:90,a3:90,a4:85,a5:90,eq:'db'}],
+    tip:['ダンベルを肩の高さで構える','お腹を締め、腰を反らさずに真上に押す','ゆっくり肩の高さまで戻す']},
+  kb_swing:{n:'ケトルベルスイング',f:[{a1:75,a2:125,a3:35,a4:-100,a5:-110,eq:'kb'},{a1:90,a2:90,a3:92,a4:0,a5:0,eq:'kb'}],
+    tip:['足を肩幅より広く、ケトルベルを股の間に引く','お尻を勢いよく前に突き出して振り上げる','腕で持ち上げず、胸の高さまで。腰の力で振る']},
+  box_jump:{n:'ボックスジャンプ',f:[{ank:[30,110],a1:65,a2:160,a3:55,a4:-130,a5:-120},{ank:[82,90],a1:70,a2:150,a3:70,a4:20,a5:30,box:[64,90,44]}],
+    tip:['腕を後ろに振ってしゃがむ','腕を振り上げながら一気に跳ぶ','ひざを軽く曲げて静かに着地。降りるときは歩いて']},
+  row:{n:'ダンベルロウ',f:[{a1:80,a2:110,a3:20,a4:-90,a5:-90,eq:'db'},{a1:80,a2:110,a3:20,a4:-160,a5:-80,eq:'db'}],
+    tip:['上体を前に倒し、背中はまっすぐ','ひじを後ろに引き、肩甲骨を寄せる','ゆっくり下ろす。片手ずつでもOK']},
+};
+function guessIllus(name){
+  const n=String(name||'');
+  const R=[[/ブルガリアン|スプリット/,'split_squat'],[/ジャンプ|ボックス/,'box_jump'],[/スクワット/,'squat'],[/デッド|ルーマニアン/,'deadlift'],[/ベンチ/,'bench'],[/懸垂|チンニング|プルアップ|ラットプル/,'pullup'],
+    [/腕立て|プッシュアップ/,'pushup'],[/ランジ/,'lunge'],[/プランク/,'plank'],[/スラム/,'mb_slam'],[/メディシン|ボール投げ|回旋/,'mb_throw'],[/ヒップスラスト|ヒップリフト|ブリッジ/,'hip_thrust'],
+    [/ショルダープレス|オーバーヘッド|プレス/,'shoulder_press'],[/スイング|ケトル/,'kb_swing'],[/ロウ|ローイング/,'row']];
+  const m=R.find(r=>r[0].test(n)); return m?m[1]:'';
+}
+function illusSVG(key){
+  const I=ILLUS[key]; if(!I) return '';
+  const fr=I.f.map((P,i)=>`<div class="ilf"><svg viewBox="0 0 120 120" style="color:var(--text)">${scene(P)}${figure(P)}</svg><span>${I.f.length>1&&key!=='plank'?(i?'② 終わり':'① 始め'):'この姿勢をキープ'}</span></div>`);
+  return `<div class="ilRow">${key==='plank'?fr[0]:fr.join('<div class="ilArrow">→</div>')}</div>`;
+}
+const YT=()=>'https:'+'/'+'/www.youtube.com/results?search_query=';
+function openHow(name, key, steps, how){
+  key=key&&ILLUS[key]?key:guessIllus(name);
+  const I=ILLUS[key];
+  const st=(steps&&steps.length?steps:(I?I.tip:[])).map((t,i)=>`<div class="item"><span class="tag gold">${i+1}</span><div class="t">${esc(t)}</div></div>`).join('');
+  $('howTitle').textContent=name;
+  $('howBody').innerHTML=`${I?illusSVG(key):'<div class="muted" style="font-size:13px">この種目のイラストはまだありません。下の動画で確認してください。</div>'}
+    ${how?`<div class="focus" style="margin-top:10px">${esc(how)}</div>`:''}
+    <div class="list" style="margin-top:8px">${st}</div>
+    <a class="btn" style="display:block;text-align:center;text-decoration:none;background:#ff0033" href="${YT()+encodeURIComponent(name+' やり方 フォーム')}" target="_blank" rel="noopener">▶ YouTubeでやり方を見る</a>`;
+  $('mHow').classList.add('on');
+}
+
+function howFromInput(){ const n=$('sname').value.trim(); if(!n) return toast('種目を入力するか選んでください'); openHow(n); }
+function howMenu(di,i){ const x=((getMenu()||{}).week||[])[di].exercises[i]; openHow(x.name, x.illust, x.steps, x.how); }
+
+/* ================= ロードワーク：AI走りメニュー ================= */
+function getRunMenu(){ try{ return JSON.parse(DB.settings['走りメニュー']||'null'); }catch(e){ return null; } }
+async function makeRunMenu(){
+  if(!DB.settings.__ai) return toast('先に食事タブでAI設定をしてください');
+  const p=getProfile(), c=planCfg(), b=bodyNow();
+  const weeks=c.weigh? Math.round(diffDays(today(),c.weigh)/7*10)/10 : null;
+  const pains=activePains().map(r=>`${r['部位']}（${r['種類']}・痛み${r['痛み(0-10)']}）`);
+  const recent=DB.run.slice(-15).map(r=>`${r['日付']} ${r['種類']} ${r['距離(km)']}km ${r['タイム(秒)']?fmtSec(r['タイム(秒)']):''}${num(r['距離(km)'])&&num(r['タイム(秒)'])?' ('+fmtSec(r['タイム(秒)']/r['距離(km)'])+'/km)':''} RPE${r['RPE(1-10)']}`);
+  const m=getMenu(); const strDays=m? (m.week||[]).filter(w=>(w.exercises||[]).length).map(w=>w.day+':'+w.type) : [];
+  const req={goal:pick('runGoal'), profile:{weak:p.weak, wake:p.wake, bed:p.bed, injury:p.injury}, cls:DB.settings['階級'], weight:b.w, age:DB.settings['年齢'],
+    weighIn:c.weigh, weeksToWeighIn:weeks, mode:foodTarget().mode, schedule:p.schedule||null,
+    upcoming7days:[0,1,2,3,4,5,6].map(i=>{ const d=addDays(today(),i); return Object.assign({date:d, dow:DOWS[(dOf(d).getDay()+6)%7]}, scheduleFor(d)||{}); }),
+    strengthDays:strDays, pains, recent};
+  $('runBtn').disabled=true; $('runBtn').textContent='AIが走りメニューを作っています…（30秒ほど）';
+  try{
+    const r=await api('generateRunMenu',req); r.made=today();
+    await saveSettingsKV({'走りメニュー':JSON.stringify(r)});
+    drawRunMenu(); toast('走りメニューができました');
+  }catch(e){ toast('作成に失敗：'+(e.message||e)); }
+  $('runBtn').disabled=false; $('runBtn').textContent='AIで走りメニューを作り直す';
+}
+const RUN_T=['ロード','インターバル','ダッシュ','坂ダッシュ','トレッドミル'];
+function drawRunMenu(){
+  const m=getRunMenu();
+  $('runMenuDate').textContent = m? `${m.made} に作成` : '';
+  if(!m){ $('runOut').innerHTML=''; return; }
+  $('runBtn').textContent='AIで走りメニューを作り直す';
+  const W=m.week||[], tot=W.reduce((a,d)=>a+(num(d.distance)||0),0);
+  $('runOut').innerHTML=`<div class="focus" style="margin:10px 0">${esc(m.summary||'')}<div class="muted" style="font-size:12px;margin-top:4px">1週間の合計 約${tot.toFixed(1)}km</div></div>
+    <div class="weekRow">${W.map(d=>`<div class="wd ${num(d.distance)?'on':''}"><b>${esc(d.day)}</b><span>${esc(d.type||'')}</span>${num(d.distance)?`<span>${esc(d.distance)}km</span>`:''}</div>`).join('')}</div>
+    <div class="list" style="margin-top:10px">${W.filter(d=>num(d.distance)||d.detail&&!/休/.test(d.type||'')).map(d=>{
+      const rt=RUN_T.find(t=>(d.type||'').includes(t))||'ロード';
+      return `<div class="item"><div class="t"><b>${esc(d.day)}曜</b> <span class="tag gold">${esc(d.type||'')}</span> ${num(d.distance)?esc(d.distance)+'km':''} <span class="muted" style="font-size:12px">${esc(d.time||'')}${d.duration?' ・ '+esc(d.duration):''}</span>
+        ${d.detail?`<div style="font-size:13px;margin-top:3px;line-height:1.6">${esc(d.detail)}</div>`:''}
+        ${d.pace?`<div class="s">ペース・強さ：${esc(d.pace)}</div>`:''}${d.why?`<div class="s" style="color:var(--gold)">ねらい：${esc(d.why)}</div>`:''}</div>
+        <button class="btn sm ghost" onclick="logRun('${rt}',${num(d.distance)||0})">記録</button></div>`; }).join('')}</div>
+    ${(m.cautions||[]).length?`<ul style="font-size:12.5px;line-height:1.7;padding-left:18px;margin:8px 0 0;color:var(--sub)">${m.cautions.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`;
+}
+function logRun(type,dist){
+  setSingle('runType',type); if(dist) $('rdist').value=dist; calcPace();
+  $('rdist').scrollIntoView({behavior:'smooth',block:'center'}); setTimeout(()=>$('rmin').focus(),400);
 }
 
 /* ================= 保存・削除 ================= */
@@ -2269,7 +2420,7 @@ function tReset(){ clearInterval(T.iv); releaseLock(); T={...T,run:false,phase:'
 function render(p){
   if(p==='home') renderHome();
   if(p==='body'){ drawWeight(); renderPain(); if(document.querySelector('#segBody .on').dataset.v==='plan') drawPlan(); }
-  if(p==='phys'){ drawRun(); drawStr(); if(document.querySelector('#segPhys .on').dataset.v==='menu'){ fillProfile(); drawMenu(); } }
+  if(p==='phys'){ drawRun(); drawRunMenu(); drawStr(); if(document.querySelector('#segPhys .on').dataset.v==='menu'){ fillProfile(); drawMenu(); } }
   if(p==='gym') renderGym();
   if(p==='food'){ renderFood(); if(document.querySelector('#segFood .on').dataset.v==='ana') drawFoodAna(); }
   if(p==='sleep'){ renderSleepRec(); const v=document.querySelector('#segSleep .on').dataset.v; if(v==='ana') drawSleepAna(); if(v==='guide') drawGuide(); if(v==='prof') drawProf(); }
@@ -2315,6 +2466,7 @@ const MOCK = (function(){
     deleteRecord:()=>true, updateField:()=>true,
     analyzeFood:r=>({items:[{name:'ご飯',amount:'200g',meal:'',kcal:312,protein:5,fat:0.6,carbs:74},{name:'鶏の照り焼き',amount:'1枚',meal:'',kcal:280,protein:24,fat:15,carbs:9}],comment:'たんぱく質がしっかりとれています。'}),
     saveApiKey:()=>true,
+    generateRunMenu:()=>({summary:'計量まで8週以上あるので、まずはゆっくり長く走ってスタミナの土台を作る時期です。',week:[{day:'月',type:'ロード',time:'6:00',distance:6,duration:'40分',detail:'会話できるペースでジョグ',pace:'6:30/km前後',why:'スタミナの土台'},{day:'火',type:'ジム練習',distance:0},{day:'水',type:'インターバル',time:'6:00',distance:5,duration:'35分',detail:'アップ2km→3分速く+1分ジョグ×6本→ダウン',pace:'3分はRPE8',why:'ラウンドの持久力'},{day:'木',type:'休み',distance:0},{day:'金',type:'ジム練習',distance:0},{day:'土',type:'ダッシュ',time:'7:00',distance:3,duration:'30分',detail:'ジョグ後に30mダッシュ×8本',pace:'全力・休憩は歩いて戻る',why:'瞬発力'},{day:'日',type:'休み',distance:0}],cautions:['スパーの前日は強く走らない']}),
     generateMenu:()=>({summary:'計量まで8週以上あるので、筋力とパワーの土台作りの時期です。',policy:['大きな種目を週2回','スタミナはジム練習で'],week:[{day:'月',type:'筋トレA',time:'6:30〜7:15',duration:'45分',focus:'下半身のパワー',exercises:[{name:'スクワット',part:'脚',sets:4,reps:'5回',rest:'2分',how:'しゃがむ深さは太ももが床と平行',why:'踏み込みとパンチ力'},{name:'メディシンボール回旋投げ',part:'体幹',sets:3,reps:'左右6回',rest:'60秒',how:'腰からひねって壁に投げる',why:'パンチの回旋パワー'}]},{day:'火',type:'ジム練習',exercises:[]},{day:'水',type:'休み',exercises:[]},{day:'木',type:'筋トレB',time:'7:00',duration:'45分',focus:'肩の持久力',exercises:[{name:'懸垂',part:'背中',sets:3,reps:'限界-1回',rest:'90秒',how:'反動を使わない',why:'引きの強さ'}]},{day:'金',type:'ジム練習',exercises:[]},{day:'土',type:'ジム練習',exercises:[]},{day:'日',type:'休み',exercises:[]}],cautions:['痛みが出たら中止']}),
     lookupBarcode:c=>c.endsWith('0')?{found:false,code:c}:{found:true,code:c,source:'Open Food Facts',name:'テスト プロテインバー',basis:'1本（40g）',kcal:180,protein:15,fat:7,carbs:16},
     readLabel:()=>({name:'ポテトチップス',basis:'1袋(60g)当たり',kcal:336,protein:3.2,fat:21.6,carbs:32}), readBarcodeAI:()=> '4901234567891',
