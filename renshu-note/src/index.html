@@ -59,7 +59,8 @@ input,select,textarea{width:100%;background:var(--card2);color:var(--text);borde
 textarea{min-height:70px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red)}
 .row{display:flex;gap:8px;align-items:center}
-.row>*{flex:1}
+.row>*{flex:1;min-width:0}
+input[type=datetime-local]{min-width:0;max-width:100%;font-size:15px}
 .btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:800;
   background:var(--red);color:#fff;margin-top:14px;cursor:pointer;letter-spacing:.06em}
 .btn:active{transform:scale(.98)}
@@ -122,6 +123,34 @@ input[type=range]{padding:0;accent-color:var(--red)}
 @keyframes sp{to{transform:rotate(360deg)}}
 .empty{color:var(--sub);font-size:13px;text-align:center;padding:14px 0}
 .pace{font-size:13px;color:var(--gold);margin-top:6px}
+
+/* sleep */
+.night{position:relative;border-radius:var(--r);overflow:hidden;margin-bottom:12px;background:linear-gradient(180deg,#0e1330 0%,#1b2142 100%);color:#eef0f6;min-height:230px}
+.night .sky{position:absolute;inset:0;width:100%;height:100%}
+.nightBody{position:relative;padding:22px 18px 18px;text-align:center}
+.nlabel{font-size:13px;letter-spacing:.2em;color:#aeb6d6}
+.nclock{font-size:58px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1;margin:4px 0}
+.nsub{font-size:13px;color:#c8cde6;min-height:18px}
+.btn.moon{background:#f6e7b0;color:#1b2142;max-width:260px;margin:14px auto 0}
+.scoreRow{display:flex;gap:14px;align-items:center}
+.ring{width:118px;height:118px;flex:none}
+.tl{position:relative}
+.tli{display:flex;gap:12px;padding:8px 0;position:relative}
+.tli:not(:last-child)::before{content:"";position:absolute;left:21px;top:50px;bottom:-6px;width:2px;background:var(--line)}
+.tlic,.tic{width:44px;height:44px;flex:none;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center}
+.tlic svg,.tic svg{width:30px;height:30px}
+.tlt .when{font-size:11px;color:var(--red2);font-weight:700}
+.tlt b{font-size:14px}.tlt .s,.tool .s{font-size:12px;color:var(--sub);line-height:1.6;margin-top:2px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tool{background:var(--card2);border-radius:12px;padding:10px}
+.tool .tic{background:var(--card);margin-bottom:6px}
+.tool b{font-size:13px}
+.prof{display:flex;gap:12px;align-items:center}
+.pc .pchead{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.pcic{font-size:20px}
+.pcbody{font-size:14px;line-height:1.75}
+.pcsrc{font-size:11px;color:var(--sub);margin-top:8px}
+nav button{font-size:9.5px}
 </style>
 </head>
 <body data-k="<?= key ?>">
@@ -142,6 +171,10 @@ input[type=range]{padding:0;accent-color:var(--red)}
 <!-- ============ ホーム ============ -->
 <section class="page on" id="p-home">
   <div class="card hero" id="weighin"></div>
+  <div class="card" onclick="document.querySelector('#nav [data-p=sleep]').click()" style="cursor:pointer">
+    <h2><span class="dot"></span>昨夜の睡眠</h2>
+    <div class="grid3" id="homeSleep"></div>
+  </div>
   <div class="card">
     <h2><span class="dot"></span>今日意識すること</h2>
     <div class="focus" id="todayFocus"></div>
@@ -222,6 +255,134 @@ input[type=range]{padding:0;accent-color:var(--red)}
     </div>
     <div class="card"><h2><span class="dot"></span>継続中</h2><div class="list" id="painActive"></div></div>
     <div class="card"><h2><span class="dot"></span>履歴</h2><div class="list" id="painList"></div></div>
+  </div>
+</section>
+
+<!-- ============ 睡眠 ============ -->
+<section class="page" id="p-sleep">
+  <div class="seg" id="segSleep">
+    <button class="on" data-v="rec">記録</button><button data-v="ana">分析</button><button data-v="guide">快眠ガイド</button><button data-v="prof">教授の解説</button>
+  </div>
+
+  <!-- 記録 -->
+  <div id="sleep-rec">
+    <div class="night" id="nightCard">
+      <svg class="sky" viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <circle cx="40" cy="30" r="1.6" fill="#fff" opacity=".8"/><circle cx="90" cy="70" r="1.2" fill="#fff" opacity=".6"/><circle cx="150" cy="22" r="1.4" fill="#fff" opacity=".7"/>
+        <circle cx="210" cy="60" r="1" fill="#fff" opacity=".5"/><circle cx="250" cy="18" r="1.8" fill="#fff" opacity=".9"/><circle cx="320" cy="90" r="1.2" fill="#fff" opacity=".6"/>
+        <circle cx="120" cy="110" r="1" fill="#fff" opacity=".5"/><circle cx="60" cy="120" r="1.3" fill="#fff" opacity=".6"/><circle cx="190" cy="125" r="1" fill="#fff" opacity=".4"/>
+        <g transform="translate(296 44)"><circle r="26" fill="#f6e7b0"/><circle cx="11" cy="-8" r="24" fill="#1b2142"/></g>
+        <path d="M0 150 Q 90 118 180 136 T 360 128 V150Z" fill="#141a36"/>
+      </svg>
+      <div class="nightBody">
+        <div class="nlabel" id="nLabel">今夜の睡眠</div>
+        <div class="nclock" id="nClock">--:--</div>
+        <div class="nsub" id="nSub"></div>
+        <button class="btn moon" id="nBtn" onclick="sleepToggle()">おやすみ</button>
+      </div>
+    </div>
+
+    <div class="card" id="morningCard">
+      <h2><span class="dot"></span>睡眠を記録する</h2>
+      <label class="f">寝た時刻</label><input id="slBed" type="datetime-local">
+      <label class="f">起きた時刻</label><input id="slWake" type="datetime-local">
+      <div class="pace" id="slDur"></div>
+      <label class="f">寝つくまで</label>
+      <div class="chips" id="slLat"><button class="chip" data-v="5">すぐ</button><button class="chip on" data-v="15">15分</button><button class="chip" data-v="30">30分</button><button class="chip" data-v="60">1時間以上</button></div>
+      <label class="f">夜中に起きた回数</label>
+      <div class="counter" style="max-width:200px"><span>回数</span><button onclick="slWakeN=Math.max(0,slWakeN-1);$('slWN').textContent=slWakeN">−</button><b id="slWN">0</b><button onclick="slWakeN++;$('slWN').textContent=slWakeN">＋</button></div>
+      <label class="f">ぐっすり眠れた？</label>
+      <div class="faces" id="slQ"><button data-v="1">😫</button><button data-v="2">😣</button><button data-v="3" class="on">😐</button><button data-v="4">🙂</button><button data-v="5">😴</button></div>
+      <label class="f">目覚めのスッキリ度</label>
+      <div class="faces" id="slM"><button data-v="1">🥱</button><button data-v="2">😪</button><button data-v="3" class="on">😐</button><button data-v="4">🙂</button><button data-v="5">☀️</button></div>
+      <label class="f">前日の過ごし方（あてはまるものを選択）</label>
+      <div class="chips" id="slHab">
+        <button class="chip">湯船に入った</button><button class="chip">朝日を浴びた</button><button class="chip">夜に練習</button><button class="chip">昼寝</button>
+        <button class="chip">14時以降カフェイン</button><button class="chip">寝酒</button><button class="chip">寝る直前の食事</button><button class="chip">寝る前ゲーム・SNS</button><button class="chip">減量中</button><button class="chip">ストレス・緊張</button>
+      </div>
+      <div class="row">
+        <div><label class="f">寝室の温度 (℃)</label><input id="slT" type="number" inputmode="decimal" step="0.5" placeholder="任意"></div>
+        <div><label class="f">寝室の湿度 (%)</label><input id="slH" type="number" inputmode="numeric" placeholder="任意"></div>
+      </div>
+      <label class="f">メモ</label><input id="slMemo" placeholder="夢・気になったことなど">
+      <button class="btn" onclick="saveSleep()">保存</button>
+    </div>
+    <div class="card"><h2><span class="dot"></span>履歴</h2><div class="list" id="sleepList"></div></div>
+  </div>
+
+  <!-- 分析 -->
+  <div id="sleep-ana" style="display:none">
+    <div class="card">
+      <h2><span class="dot"></span>昨夜のスコア</h2>
+      <div class="scoreRow">
+        <svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--card2)" stroke-width="12"/>
+          <circle id="ringArc" cx="60" cy="60" r="50" fill="none" stroke="var(--blue)" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 315" transform="rotate(-90 60 60)"/>
+          <text x="60" y="66" text-anchor="middle" font-size="30" font-weight="800" fill="var(--text)" id="ringTxt">—</text>
+          <text x="60" y="84" text-anchor="middle" font-size="10" fill="var(--sub)">/100</text></svg>
+        <div style="flex:1" id="scoreDetail"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>睡眠時間（直近14日）</h2>
+      <div class="chartbox"><canvas id="cSleep"></canvas></div>
+      <div class="grid3" style="margin-top:10px">
+        <div class="stat"><div class="k">7日平均</div><div class="v" id="slAvg">—</div></div>
+        <div class="stat"><div class="k">睡眠負債(7日)</div><div class="v" id="slDebt">—</div></div>
+        <div class="stat"><div class="k">寝る時刻のばらつき</div><div class="v" id="slSd">—</div></div>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:8px" id="slDebtNote"></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>寝た時刻・起きた時刻</h2>
+      <div class="chartbox"><canvas id="cSleepTime"></canvas></div>
+      <div class="muted" style="font-size:12px;margin-top:8px" id="sjlNote"></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>睡眠とコンディション</h2>
+      <div id="slCorr"></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>習慣と睡眠の質</h2>
+      <div class="muted" style="font-size:12px;margin-bottom:6px">その習慣があった日の「ぐっすり度」の平均と、なかった日の比較（それぞれ3回以上の記録で表示）</div>
+      <div class="list" id="slHabit"></div>
+    </div>
+  </div>
+
+  <!-- 快眠ガイド -->
+  <div id="sleep-guide" style="display:none">
+    <div class="card">
+      <h2><span class="dot"></span>理想の寝室</h2>
+      <div class="seg" id="segSeason" style="margin-bottom:8px"><button class="on" data-v="summer">夏</button><button data-v="winter">冬</button></div>
+      <div id="roomSvg"></div>
+      <div class="grid3" id="roomStats" style="margin-top:6px"></div>
+      <div class="muted" style="font-size:12px;margin-top:8px" id="roomNote"></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>快眠のための1日の流れ</h2>
+      <div class="tl" id="timeline"></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>あると良い道具</h2>
+      <div class="tools" id="tools"></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot"></span>ボクサーのための睡眠メモ</h2>
+      <div class="list" id="boxerSleep"></div>
+    </div>
+    <div class="muted" style="font-size:11px;padding:0 4px 12px">※一般的な目安です。眠れない状態が続く・いびきや呼吸の停止を指摘される場合は、睡眠外来など医療機関に相談してください。</div>
+  </div>
+
+  <!-- 教授の解説 -->
+  <div id="sleep-prof" style="display:none">
+    <div class="card prof">
+      <svg viewBox="0 0 64 64" width="56" height="56" style="flex:none" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="var(--card2)"/><circle cx="32" cy="26" r="11" fill="var(--sub)"/><path d="M12 56c3-11 11-16 20-16s17 5 20 16" fill="var(--sub)"/><rect x="24" y="23" width="7" height="5" rx="2" fill="none" stroke="var(--card)" stroke-width="1.6"/><rect x="33" y="23" width="7" height="5" rx="2" fill="none" stroke="var(--card)" stroke-width="1.6"/></svg>
+      <div>
+        <div style="font-weight:800">柳沢正史 教授</div>
+        <div class="muted" style="font-size:12px;line-height:1.6">筑波大学 国際統合睡眠医科学研究機構（WPI-IIIS）機構長。1998年に眠りと目覚めを切り替える脳内物質「オレキシン」を発見した睡眠研究の第一人者。</div>
+      </div>
+    </div>
+    <div id="profCards"></div>
+    <div class="muted" style="font-size:11px;padding:0 4px 12px">※インタビュー・講演記事の内容をアプリ用に要約したものです。出典は各カードの下に記載しています。</div>
   </div>
 </section>
 
@@ -372,6 +533,7 @@ input[type=range]{padding:0;accent-color:var(--red)}
 <nav id="nav">
   <button class="on" data-p="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
   <button data-p="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="4.5" r="2.5"/><path d="M6 9h12M12 9v6m0 0-3 7m3-7 3 7"/></svg>ボディ</button>
+  <button data-p="sleep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>睡眠</button>
   <button data-p="phys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>フィジカル</button>
   <button data-p="gym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 9c0-3 2-5 5-5h2c3 0 5 2 5 5v4c0 2-1 3-2 4v3H9v-3c-1-1-2-2-2-4z"/></svg>ジム</button>
   <button data-p="timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>タイマー</button>
@@ -402,7 +564,10 @@ input[type=range]{padding:0;accent-color:var(--red)}
       <div><label class="f">目標体重 (kg)</label><input id="sTarget" type="number" inputmode="decimal" step="0.1"></div>
       <div><label class="f">計量日</label><input id="sDate" type="date"></div>
     </div>
-    <label class="f">階級</label><input id="sClass" placeholder="例：スーパーフェザー級">
+    <div class="row">
+      <div><label class="f">階級</label><input id="sClass" placeholder="例：スーパーフェザー級"></div>
+      <div><label class="f">目標睡眠（時間）</label><input id="sSleep" type="number" inputmode="decimal" step="0.5" placeholder="8"></div>
+    </div>
     <label class="f">気温・湿度を取得する地点（現在：<span id="sPlace"></span>）</label>
     <div class="row"><input id="sQuery" placeholder="例：後楽園、大阪市"><button class="btn sm" onclick="findPlace()">検索</button></div>
     <div class="list" id="placeRes"></div>
@@ -417,7 +582,7 @@ input[type=range]{padding:0;accent-color:var(--red)}
 /* ================= 基本 ================= */
 const $ = id => document.getElementById(id);
 const KEY = document.body.dataset.k || '';
-let DB = {body:[],pain:[],run:[],strength:[],gym:[],spar:[],settings:{}};
+let DB = {body:[],pain:[],run:[],strength:[],gym:[],spar:[],sleep:[],settings:{}};
 let WX = null;
 const charts = {};
 const pad = n => String(n).padStart(2,'0');
@@ -550,6 +715,12 @@ function renderHome(){
   }
   $('weighin').innerHTML=h;
 
+  const SS=sleepsSorted(), ls=SS[SS.length-1];
+  const d7=SS.filter(r=>daysAgo(r['日付'])<7).reduce((s,r)=>s+Math.max(0,sleepTarget()*60-num(r['睡眠時間(分)'])),0)/60;
+  $('homeSleep').innerHTML = ls ? `<div class="stat"><div class="k">${md(ls['日付'])} の睡眠</div><div class="v" style="font-size:20px">${(num(ls['睡眠時間(分)'])/60).toFixed(1)}<small>h</small></div></div>
+    <div class="stat"><div class="k">スコア</div><div class="v" style="font-size:20px">${sleepScore(ls).total}</div></div>
+    <div class="stat"><div class="k">睡眠負債(7日)</div><div class="v" style="font-size:20px"><span class="${d7>=5?'up':d7>=2?'':'down'}">${d7.toFixed(1)}</span><small>h</small></div></div>`
+    : `<div class="muted" style="grid-column:1/-1;font-size:13px">睡眠タブで「おやすみ」を押して寝て、起きたら「おはよう」を押すと記録できます。</div>`;
   const lastGym = DB.gym.filter(r=>r['次回の課題']).slice(-1)[0];
   $('todayFocus').innerHTML = lastGym ? esc(lastGym['次回の課題']).replace(/\n/g,'<br>') + `<div class="muted" style="font-size:11px;margin-top:4px">${md(lastGym['日付'])} のジムワークより</div>`
     : '<span class="muted">ジムワークで「次回の課題」を書くと、ここに表示されます。</span>';
@@ -575,6 +746,7 @@ function renderHome(){
   DB.run.forEach(r=>all.push({t:r['記録日時'],k:'ロード',s:`${r['種類']} ${r['距離(km)']}km ${r['タイム(秒)']?fmtSec(r['タイム(秒)']):''}`}));
   DB.strength.forEach(r=>all.push({t:r['記録日時'],k:'筋トレ',s:`${r['種目']} ${r['重量(kg)']||0}kg×${r['回数']}×${r['セット']}`}));
   DB.gym.forEach(r=>all.push({t:r['記録日時'],k:'ジム',s:`${r['練習時間(分)']||''}分 RPE${r['RPE(1-10)']}`}));
+  DB.sleep.forEach(r=>all.push({t:r['記録日時'],k:'睡眠',s:`${fmtHM(num(r['睡眠時間(分)'])||0)}`}));
   DB.spar.forEach(r=>all.push({t:r['記録日時'],k:'スパー',s:`vs ${r['相手']} ${r['ラウンド数']}R`}));
   all.sort((a,b)=>a.t<b.t?1:-1);
   $('recent').innerHTML = all.slice(0,6).map(x=>`<div class="item"><span class="tag red">${x.k}</span><div class="t">${esc(x.s)}<div class="s">${esc(x.t)}</div></div></div>`).join('') || '<div class="empty">まだ記録がありません</div>';
@@ -796,6 +968,252 @@ async function saveSpar(){
   ['opp','spcont','spgood','spbad','spmemo'].forEach(i=>$(i).value=''); $('oppHist').innerHTML=''; renderGym();
 }
 
+/* ================= 睡眠 ================= */
+let slWakeN = 0, season = (new Date().getMonth()>=4 && new Date().getMonth()<=9) ? 'summer' : 'winter';
+['slLat','slQ','slM'].forEach(single);
+$('slHab').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) b.classList.toggle('on'); });
+seg('segSleep','sleep', v=>{ if(v==='ana') drawSleepAna(); if(v==='guide') drawGuide(); if(v==='prof') drawProf(); });
+$('segSeason').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; season=b.dataset.v; drawGuide(); });
+
+const sleepTarget = () => num(DB.settings['目標睡眠(時間)']) || 8;
+const toLocalInput = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+const parseDT = s => s ? new Date(String(s).replace(' ','T')) : null;
+const fmtHM = m => Math.floor(m/60)+'時間'+pad(Math.round(m%60))+'分';
+const sleepStart = () => { const v=DB.settings['就寝開始']; return v ? parseDT(v) : null; };
+function sleepsSorted(){ return DB.sleep.filter(r=>num(r['睡眠時間(分)'])).slice().sort((a,b)=>a['日付']<b['日付']?-1:a['日付']>b['日付']?1:(a['記録日時']<b['記録日時']?-1:1)); }
+
+function drawNight(){
+  const st=sleepStart(), now=new Date();
+  if(st && !isNaN(st)){
+    const m=(now-st)/60000;
+    $('nLabel').textContent='睡眠中';
+    $('nClock').textContent=Math.floor(m/60)+':'+pad(Math.floor(m%60));
+    $('nSub').textContent=`${st.getHours()}:${pad(st.getMinutes())} にベッドへ ・ 起きたら下のボタン`;
+    $('nBtn').textContent='おはよう';
+  } else {
+    const t=sleepTarget(); const w=new Date(now.getTime()+t*3600000);
+    $('nLabel').textContent='いま寝ると';
+    $('nClock').textContent=now.getHours()+':'+pad(now.getMinutes());
+    $('nSub').textContent=`${t}時間眠ると ${w.getHours()}:${pad(w.getMinutes())} に起床`;
+    $('nBtn').textContent='おやすみ';
+  }
+}
+setInterval(()=>{ if(currentPage()==='sleep') drawNight(); },30000);
+
+async function sleepToggle(){
+  const st=sleepStart();
+  if(!st){
+    const v=today()+' '+pad(new Date().getHours())+':'+pad(new Date().getMinutes());
+    DB.settings['就寝開始']=v; drawNight();
+    api('saveSettings',{'就寝開始':v}).then(s=>{ if(s) DB.settings=s; });
+    toast('おやすみなさい 🌙');
+  } else {
+    $('slBed').value=toLocalInput(st); $('slWake').value=toLocalInput(new Date()); calcSleepDur();
+    DB.settings['就寝開始']=''; drawNight();
+    api('saveSettings',{'就寝開始':''}).then(s=>{ if(s) DB.settings=s; });
+    toast('おはようございます ☀️ 睡眠を記録しましょう');
+    $('morningCard').scrollIntoView({behavior:'smooth'});
+  }
+}
+function calcSleepDur(){
+  const b=parseDT($('slBed').value), w=parseDT($('slWake').value);
+  if(b&&w&&w>b){ const lat=+pick('slLat')||0; const m=(w-b)/60000-lat; $('slDur').textContent=`ベッドにいた時間 ${fmtHM((w-b)/60000)} ・ 推定睡眠 ${fmtHM(Math.max(0,m))}`; return Math.max(0,m); }
+  $('slDur').textContent=''; return null;
+}
+['slBed','slWake'].forEach(i=>$(i).addEventListener('change',calcSleepDur));
+$('slLat').addEventListener('click',()=>setTimeout(calcSleepDur,0));
+
+async function saveSleep(){
+  const b=parseDT($('slBed').value), w=parseDT($('slWake').value);
+  if(!b||!w||w<=b) return toast('寝た時刻と起きた時刻を入れてください');
+  const dur=Math.round(calcSleepDur());
+  const habits=[...$('slHab').querySelectorAll('.on')].map(x=>x.textContent).join('、');
+  const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+  await save('sleep',{'日付':fmt(w).slice(0,10),'就寝時刻':fmt(b),'起床時刻':fmt(w),'睡眠時間(分)':dur,'寝つき(分)':+pick('slLat'),'中途覚醒(回)':slWakeN,
+    '睡眠の質(1-5)':+pick('slQ'),'目覚め(1-5)':+pick('slM'),'前日の習慣':habits,'寝室温度(℃)':num($('slT').value)??'','寝室湿度(%)':num($('slH').value)??'','メモ':$('slMemo').value});
+  ['slBed','slWake','slMemo','slT','slH'].forEach(i=>$(i).value=''); slWakeN=0; $('slWN').textContent='0';
+  $('slHab').querySelectorAll('.on').forEach(x=>x.classList.remove('on')); calcSleepDur(); renderSleepRec();
+}
+function sleepScore(r){
+  const t=sleepTarget()*60, d=num(r['睡眠時間(分)'])||0;
+  const q=num(r['睡眠の質(1-5)'])||3, m=num(r['目覚め(1-5)'])||3, lat=num(r['寝つき(分)'])||15, n=num(r['中途覚醒(回)'])||0;
+  const parts={ '睡眠時間':Math.round(50*Math.min(1,d/t)), 'ぐっすり度':Math.round(20*(q-1)/4), '目覚め':Math.round(10*(m-1)/4),
+    '寝つき':lat<=15?10:lat<=30?6:2, '中途覚醒':Math.max(0,10-3*n) };
+  return {total:Object.values(parts).reduce((a,b)=>a+b,0), parts};
+}
+function renderSleepRec(){
+  drawNight();
+  if(!$('slWake').value){ const n=new Date(); $('slWake').value=toLocalInput(n); const b=new Date(n.getTime()-sleepTarget()*3600000); if(!$('slBed').value) $('slBed').value=toLocalInput(b); calcSleepDur(); }
+  $('sleepList').innerHTML = sleepsSorted().reverse().slice(0,10).map(r=>{ const sc=sleepScore(r).total;
+    return `<div class="item"><span class="tag ${sc>=80?'green':sc>=60?'gold':'red'}" style="min-width:34px;text-align:center">${sc}</span><div class="t"><b>${fmtHM(num(r['睡眠時間(分)']))}</b> <span class="s">${esc(String(r['就寝時刻']).slice(11))} → ${esc(String(r['起床時刻']).slice(11))}</span>
+    <div class="s">${esc(r['日付'])} ・ ぐっすり${esc(r['睡眠の質(1-5)'])} ・ 目覚め${esc(r['目覚め(1-5)'])}${num(r['中途覚醒(回)'])?' ・ 夜中'+esc(r['中途覚醒(回)'])+'回':''}${r['寝室温度(℃)']!==''&&r['寝室温度(℃)']!=null?' ・ 寝室'+esc(r['寝室温度(℃)'])+'℃':''}</div>
+    ${r['前日の習慣']?`<div class="s">${esc(r['前日の習慣'])}</div>`:''}</div><button class="del" onclick="del('sleep','${r.ID}')">✕</button></div>`; }).join('') || '<div class="empty">まだ記録がありません</div>';
+}
+function drawSleepAna(){
+  const S=sleepsSorted(), t=sleepTarget(), last=S[S.length-1];
+  if(last){
+    const sc=sleepScore(last); $('ringTxt').textContent=sc.total;
+    $('ringArc').setAttribute('stroke-dasharray', `${(sc.total/100*314).toFixed(1)} 315`);
+    $('ringArc').setAttribute('stroke', sc.total>=80?cv('--green'):sc.total>=60?cv('--gold'):cv('--red'));
+    const max={'睡眠時間':50,'ぐっすり度':20,'目覚め':10,'寝つき':10,'中途覚醒':10};
+    $('scoreDetail').innerHTML = `<div style="font-weight:700;margin-bottom:6px">${fmtHM(num(last['睡眠時間(分)']))} <span class="muted" style="font-size:12px">${esc(last['日付'])}</span></div>`+
+      Object.entries(sc.parts).map(([k,v])=>`<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin:3px 0"><span style="width:60px" class="muted">${k}</span><div class="bar" style="flex:1;margin:0"><i style="width:${v/max[k]*100}%"></i></div><span style="width:34px;text-align:right">${v}/${max[k]}</span></div>`).join('');
+  } else { $('ringTxt').textContent='—'; $('scoreDetail').innerHTML='<span class="muted">記録するとスコアが出ます</span>'; }
+
+  // 14日
+  const labels=[],vals=[],by={};
+  S.forEach(r=>by[r['日付']]=(by[r['日付']]||0)+num(r['睡眠時間(分)']));
+  for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); const k=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); labels.push((d.getMonth()+1)+'/'+d.getDate()); vals.push(by[k]?+(by[k]/60).toFixed(2):null); }
+  chart('cSleep',{type:'bar',data:{labels,datasets:[
+    {data:vals,backgroundColor:vals.map(v=>v==null?'transparent':v>=t?cv('--blue'):v>=t-1?cv('--gold'):cv('--red')),borderRadius:5},
+    {type:'line',data:labels.map(()=>t),borderColor:cv('--green'),borderDash:[6,4],pointRadius:0,borderWidth:1.5}]},
+    options:{plugins:{tooltip:{callbacks:{label:c=>c.raw==null?'':fmtHM(c.raw*60)}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:7}},y:{beginAtZero:true,suggestedMax:10,ticks:{callback:v=>v+'h'}}}}});
+  const r7=S.filter(r=>daysAgo(r['日付'])<7);
+  const avg=r7.length? r7.reduce((s,r)=>s+num(r['睡眠時間(分)']),0)/r7.length : null;
+  $('slAvg').innerHTML = avg? (avg/60).toFixed(1)+'<small>h</small>' : '—';
+  const debt=r7.reduce((s,r)=>s+Math.max(0,t*60-num(r['睡眠時間(分)'])),0)/60;
+  $('slDebt').innerHTML = r7.length? `<span class="${debt>=5?'up':debt>=2?'':'down'}">${debt.toFixed(1)}</span><small>h</small>` : '—';
+  $('slDebtNote').textContent = !r7.length ? `目標は1日${t}時間（⚙で変更できます）。` : debt>=5 ? '睡眠負債がかなりたまっています。週末の寝だめではなく、毎日30分早く寝ることから始めましょう。' : debt>=2 ? '少し睡眠負債があります。今夜は30分早めにベッドへ。' : '目標どおり眠れています。';
+  // ばらつき
+  const r14=S.slice(-14).map(r=>parseDT(r['就寝時刻'])).filter(Boolean);
+  const mins=r14.map(d=>{ let m=d.getHours()*60+d.getMinutes(); if(m<12*60) m+=1440; return m; });
+  if(mins.length>=3){ const mu=mins.reduce((a,b)=>a+b,0)/mins.length; const sd=Math.sqrt(mins.reduce((s,m)=>s+(m-mu)**2,0)/mins.length);
+    $('slSd').innerHTML=`<span class="${sd>60?'up':sd>30?'':'down'}">±${Math.round(sd)}</span><small>分</small>`; } else $('slSd').textContent='—';
+  // 時刻チャート（18時起点の時間）
+  const S14=S.slice(-14);
+  const off=d=>{ let h=d.getHours()+d.getMinutes()/60-18; if(h<0) h+=24; return +h.toFixed(2); };
+  chart('cSleepTime',{type:'bar',data:{labels:S14.map(r=>md(r['日付'])),datasets:[{data:S14.map(r=>{ const b=parseDT(r['就寝時刻']), w=parseDT(r['起床時刻']); return b&&w?[off(b),off(w)]:null; }),backgroundColor:alpha(cv('--blue'),.7),borderRadius:6,barPercentage:.55}]},
+    options:{plugins:{tooltip:{callbacks:{label:c=>{ const f=v=>{ const h=(v+18)%24; return Math.floor(h)+':'+pad(Math.round((h%1)*60)); }; return f(c.raw[0])+' → '+f(c.raw[1]); }}}},
+      scales:{x:{grid:{display:false}},y:{reverse:true,min:3,max:18,ticks:{stepSize:3,callback:v=>((v+18)%24)+':00'}}}}});
+  // 社会的時差ボケ
+  const mid=r=>{ const b=parseDT(r['就寝時刻']), w=parseDT(r['起床時刻']); if(!b||!w) return null; const m=(b.getTime()+w.getTime())/2; const d=new Date(m); let h=d.getHours()+d.getMinutes()/60; if(h<12) h+=24; return h; };
+  const we=S.filter(r=>[0,6].includes(dOf(r['日付']).getDay())).map(mid).filter(x=>x!=null), wd=S.filter(r=>![0,6].includes(dOf(r['日付']).getDay())).map(mid).filter(x=>x!=null);
+  if(we.length&&wd.length){ const diff=we.reduce((a,b)=>a+b,0)/we.length - wd.reduce((a,b)=>a+b,0)/wd.length;
+    $('sjlNote').innerHTML = `平日と休日の「睡眠の真ん中の時刻」のずれ：<b class="${Math.abs(diff)>=1?'up':'down'}">${Math.abs(diff).toFixed(1)}時間</b>。` + (Math.abs(diff)>=1?'1時間以上ずれると「社会的時差ボケ」の状態です。休日も同じ時刻に起きるのがおすすめ。':'リズムが安定しています。');
+  } else $('sjlNote').textContent='平日と休日の両方の記録がたまると、社会的時差ボケ（休日の寝坊によるずれ）を表示します。';
+  // コンディション
+  const bodyBy={}; DB.body.forEach(r=>{ if(num(r['体調(1-5)'])) (bodyBy[r['日付']]=bodyBy[r['日付']]||[]).push(r); });
+  const good=[],bad=[]; S.forEach(r=>{ const b=bodyBy[r['日付']]; if(!b) return; const c=b.reduce((s,x)=>s+num(x['体調(1-5)']),0)/b.length, f=b.reduce((s,x)=>s+(num(x['疲労度(1-5)'])||0),0)/b.length; (num(r['睡眠時間(分)'])>=t*60-30?good:bad).push({c,f}); });
+  const av=(a,k)=>a.length?(a.reduce((s,x)=>s+x[k],0)/a.length).toFixed(1):'—';
+  $('slCorr').innerHTML = (good.length+bad.length)>=3 ? `<div class="grid2"><div class="stat"><div class="k">よく眠れた日（${good.length}日）</div><div class="v" style="font-size:18px">体調 ${av(good,'c')}</div><div class="d muted">疲労度 ${av(good,'f')}</div></div>
+    <div class="stat"><div class="k">寝不足の日（${bad.length}日）</div><div class="v" style="font-size:18px">体調 ${av(bad,'c')}</div><div class="d muted">疲労度 ${av(bad,'f')}</div></div></div>` : '<div class="empty">睡眠と体重・体調の記録が3日分そろうと、眠れた日と寝不足の日の体調を比べられます</div>';
+  // 習慣
+  const H=['湯船に入った','朝日を浴びた','夜に練習','昼寝','14時以降カフェイン','寝酒','寝る直前の食事','寝る前ゲーム・SNS','減量中','ストレス・緊張'];
+  const rows=H.map(h=>{ const y=S.filter(r=>String(r['前日の習慣']).includes(h)), n=S.filter(r=>!String(r['前日の習慣']).includes(h)); if(y.length<3||n.length<3) return null;
+    const a=y.reduce((s,r)=>s+num(r['睡眠の質(1-5)']),0)/y.length, b=n.reduce((s,r)=>s+num(r['睡眠の質(1-5)']),0)/n.length; return {h,a,b,d:a-b}; }).filter(Boolean).sort((x,y)=>x.d-y.d);
+  $('slHabit').innerHTML = rows.length ? rows.map(x=>`<div class="item"><div class="t"><b>${x.h}</b><div class="s">あり ${x.a.toFixed(1)} / なし ${x.b.toFixed(1)}</div></div><span class="tag ${x.d<=-0.3?'red':x.d>=0.3?'green':''}">${x.d>0?'+':''}${x.d.toFixed(1)}</span></div>`).join('') : '<div class="empty">記録がたまると、あなたの眠りに影響している習慣がわかります</div>';
+}
+
+/* ---- 快眠ガイド ---- */
+function drawGuide(){
+  document.querySelectorAll('#segSeason button').forEach(b=>b.classList.toggle('on',b.dataset.v===season));
+  const S = season==='summer'
+    ? {t:'26', tl:'26℃前後', h:'50〜60%', bed:'32〜34℃', ac:'冷房 つけっぱなし', extra:'fan',
+       note:'夏はエアコンをタイマーで切らず、朝までつけっぱなしに。室温が26〜27℃を超えないようにして、薄い掛け物をかけて寝ます。寝る30分前に冷房を入れて部屋を冷ましておき、風は上向きに。扇風機を使うなら足首あたりに弱めに。'}
+    : {t:'18', tl:'16℃以上', h:'50〜60%', bed:'32〜34℃', ac:'暖房で寒さ対策', extra:'hum',
+       note:'冬は寝室が寒すぎると寝つきが悪くなります（10℃以下は体への負担が大きい）。布団は30分〜1時間前に湯たんぽや電気毛布で温め、寝るときは電気毛布を切るか弱めに。布団を重ねすぎると寝返りしにくくなるので、室温で調整を。乾燥する時期は加湿器で湿度50〜60%に。'};
+  $('roomSvg').innerHTML = roomSVG(S);
+  $('roomStats').innerHTML = [['室温',S.tl],['湿度',S.h],['布団の中',S.bed]].map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v" style="font-size:17px">${v}</div></div>`).join('');
+  $('roomNote').textContent=S.note;
+  const TL=[
+    ['sun','起きたらすぐ','朝日を浴びる','カーテンを開けて外の光を浴びると体内時計がリセットされ、夜に自然と眠くなります。毎日同じ時刻に起きるのが基本。'],
+    ['nap','昼','昼〜夕方に強く眠いなら寝不足のサイン','昼寝をするなら短めに。電車ですぐ寝てしまう日が続くなら、夜の睡眠が足りていません。'],
+    ['cup','14時以降','カフェインは控えめに','コーヒー・エナジードリンクは夕方以降に飲むと寝つきに影響しやすくなります。'],
+    ['bath','寝る1〜2時間前','38〜40℃の湯船につかる','体温をいったん上げると、その後に体温が下がるタイミングで眠くなります。夜練習のあとにも。'],
+    ['lamp','寝る1時間前','部屋の明かりを暗く','明るい照明はスマホより影響大。暖色の間接照明に。スマホはゲーム・SNS・ショート動画を避け、癒し系ならOK。'],
+    ['ac','寝る30分前','寝室の温度を整える','エアコンで寝室を先に快適な温度にしておきます。'],
+    ['bed','就寝','真っ暗にして、毎日同じ時刻に','遮光カーテンやアイマスクで光をシャットアウト。目標は7時間以上（アスリートは8時間前後）。'],
+  ];
+  $('timeline').innerHTML = TL.map(([ic,when,title,body])=>`<div class="tli"><div class="tlic">${ICONS[ic]}</div><div class="tlt"><div class="when">${when}</div><b>${title}</b><div class="s">${body}</div></div></div>`).join('');
+  const TOOLS=[
+    ['curtain','遮光カーテン','朝まで寝室を真っ暗に。街灯や朝日で目が覚める人に。'],
+    ['mask','アイマスク','遠征先のホテルや昼寝にも便利。'],
+    ['ear','耳栓','いびきや外の音対策。'],
+    ['thermo','温湿度計','寝室の温度・湿度を見える化。記録にも使えます。'],
+    ['pillow','抱き枕・横向き用の枕','横向きで寝るといびきが軽くなることも。'],
+    ['hum','加湿器／除湿機','湿度50〜60%をキープ。冬は加湿、梅雨〜夏は除湿。'],
+    ['fan','扇風機','夏はエアコンと併用し、足首あたりに弱く。'],
+    ['hot','湯たんぽ・電気毛布','冬は寝る前に布団を温めておく。寝るときは切る。'],
+    ['lamp','暖色の間接照明','寝る前は天井の明るい照明を消して。'],
+    ['alarm','光目覚まし','起きる時刻に向けて少しずつ明るくなり、スッキリ起きられる。'],
+  ];
+  $('tools').innerHTML = TOOLS.map(([ic,n,d])=>`<div class="tool"><div class="tic">${ICONS[ic]}</div><b>${n}</b><div class="s">${d}</div></div>`).join('');
+  const BX=[
+    ['目標は8時間前後','大学生アスリートの研究では、心身の健康に最適な睡眠時間は約7.9時間で、8割が睡眠不足の可能性があると報告されています。'],
+    ['睡眠を延ばすと反応が速くなる傾向','寝不足の選手が3週間睡眠を延ばした実験で、体の健康度が上がり、反応時間が速くなる傾向が見られました。パンチを見る・よける反応にも関わります。'],
+    ['朝練が多いと睡眠が乱れやすい','朝練習の回数が多い学生アスリートほど睡眠の状態が悪いという調査があります。ロードワークを早朝にするなら、そのぶん早く寝ましょう。'],
+    ['減量期は記録を細かく','空腹や水分制限の時期は眠りが浅くなりやすいと言われます。「減量中」にチェックを入れておくと、影響が分析で見えてきます。'],
+    ['試合前夜より「それまでの毎日」','前夜に緊張して眠れなくても慌てないこと。大切なのは試合前の1〜2週間、睡眠負債をためないことです。'],
+  ];
+  $('boxerSleep').innerHTML = BX.map(([t,b])=>`<div class="item"><div class="t"><b>${t}</b><div class="s">${b}</div></div></div>`).join('');
+}
+function roomSVG(S){
+  const summer = S.extra==='fan';
+  return `<svg viewBox="0 0 340 200" width="100%" role="img" aria-label="理想の寝室のイラスト">
+  <rect x="0" y="0" width="340" height="160" rx="10" fill="var(--card2)"/>
+  <rect x="0" y="150" width="340" height="50" rx="0" fill="${summer?'#c9a77c':'#b08a5f'}" opacity=".55"/>
+  <rect x="22" y="26" width="70" height="78" rx="3" fill="#1b2142"/><circle cx="72" cy="46" r="7" fill="#f6e7b0"/><circle cx="76" cy="43" r="6" fill="#1b2142"/>
+  <path d="M16 20 h20 v94 q-6 4 -20 0z" fill="#3b4a7a"/><path d="M78 20 h20 v94 q-14 4 -20 0z" fill="#3b4a7a"/><rect x="14" y="16" width="86" height="5" rx="2" fill="var(--sub)"/>
+  <text x="57" y="128" text-anchor="middle" font-size="9" style="fill:var(--sub)">遮光カーテン</text>
+  <rect x="190" y="18" width="96" height="26" rx="6" fill="var(--card)" stroke="var(--line)"/><rect x="198" y="36" width="80" height="3" rx="1.5" fill="var(--line)"/>
+  <text x="238" y="31" text-anchor="middle" font-size="9" font-weight="700" style="fill:var(--text)">${S.ac}</text>
+  ${summer?'<path d="M205 50 q4 6 0 12 M222 50 q4 6 0 12 M239 50 q4 6 0 12" stroke="#4ea8de" stroke-width="1.6" fill="none" opacity=".8"/>':'<path d="M205 50 q4 6 0 12 M222 50 q4 6 0 12 M239 50 q4 6 0 12" stroke="#f07b2f" stroke-width="1.6" fill="none" opacity=".8"/>'}
+  <rect x="114" y="24" width="58" height="56" rx="8" fill="var(--card)" stroke="var(--line)"/>
+  <text x="143" y="52" text-anchor="middle" font-size="16" font-weight="800" style="fill:var(--text)">${S.t}℃</text>
+  <text x="143" y="68" text-anchor="middle" font-size="8" style="fill:var(--sub)">湿度${S.h.replace('〜','-')}</text>
+  <text x="143" y="91" text-anchor="middle" font-size="9" style="fill:var(--sub)">温湿度計</text>
+  <rect x="150" y="118" width="172" height="34" rx="6" fill="#7a5a3c"/><rect x="154" y="104" width="166" height="20" rx="8" fill="#eef0f6"/>
+  <rect x="306" y="92" width="16" height="60" rx="4" fill="#7a5a3c"/>
+  <ellipse cx="176" cy="104" rx="16" ry="8" fill="#ffffff" stroke="#d9d5cc"/>
+  <circle cx="178" cy="98" r="9" fill="#e9c4a0"/><path d="M170 95 q8 -9 16 0" fill="#2b2b2b"/>
+  <path d="M168 99 h3 M184 99 h3" stroke="#6b4b33" stroke-width="1.4" stroke-linecap="round"/>
+  <text x="194" y="90" font-size="10" style="fill:var(--sub)">z</text><text x="202" y="82" font-size="12" style="fill:var(--sub)">z</text>
+  <path d="M190 102 h120 v18 h-120 q-8 -9 0 -18z" fill="${summer?'#9ec5e8':'#e5383b'}" opacity=".85"/>
+  <rect x="112" y="122" width="30" height="30" rx="3" fill="#7a5a3c"/><circle cx="127" cy="108" r="13" fill="#f2b134" opacity=".18"/><path d="M120 100 h14 l3 9 h-20z" fill="#f2b134"/><rect x="126" y="109" width="2" height="9" fill="#8b6b4c"/><rect x="121" y="118" width="12" height="4" rx="1" fill="#8b6b4c"/>
+  <text x="127" y="166" text-anchor="middle" font-size="8.5" style="fill:var(--sub)">暖色の小さな灯り</text>
+  ${summer?`<g transform="translate(46 148)"><circle r="14" fill="var(--card)" stroke="var(--sub)"/><path d="M0 0 l8 -8 M0 0 l-8 -6 M0 0 l2 11" stroke="var(--sub)" stroke-width="2"/><rect x="-2" y="14" width="4" height="22" fill="var(--sub)"/></g>
+    <text x="8" y="196" font-size="9" style="fill:var(--sub)">扇風機は足元に弱く</text>`
+   :`<g transform="translate(40 166)"><rect x="-13" y="-16" width="26" height="30" rx="8" fill="var(--card)" stroke="var(--sub)"/><path d="M-4 -20 q4 -10 0 -18 M4 -20 q4 -10 0 -18" stroke="#4ea8de" stroke-width="1.6" fill="none"/></g>
+    <text x="8" y="196" font-size="9" style="fill:var(--sub)">加湿器で50〜60%</text>`}
+  <text x="240" y="178" text-anchor="middle" font-size="9" style="fill:var(--sub)">布団の中 ${S.bed}・湿度50%前後</text>
+  </svg>`;
+}
+const ICONS={
+  sun:'<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="6" fill="#f2b134"/><g stroke="#f2b134" stroke-width="2" stroke-linecap="round"><path d="M16 3v4M16 25v4M3 16h4M25 16h4M6.8 6.8l2.8 2.8M22.4 22.4l2.8 2.8M6.8 25.2l2.8-2.8M22.4 9.6l2.8-2.8"/></g></svg>',
+  nap:'<svg viewBox="0 0 32 32"><rect x="4" y="18" width="24" height="6" rx="3" fill="#4ea8de"/><circle cx="10" cy="15" r="4" fill="#e9c4a0"/><text x="18" y="13" font-size="9" fill="#8b93a8" font-weight="700">z z</text></svg>',
+  cup:'<svg viewBox="0 0 32 32"><path d="M7 12h14v8a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6z" fill="#8a5a3b"/><path d="M21 14h2a3 3 0 0 1 0 6h-2" stroke="#8a5a3b" stroke-width="2" fill="none"/><path d="M11 5q2 3 0 5M15 5q2 3 0 5" stroke="#8b93a8" stroke-width="1.5" fill="none"/><path d="M4 28L28 4" stroke="#e5383b" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  bath:'<svg viewBox="0 0 32 32"><path d="M3 16h26v4a7 7 0 0 1-7 7H10a7 7 0 0 1-7-7z" fill="#4ea8de"/><path d="M6 16V7a3 3 0 0 1 6 0" stroke="#8b93a8" stroke-width="2" fill="none"/><path d="M15 12q2-3 0-6M20 12q2-3 0-6" stroke="#f07b2f" stroke-width="1.5" fill="none"/><text x="16" y="25" text-anchor="middle" font-size="7" fill="#fff" font-weight="700">40℃</text></svg>',
+  lamp:'<svg viewBox="0 0 32 32"><circle cx="16" cy="14" r="11" fill="#f2b134" opacity=".18"/><path d="M10 6h12l3 9H7z" fill="#f2b134"/><rect x="15" y="15" width="2" height="10" fill="#8b93a8"/><rect x="10" y="25" width="12" height="3" rx="1.5" fill="#8b93a8"/></svg>',
+  ac:'<svg viewBox="0 0 32 32"><rect x="3" y="7" width="26" height="10" rx="3" fill="#eef0f6" stroke="#8b93a8"/><rect x="6" y="13" width="20" height="2" rx="1" fill="#8b93a8"/><path d="M9 20q2 3 0 6M16 20q2 3 0 6M23 20q2 3 0 6" stroke="#4ea8de" stroke-width="1.6" fill="none"/></svg>',
+  bed:'<svg viewBox="0 0 32 32"><rect x="3" y="18" width="26" height="6" rx="2" fill="#7a5a3c"/><rect x="4" y="14" width="24" height="5" rx="2" fill="#4ea8de"/><circle cx="8" cy="12" r="3" fill="#e9c4a0"/><path d="M22 4a5 5 0 1 0 5 7 4 4 0 0 1-5-7z" fill="#f6e7b0"/><rect x="3" y="24" width="2" height="4" fill="#7a5a3c"/><rect x="27" y="24" width="2" height="4" fill="#7a5a3c"/></svg>',
+  curtain:'<svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="2" rx="1" fill="#8b93a8"/><path d="M5 7h9v20q-5 1-9 0z" fill="#3b4a7a"/><path d="M18 7h9v20q-4 1-9 0z" fill="#3b4a7a"/><rect x="14" y="7" width="4" height="20" fill="#1b2142"/></svg>',
+  mask:'<svg viewBox="0 0 32 32"><path d="M3 14q13-7 26 0v4q-6 5-13 1-7 4-13-1z" fill="#3b4a7a"/><path d="M8 16q3 2 6 0M18 16q3 2 6 0" stroke="#eef0f6" stroke-width="1.4" fill="none"/></svg>',
+  ear:'<svg viewBox="0 0 32 32"><rect x="6" y="10" width="8" height="14" rx="4" fill="#f2b134" transform="rotate(-20 10 17)"/><rect x="18" y="10" width="8" height="14" rx="4" fill="#f07b2f" transform="rotate(20 22 17)"/></svg>',
+  thermo:'<svg viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="5" fill="#eef0f6" stroke="#8b93a8"/><text x="16" y="17" text-anchor="middle" font-size="8" font-weight="800" fill="#1c1d22">20℃</text><text x="16" y="24" text-anchor="middle" font-size="5.5" fill="#6b6f7b">55%</text></svg>',
+  pillow:'<svg viewBox="0 0 32 32"><rect x="3" y="9" width="26" height="14" rx="7" fill="#eef0f6" stroke="#8b93a8"/><path d="M8 16h16" stroke="#d9d5cc" stroke-width="2"/></svg>',
+  hum:'<svg viewBox="0 0 32 32"><rect x="9" y="14" width="14" height="14" rx="5" fill="#eef0f6" stroke="#8b93a8"/><path d="M13 12q2-4 0-8M19 12q2-4 0-8" stroke="#4ea8de" stroke-width="1.6" fill="none"/><circle cx="16" cy="22" r="2" fill="#4ea8de"/></svg>',
+  fan:'<svg viewBox="0 0 32 32"><circle cx="16" cy="12" r="9" fill="none" stroke="#8b93a8" stroke-width="1.6"/><path d="M16 12l5-5M16 12l-6-3M16 12l1 7" stroke="#4ea8de" stroke-width="2.4" stroke-linecap="round"/><rect x="15" y="21" width="2" height="6" fill="#8b93a8"/><rect x="10" y="27" width="12" height="2" rx="1" fill="#8b93a8"/></svg>',
+  hot:'<svg viewBox="0 0 32 32"><rect x="5" y="9" width="22" height="16" rx="7" fill="#e5383b"/><rect x="13" y="5" width="6" height="5" rx="1.5" fill="#8b93a8"/><path d="M10 15h12M10 19h12" stroke="#ff9a9c" stroke-width="1.6"/></svg>',
+  alarm:'<svg viewBox="0 0 32 32"><circle cx="16" cy="17" r="10" fill="#f2b134" opacity=".25"/><circle cx="16" cy="17" r="7" fill="#f2b134"/><path d="M16 13v4l3 2" stroke="#1c1d22" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M7 7l3 2M25 7l-3 2" stroke="#8b93a8" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+
+/* ---- 教授の解説 ---- */
+const PROF=[
+  ['🛏','睡眠は「質より量」。まず7時間以上','「ぐっすり眠れれば短くても大丈夫」は誤解で、まずは量を確保することが大事。眠りのサイクルは90分ちょうどとは限らず人によって揺らぐので、90分の倍数にこだわらず7時間以上を目安に。','GetNavi web「睡眠学者・柳沢教授に聞いた睡眠の新常識10」／PRESIDENT Online インタビュー'],
+  ['🚨','睡眠不足の3つのサイン','①昼〜夕方に強い眠気がくる（電車ですぐ寝る）②昼寝をするとすぐ（8分以内に）寝つける ③休日に平日より2時間以上長く寝てしまう。どれかに当てはまれば寝不足。「自分はショートスリーパー」と思っている人の多くは、自覚のない睡眠不足です。','PRESIDENT Online インタビュー（livedoorニュース転載）'],
+  ['📅','寝だめでは返せない','慢性的な睡眠不足から回復するには4日ほどかかるので、週末2日の寝だめでは足りません。しかも寝だめは平日とのリズムのずれ（社会的時差ボケ）を生みます。まずは毎日30分早く寝ることを3日続けてみましょう。','PRESIDENT Online インタビュー（livedoorニュース転載）'],
+  ['⏰','寝る・起きる時刻をそろえる','就寝と起床の時刻を毎日一定にすることが大切。時刻が不規則な人ほど生活習慣病になりやすいとされています。','PRESIDENT Online インタビュー（livedoorニュース転載）'],
+  ['📱','スマホは「中身」、部屋は「明るさ」が問題','ブルーライトより、日本の住宅の照明が明るすぎることのほうが問題。夜のリビングは50ルクス程度に抑え、寝室は真っ暗に。寝る前のスマホも、景色や動物などの癒し系動画なら問題なく、避けたいのはゲーム・チャット・ショート動画です。','日刊ゲンダイ「柳沢先生！教えて！睡眠で知りたいこと全部聞いた」／PRESIDENT Online インタビュー'],
+  ['❄️','夏のエアコンはつけっぱなしで','タイマーで切らずに朝までつけておき、室温が26〜27℃を超えないように。何か掛けて寝るのがおすすめです。','PRESIDENT Online インタビュー（livedoorニュース転載）'],
+  ['🍺','徹夜明けは「酔っ払い」と同じ','徹夜明けの脳のパフォーマンスは、血中アルコール濃度0.1%程度、かなり酔った状態に相当するという研究があります。徹夜で頑張るのは、酔って仕事をするようなもの。教授は寝酒もすすめていません。','JST サイエンスポータル（本田財団講演会レポート, 2025年）／日刊ゲンダイ'],
+  ['💳','睡眠負債は病気のリスクに','睡眠の借金がたまると、肥満・高血圧・糖尿病などメタボのリスクが確実に上がり、免疫も落ちて感染症にかかりやすくなります。','厚生労働省 広報誌「厚生労働」2025年3月号 対談'],
+  ['🧬','朝型・夜型は体質','朝型・夜型（クロノタイプ）は遺伝子で決まり、年齢でも変わります。夜型の人が無理な早起きを続けると寝不足になりやすく、20〜30代は特に夜型になりやすい年代です。','GetNavi web／PRESIDENT Online インタビュー'],
+  ['🇯🇵','日本人は眠りが短い','日本人の睡眠は1960年ごろより1時間ほど短くなり、ヨーロッパの国々より約1時間短いと言われています。','JST サイエンスポータル（2025年）／立教大学 講演レポート'],
+];
+function drawProf(){
+  $('profCards').innerHTML = PROF.map(([ic,t,b,src])=>`<div class="card pc"><div class="pchead"><span class="pcic">${ic}</span><b>${t}</b></div><div class="pcbody">${b}</div><div class="pcsrc">出典：${src}</div></div>`).join('');
+}
+
 /* ================= 保存・削除 ================= */
 async function save(key, rec){
   toast('保存中…');
@@ -818,7 +1236,7 @@ const currentPage = () => document.querySelector('#nav .on').dataset.p;
 /* ================= 設定 ================= */
 let placeSel=null;
 function openSettings(){
-  const s=DB.settings; $('sTarget').value=s['目標体重(kg)']||''; $('sDate').value=s['計量日']||''; $('sClass').value=s['階級']||'';
+  const s=DB.settings; $('sTarget').value=s['目標体重(kg)']||''; $('sDate').value=s['計量日']||''; $('sClass').value=s['階級']||''; $('sSleep').value=s['目標睡眠(時間)']||'';
   $('sPlace').textContent=s['地点名']||'東京'; $('placeRes').innerHTML=''; placeSel=null; $('mSet').classList.add('on');
 }
 async function findPlace(){
@@ -828,7 +1246,7 @@ async function findPlace(){
 }
 function pickPlace(r){ placeSel=r; $('sPlace').textContent=r.name; $('placeRes').innerHTML=''; }
 async function saveSet(){
-  const o={'目標体重(kg)':num($('sTarget').value)??'','計量日':$('sDate').value,'階級':$('sClass').value};
+  const o={'目標体重(kg)':num($('sTarget').value)??'','計量日':$('sDate').value,'階級':$('sClass').value,'目標睡眠(時間)':num($('sSleep').value)??''};
   if(placeSel){ o['地点名']=placeSel.name; o['緯度']=placeSel.lat; o['経度']=placeSel.lon; }
   DB.settings = await api('saveSettings',o) || Object.assign(DB.settings,o);
   closeM('mSet'); toast('設定を保存しました'); renderHome();
@@ -880,6 +1298,7 @@ function render(p){
   if(p==='body'){ drawWeight(); renderPain(); }
   if(p==='phys'){ drawRun(); drawStr(); }
   if(p==='gym') renderGym();
+  if(p==='sleep'){ renderSleepRec(); const v=document.querySelector('#segSleep .on').dataset.v; if(v==='ana') drawSleepAna(); if(v==='guide') drawGuide(); if(v==='prof') drawProf(); }
   if(p==='timer') tDraw();
 }
 
@@ -898,7 +1317,7 @@ window.addEventListener('load', init);
 const MOCK = (function(){
   const D=[]; const now=new Date();
   const ds=i=>{ const d=new Date(now); d.setDate(d.getDate()-i); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
-  const db={settings:{'目標体重(kg)':58.9,'計量日':ds(-18),'階級':'スーパーフェザー級','地点名':'東京','緯度':35.69,'経度':139.69},body:[],pain:[],run:[],strength:[],gym:[],spar:[]};
+  const db={sleep:[],settings:{'目標体重(kg)':58.9,'計量日':ds(-18),'階級':'スーパーフェザー級','地点名':'東京','緯度':35.69,'経度':139.69},body:[],pain:[],run:[],strength:[],gym:[],spar:[]};
   let id=0; const I=()=>'m'+(id++);
   for(let i=40;i>=0;i--){
     const w=63.4-(40-i)*0.07+Math.sin(i)*0.25;
@@ -907,6 +1326,9 @@ const MOCK = (function(){
     if(i%3===0) db.gym.push({ID:I(),'記録日時':ds(i)+' 19:00','日付':ds(i),'練習時間(分)':120,'RPE(1-10)':7+(i%2),'シャドー(R)':3,'ミット(R)':4,'サンドバッグ(R)':4,'スパー(R)':i%6===0?4:0,'意識したこと':'ジャブの引きを速く','良かった点':'右ボディが当たった','反省点':'打ち終わりに顎が上がる','次回の課題':'打ったら頭の位置を変える。左ガードを下げない','気温(℃)':7,'湿度(%)':50});
     if(i%4===0) db.strength.push({ID:I(),'記録日時':ds(i)+' 15:00','日付':ds(i),'種目':'スクワット','部位':'脚','重量(kg)':80+(40-i)*0.5,'回数':5,'セット':3,'RPE(1-10)':8,'メモ':''});
   }
+  for(let i=20;i>=1;i--){ const bh=22+(i%4===0?2:i%3===0?1:0), bm=(i*17)%60, dur=330+((i*37)%170); const b=new Date(dOf(ds(i))); b.setHours(bh,bm); const w=new Date(b.getTime()+(dur+15)*60000);
+    const f=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());
+    db.sleep.push({ID:I(),'記録日時':f(w),'日付':f(w).slice(0,10),'就寝時刻':f(b),'起床時刻':f(w),'睡眠時間(分)':dur,'寝つき(分)':15,'中途覚醒(回)':i%3,'睡眠の質(1-5)':dur>420?4:2+(i%2),'目覚め(1-5)':dur>420?4:2,'前日の習慣':i%2?'湯船に入った、朝日を浴びた':'寝る前ゲーム・SNS、14時以降カフェイン','寝室温度(℃)':19,'寝室湿度(%)':45,'気温(℃)':5,'湿度(%)':60,'メモ':''}); }
   db.spar.push({ID:I(),'記録日時':ds(6)+' 20:00','日付':ds(6),'相手':'田中','相手の構え':'サウスポー','相手のタイプ':'カウンター','ラウンド数':4,'内容':'前手の差し合い','良かった点':'左ボディ','課題':'右ストレートのあとのリターン','自己評価(1-5)':3,'メモ':''});
   db.pain.push({ID:I(),'記録日時':ds(3)+' 21:00','日付':ds(3),'面':'正面','部位コード':'hdR','部位':'左拳・手首','種類':'関節痛','痛み(0-10)':5,'状態':'継続中','メモ':'サンドバッグ後'});
   db.pain.push({ID:I(),'記録日時':ds(1)+' 21:00','日付':ds(1),'面':'背面','部位コード':'abs','部位':'腰','種類':'張り','痛み(0-10)':3,'状態':'継続中','メモ':''});
