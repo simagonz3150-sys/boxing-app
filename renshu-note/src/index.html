@@ -154,6 +154,15 @@ input[type=range]{padding:0;accent-color:var(--red)}
 .pcbody{font-size:14px;line-height:1.75}
 .pcsrc{font-size:11px;color:var(--sub);margin-top:8px}
 nav button{font-size:9.5px}
+.tgrid>div{min-width:0}
+.dayCard input[type=time]{-webkit-appearance:none;appearance:none;width:100%;box-sizing:border-box;min-width:0;text-align:left}
+.hwRow{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.hwRow:first-child{border-top:0}
+.hwRow.today .hwDate b{color:var(--red2)}
+.hwDate{width:40px;flex:none;text-align:center;line-height:1.2}
+.hwDate b{display:block;font-size:15px}.hwDate span{font-size:12px}
+.hwBody{flex:1;font-size:13px;line-height:1.5}.hwBody .s{font-size:12px;color:var(--sub)}
+.hwBody .tag{margin-bottom:2px}
 .dayCard{background:var(--card2);border-radius:12px;padding:10px;margin-top:8px}
 .dayCard .dh{display:flex;align-items:center;gap:8px;cursor:pointer}
 .dayCard .dh b{font-size:16px;width:24px}
@@ -210,6 +219,10 @@ nav button{font-size:9.5px}
 <!-- ============ ホーム ============ -->
 <section class="page on" id="p-home">
   <div class="card hero" id="weighin" onclick="goPlan()" style="cursor:pointer"></div>
+  <div class="card">
+    <h2><span class="dot"></span>この1週間の予定 <span class="muted" style="font-weight:400;font-size:11px;margin-left:auto">タップで変更</span></h2>
+    <div id="homeWeek"></div>
+  </div>
   <div class="card" onclick="document.querySelector('#nav [data-p=food]').click()" style="cursor:pointer">
     <h2><span class="dot"></span>今日の食事</h2>
     <div class="grid3" id="homeFood"></div>
@@ -721,6 +734,14 @@ nav button{font-size:9.5px}
         </div>
         <div style="font-weight:800;margin-top:16px">1週間の予定（曜日ごと）</div>
         <div class="muted" style="font-size:12px;margin-top:2px">出発・出勤・退勤・帰宅の時刻と、その日にやる予定を入れてください。AIはこの予定に合わせてメニューを組みます。</div>
+        <div class="dayCard" id="bulkBox" style="border:1px dashed var(--line)">
+          <div style="font-weight:700;font-size:14px">まとめて入力</div>
+          <div class="muted" style="font-size:11px;margin:2px 0 6px">曜日を選んで、勤務時間や予定を一度に入れられます</div>
+          <div class="chips" id="bulkDays"></div>
+          <div class="row" style="margin:6px 0"><button class="btn sm ghost" onclick="bulkPreset('平日')">平日</button><button class="btn sm ghost" onclick="bulkPreset('土日')">土日</button><button class="btn sm ghost" onclick="bulkPreset('毎日')">毎日</button><button class="btn sm ghost" onclick="bulkPreset('なし')">解除</button></div>
+          <div id="bulkFields"></div>
+          <button class="btn" style="margin-top:10px" onclick="bulkApply()">選んだ曜日に反映</button>
+        </div>
         <div id="pfWeek"></div>
         <label class="f">ロードワークの基本の時間帯</label>
         <div class="chips" id="pfRun"><button class="chip on">朝</button><button class="chip">昼</button><button class="chip">夜</button><button class="chip">しない</button></div>
@@ -871,6 +892,19 @@ nav button{font-size:9.5px}
     <div class="list" id="placeRes"></div>
     <button class="btn" onclick="saveSet()">保存</button>
     <button class="btn ghost" onclick="closeM('mSet')">閉じる</button>
+  </div>
+</div>
+
+<!-- 日付ごとの予定 -->
+<div class="modal" id="mSched" onclick="if(event.target===this)closeM('mSched')">
+  <div class="sheet">
+    <h3 id="schTitle"></h3>
+    <div class="muted" style="font-size:12px;margin-top:2px" id="schNote"></div>
+    <div class="dayCard" id="schBox" style="margin-top:10px"></div>
+    <div id="schMenu" style="margin-top:8px"></div>
+    <button class="btn" onclick="saveOverride()">この日だけ変更して保存</button>
+    <button class="btn ghost" id="schReset" onclick="resetOverride()">基本の予定に戻す</button>
+    <button class="btn ghost" onclick="closeM('mSched')">閉じる</button>
   </div>
 </div>
 
@@ -1030,6 +1064,7 @@ function renderHome(){
     $('homeFood').innerHTML=`<div class="stat"><div class="k">カロリー</div><div class="v" style="font-size:20px">${Math.round(d.kcal)}<small>/${T.kcal}</small></div></div>
     <div class="stat"><div class="k">たんぱく質</div><div class="v" style="font-size:20px">${Math.round(d.p)}<small>/${T.p}g</small></div></div>
     <div class="stat"><div class="k">水分</div><div class="v" style="font-size:20px">${(d.water/1000).toFixed(1)}<small>L</small></div></div>`; }
+  renderWeekHome();
   const SS=sleepsSorted(), ls=SS[SS.length-1];
   const d7=SS.filter(r=>daysAgo(r['日付'])<7).reduce((s,r)=>s+Math.max(0,sleepTarget()*60-num(r['睡眠時間(分)'])),0)/60;
   $('homeSleep').innerHTML = ls ? `<div class="stat"><div class="k">${md(ls['日付'])} の睡眠</div><div class="v" style="font-size:20px">${(num(ls['睡眠時間(分)'])/60).toFixed(1)}<small>h</small></div></div>
@@ -1951,11 +1986,8 @@ const DOWS=['月','火','水','木','金','土','日'];
 const PLANS=['ジム練習','スパー','ロードワーク','筋トレOK','完全休養'];
 const WORKS=['休み','日勤','夜勤','夜勤明け','半日'];
 function dayDefault(){ return {work:'日勤',leave:'',start:'',end:'',home:'',plans:[],gymTime:'',memo:''}; }
-function drawWeekForm(sch){
-  $('pfWeek').innerHTML=DOWS.map(d=>{ const x=Object.assign(dayDefault(),sch[d]||{});
-    return `<div class="dayCard" data-d="${d}"><div class="dh" onclick="this.parentNode.querySelector('.db').style.display=this.parentNode.querySelector('.db').style.display==='none'?'':'none'"><b class="${d==='土'?'sat':d==='日'?'sun':''}">${d}</b><div class="sum">${daySummary(x)}</div><span class="muted">▾</span></div>
-    <div class="db" style="display:none">
-      <select class="w-work">${WORKS.map(w=>`<option ${w===x.work?'selected':''}>${w}</option>`).join('')}</select>
+function dayFieldsHTML(x, withCopy, d){
+  return `<select class="w-work">${WORKS.map(w=>`<option ${w===x.work?'selected':''}>${w}</option>`).join('')}</select>
       <div class="tgrid" style="margin-top:6px">
         <div><label>出発</label><input type="time" class="w-leave" value="${x.leave}"></div>
         <div><label>出勤</label><input type="time" class="w-start" value="${x.start}"></div>
@@ -1964,12 +1996,16 @@ function drawWeekForm(sch){
       </div>
       <div class="muted" style="font-size:11px;margin:8px 0 4px">この日の予定</div>
       <div class="chips w-plans">${PLANS.map(p=>`<button class="chip ${x.plans.includes(p)?'on':''}" onclick="this.classList.toggle('on');refreshDay(this)">${p}</button>`).join('')}</div>
-      <div class="row" style="margin-top:6px">
-        <div><label style="font-size:10.5px;color:var(--sub)">練習の開始時刻</label><input type="time" class="w-gym" value="${x.gymTime}"></div>
-        <div style="flex:2"><label style="font-size:10.5px;color:var(--sub)">メモ</label><input class="w-memo" value="${esc(x.memo)}" placeholder="例：19時〜ミット"></div>
+      <div class="tgrid" style="margin-top:6px">
+        <div><label>練習の開始時刻</label><input type="time" class="w-gym" value="${x.gymTime}"></div>
+        <div><label>メモ</label><input class="w-memo" value="${esc(x.memo)}" placeholder="例：19時〜ミット"></div>
       </div>
-      ${d!=='月'?`<button class="btn sm ghost" style="margin-top:8px" onclick="copyPrevDay('${d}')">前の曜日と同じにする</button>`:''}
-    </div></div>`; }).join('');
+      ${withCopy&&d!=='月'?`<button class="btn sm ghost" style="margin-top:8px" onclick="copyPrevDay('${d}')">前の曜日と同じにする</button>`:''}`;
+}
+function drawWeekForm(sch){
+  $('pfWeek').innerHTML=DOWS.map(d=>{ const x=Object.assign(dayDefault(),sch[d]||{});
+    return `<div class="dayCard" data-d="${d}"><div class="dh" onclick="const b=this.parentNode.querySelector('.db'); b.style.display=b.style.display==='none'?'':'none'"><b class="${d==='土'?'sat':d==='日'?'sun':''}">${d}</b><div class="sum">${daySummary(x)}</div><span class="muted">▾</span></div>
+    <div class="db" style="display:none">${dayFieldsHTML(x,true,d)}</div></div>`; }).join('');
   $('pfWeek').querySelectorAll('input,select').forEach(el=>el.addEventListener('change',()=>refreshDay(el)));
 }
 function daySummary(x){
@@ -1979,11 +2015,63 @@ function daySummary(x){
 }
 function readDay(card){ return {work:card.querySelector('.w-work').value,leave:card.querySelector('.w-leave').value,start:card.querySelector('.w-start').value,end:card.querySelector('.w-end').value,home:card.querySelector('.w-home').value,
   plans:[...card.querySelectorAll('.w-plans .on')].map(b=>b.textContent.trim()),gymTime:card.querySelector('.w-gym').value,memo:card.querySelector('.w-memo').value}; }
-function refreshDay(el){ const card=el.closest('.dayCard'); card.querySelector('.sum').innerHTML=daySummary(readDay(card)); }
-function readWeek(){ const o={}; $('pfWeek').querySelectorAll('.dayCard').forEach(c=>o[c.dataset.d]=readDay(c)); return o; }
+function refreshDay(el){ const card=el.closest('.dayCard'); if(!card) return; const sm=card.querySelector('.sum'); if(sm) sm.innerHTML=daySummary(readDay(card)); }
+function readWeek(){ const o={}; $('pfWeek').querySelectorAll('.dayCard[data-d]').forEach(c=>o[c.dataset.d]=readDay(c)); return o; }
 function copyPrevDay(d){ const i=DOWS.indexOf(d), w=readWeek(); w[d]=JSON.parse(JSON.stringify(w[DOWS[i-1]])); drawWeekForm(w); const c=$('pfWeek').querySelector(`[data-d="${d}"] .db`); if(c) c.style.display=''; }
 
 /* ================= 筋トレメニュー作成 ================= */
+/* ---- 基本の予定・まとめて入力・日付ごとの変更 ---- */
+function getOverrides(){ try{ return JSON.parse(DB.settings['予定の変更']||'{}'); }catch(e){ return {}; } }
+function scheduleFor(d){
+  const ov=getOverrides(); if(ov[d]) return Object.assign(dayDefault(),ov[d],{_ov:true});
+  const dow=DOWS[(dOf(d).getDay()+6)%7]; const base=(getProfile().schedule||{})[dow];
+  return base? Object.assign(dayDefault(),base) : null;
+}
+function initBulk(){
+  $('bulkDays').innerHTML=DOWS.map(d=>`<button class="chip" onclick="this.classList.toggle('on')">${d}</button>`).join('');
+  $('bulkFields').innerHTML=dayFieldsHTML(dayDefault(),false);
+}
+function bulkPreset(k){ const set={平日:['月','火','水','木','金'],土日:['土','日'],毎日:DOWS,なし:[]}[k]; $('bulkDays').querySelectorAll('button').forEach(b=>b.classList.toggle('on',set.includes(b.textContent))); }
+function bulkApply(){
+  const days=[...$('bulkDays').querySelectorAll('.on')].map(b=>b.textContent); if(!days.length) return toast('曜日を選んでください');
+  const v=readDay($('bulkBox')), w=readWeek(); days.forEach(d=>w[d]=JSON.parse(JSON.stringify(v))); drawWeekForm(w);
+  toast(`${days.join('・')}に反映しました（保存を押すと確定）`);
+}
+function renderWeekHome(){
+  const p=getProfile(), menu=getMenu(), c=planCfg(), notes={}; DB.cal.forEach(r=>(notes[r['日付']]=notes[r['日付']]||[]).push(r));
+  if(!p.schedule && !Object.keys(getOverrides()).length){ $('homeWeek').innerHTML='<div class="muted" style="font-size:13px">フィジカル →「メニュー作成」→ プロフィールで、基本の1週間の予定を入れると、ここに日付つきで表示されます。</div>'; return; }
+  let h=''; for(let i=0;i<7;i++){ const d=addDays(today(),i), x=scheduleFor(d)||dayDefault(), dt=dOf(d), dow=DOWS[(dt.getDay()+6)%7];
+    const mw=(menu&&menu.week||[]).find(w=>w.day===dow), ph=phaseOn(c,d), nt=notes[d]||[];
+    const unset = x.work==='日勤'&&!x.start&&!x.leave&&!(x.plans||[]).length&&!x.memo;
+    const work = unset?'<span class="muted" style="font-size:12px">未設定</span>': x.work==='休み'?'<span class="tag green">休み</span>':`<span class="tag">${esc(x.work)}</span>${x.start?` ${esc(x.start)}〜${esc(x.end||'')}`:''}`;
+    const plans=(x.plans||[]).map(v=>`<span class="tag ${v==='スパー'?'red':v==='完全休養'?'green':'gold'}">${esc(v)}${(v==='ジム練習'||v==='スパー')&&x.gymTime?' '+esc(x.gymTime):''}</span>`).join('');
+    h+=`<div class="hwRow${i===0?' today':''}" onclick="openSched('${d}')"><div class="hwDate"><b>${dt.getMonth()+1}/${dt.getDate()}</b><span class="${dow==='土'?'sat':dow==='日'?'sun':''}">${dow}</span></div>
+      <div class="hwBody"><div>${work} ${x._ov?'<span class="tag red">変更</span>':''}${ph==='weigh'?'<span class="tag" style="background:#9b5de5;color:#fff">計量</span>':ph==='fight'?'<span class="tag" style="background:#3ecf8e;color:#fff">試合</span>':''}</div>
+      ${x.work!=='休み'&&(x.leave||x.home)?`<div class="s">出発 ${esc(x.leave||'—')} ／ 帰宅 ${esc(x.home||'—')}</div>`:''}
+      <div style="margin-top:3px">${plans}${mw&&(mw.exercises||[]).length?`<span class="tag red">💪 ${esc(mw.type)}${mw.time?' '+esc(mw.time):''}</span>`:''}</div>
+      ${x.memo||nt.length?`<div class="s">${esc([x.memo].concat(nt.map(r=>r['内容'])).filter(Boolean).join('・'))}</div>`:''}</div></div>`; }
+  $('homeWeek').innerHTML=h;
+}
+function openSched(d){
+  const x=scheduleFor(d)||dayDefault(), dt=dOf(d), dow=DOWS[(dt.getDay()+6)%7];
+  $('schTitle').textContent=`${dt.getMonth()+1}月${dt.getDate()}日（${dow}）の予定`;
+  $('schNote').textContent= x._ov? 'この日は基本の予定から変更されています。' : `基本の予定（${dow}曜日）を表示しています。変えると、この日だけ変更になります。`;
+  $('schBox').innerHTML=dayFieldsHTML(x,false); $('schReset').style.display=x._ov?'':'none';
+  const mw=(getMenu()&&getMenu().week||[]).find(w=>w.day===dow);
+  $('schMenu').innerHTML = mw&&(mw.exercises||[]).length ? `<div class="focus">💪 筋トレ予定：${esc(mw.type)} ${esc(mw.time||'')}<br>${mw.exercises.map(e=>esc(e.name)).join('、')}<div class="muted" style="font-size:11px;margin-top:4px">予定を大きく変えたときは、メニュー作成で「作り直す」と、この週の変更も考えて組み直します。</div></div>` : '';
+  $('mSched').dataset.d=d; $('mSched').classList.add('on');
+}
+async function saveOverride(){
+  const d=$('mSched').dataset.d, ov=getOverrides(); ov[d]=readDay($('schBox'));
+  Object.keys(ov).forEach(k=>{ if(k<addDays(today(),-30)) delete ov[k]; });
+  await saveSettingsKV({'予定の変更':JSON.stringify(ov)}); closeM('mSched'); toast('この日の予定を変更しました'); renderWeekHome();
+}
+async function resetOverride(){
+  const d=$('mSched').dataset.d, ov=getOverrides(); delete ov[d];
+  await saveSettingsKV({'予定の変更':JSON.stringify(ov)}); closeM('mSched'); toast('基本の予定に戻しました'); renderWeekHome();
+}
+async function saveSettingsKV(o){ const ai=DB.settings.__ai; DB.settings=await api('saveSettings',o)||Object.assign(DB.settings,o); DB.settings.__ai=ai; }
+
 const CLASSES=[['ミニマム級',47.62],['ライトフライ級',48.97],['フライ級',50.80],['スーパーフライ級',52.16],['バンタム級',53.52],['スーパーバンタム級',55.34],['フェザー級',57.15],['スーパーフェザー級',58.97],['ライト級',61.23],['スーパーライト級',63.50],['ウェルター級',66.68],['スーパーウェルター級',69.85],['ミドル級',72.57],['スーパーミドル級',76.20],['ライトヘビー級',79.38],['クルーザー級',90.72],['ヘビー級',null]];
 $('pfClass').innerHTML='<option value="">選択してください</option>'+CLASSES.map(([n,w])=>`<option value="${n}">${n}${w?`（${w}kg）`:''}</option>`).join('');
 ['pfStance','pfStyle','pfRun','pfPlace'].forEach(single);
@@ -1999,7 +2087,7 @@ function fillProfile(){
   const p=getProfile(), s=DB.settings, b=bodyNow();
   $('pfH').value=s['身長(cm)']||''; $('pfAge').value=s['年齢']||''; $('pfReach').value=p.reach||''; $('pfClass').value=s['階級']||'';
   setSingle('pfStance',p.stance); setSingle('pfStyle',p.style); setMulti('pfWeak',p.weak); $('pfWeakText').value=p.weakText||''; $('pfInjury').value=p.injury||'';
-  if(p.wake) $('pfWake').value=p.wake; if(p.sleep) $('pfSleep').value=p.sleep; drawWeekForm(p.schedule||{});
+  if(p.wake) $('pfWake').value=p.wake; if(p.sleep) $('pfSleep').value=p.sleep; drawWeekForm(p.schedule||{}); if(!$('bulkDays').children.length) initBulk();
   setSingle('pfRun',p.run); if(p.days) $('pfDays').value=p.days; if(p.min) $('pfMin').value=p.min; setSingle('pfPlace',p.place);
   $('pfBody').textContent=`体重 ${b.w?b.w.toFixed(1)+'kg':'未記録'}・体脂肪率 ${b.bf?b.bf+'%':'未記録'}（ボディタブの最新の記録を使います）`;
   const ok=s['階級']||p.weak;
@@ -2024,7 +2112,7 @@ async function makeMenu(){
   const pains=activePains().map(r=>`${r['部位']}（${r['種類']}・痛み${r['痛み(0-10)']}）`);
   const recent=DB.strength.slice(-15).map(r=>`${r['日付']} ${r['種目']} ${r['重量(kg)']||0}kg×${r['回数']}×${r['セット']}`);
   const req={profile:p, height:DB.settings['身長(cm)'], age:DB.settings['年齢'], sex:DB.settings['性別']||'男性', cls:DB.settings['階級'], weight:b.w, bodyFat:b.bf,
-    contract:c.T, weighIn:c.weigh, weeksToWeighIn:weeks, mode:foodTarget().mode, pains, injury:p.injury, recent};
+    contract:c.T, weighIn:c.weigh, upcoming7days:[0,1,2,3,4,5,6].map(i=>{ const d=addDays(today(),i); return Object.assign({date:d, dow:DOWS[(dOf(d).getDay()+6)%7]}, scheduleFor(d)||{}); }), weeksToWeighIn:weeks, mode:foodTarget().mode, pains, injury:p.injury, recent};
   $('menuBtn').disabled=true; $('menuBtn').textContent='AIがメニューを作っています…（30秒ほど）';
   try{
     const m=await api('generateMenu',req); m.made=today();
