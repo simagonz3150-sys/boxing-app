@@ -407,6 +407,11 @@ body.navTop main{padding-top:58px}
       <div class="legend"><span><i style="background:var(--part)"></i>なし</span><span><i style="background:#f2b134"></i>軽い</span><span><i style="background:#f07b2f"></i>中</span><span><i style="background:#e5383b"></i>強い</span></div>
     </div>
     <div class="card"><h2><span class="dot"></span>継続中</h2><div class="list" id="painActive"></div></div>
+    <div class="card">
+      <h2><span class="dot"></span>病院・ボディケアに提出</h2>
+      <div class="muted" style="font-size:12.5px;line-height:1.6">痛み・疲労の場所（イラスト）、いつからか、強さの推移、最近の体調と練習量を1枚のPDFにまとめて、LINEやメールで送れます。</div>
+      <button class="btn" onclick="openReport()">📄 状況レポート（PDF）を作る</button>
+    </div>
     <div class="card"><h2><span class="dot"></span>履歴</h2><div class="list" id="painList"></div></div>
   </div>
 </section>
@@ -932,10 +937,12 @@ body.navTop main{padding-top:58px}
     <h3 id="mpTitle">部位</h3>
     <div class="muted" style="font-size:12px" id="mpSub"></div>
     <label class="f">種類</label>
-    <div class="chips" id="ptype"><button class="chip on">筋肉痛</button><button class="chip">張り</button><button class="chip">打撲</button><button class="chip">関節痛</button><button class="chip">ケガ</button><button class="chip">違和感</button></div>
-    <label class="f">痛み <b id="plvV">3</b> / 10</label>
+    <div class="chips" id="ptype"><button class="chip on">筋肉痛</button><button class="chip">張り</button><button class="chip">打撲</button><button class="chip">関節痛</button><button class="chip">ケガ</button><button class="chip">違和感</button><button class="chip">疲労</button></div>
+    <label class="f"><span id="plvLbl">痛み</span> <b id="plvV">3</b> / 10</label>
     <input id="plv" type="range" min="0" max="10" value="3" oninput="$('plvV').textContent=this.value">
-    <label class="f">メモ</label><textarea id="pmemo" placeholder="いつから・どの動きで痛むか"></textarea>
+    <label class="f">どんな時に痛む・つらい？（いくつでも）</label>
+    <div class="chips" id="pscene"><button class="chip" onclick="this.classList.toggle('on')">安静時も</button><button class="chip" onclick="this.classList.toggle('on')">動かすと</button><button class="chip" onclick="this.classList.toggle('on')">押すと</button><button class="chip" onclick="this.classList.toggle('on')">パンチを打つと</button><button class="chip" onclick="this.classList.toggle('on')">打たれると</button><button class="chip" onclick="this.classList.toggle('on')">踏み込み・ステップ</button><button class="chip" onclick="this.classList.toggle('on')">走ると</button><button class="chip" onclick="this.classList.toggle('on')">朝起きた時</button><button class="chip" onclick="this.classList.toggle('on')">練習後</button></div>
+    <label class="f">メモ</label><textarea id="pmemo" placeholder="いつから・きっかけ・どの動きで痛むか"></textarea>
     <button class="btn" onclick="savePain()">記録する</button>
     <button class="btn ghost" onclick="closeM('mPain')">閉じる</button>
   </div>
@@ -1011,6 +1018,22 @@ body.navTop main{padding-top:58px}
   </div>
 </div>
 
+<!-- レポート -->
+<div class="modal" id="mReport" onclick="if(event.target===this)closeM('mReport')">
+  <div class="sheet">
+    <h3>状況レポート（PDF）</h3>
+    <label class="f">期間</label>
+    <div class="chips" id="rpDays"><button class="chip">2週間</button><button class="chip on">1か月</button><button class="chip">3か月</button></div>
+    <label class="f">含める部位</label>
+    <div class="chips" id="rpInc"><button class="chip on">継続中のみ</button><button class="chip">回復したものも</button></div>
+    <label class="f">氏名（PDFに表示・任意）</label><input id="rpName" placeholder="例：山田 太郎">
+    <label class="f">先生に伝えたいこと（任意）</label><textarea id="rpNote" placeholder="例：3日前のスパーで右拳を痛めた。来週末に試合があるので、練習を続けてよいか知りたい。"></textarea>
+    <button class="btn" id="rpMake" onclick="makeReport()">PDFを作る</button>
+    <div id="rpResult"></div>
+    <button class="btn ghost" onclick="closeM('mReport')">閉じる</button>
+  </div>
+</div>
+
 <!-- 確認モーダル -->
 <div class="modal" id="mConfirm" style="align-items:center;padding:20px">
   <div class="sheet" style="border-radius:18px;max-width:360px">
@@ -1055,7 +1078,7 @@ function api(fn, ...args){
 /* チップ／顔ボタン（単一選択） */
 function single(id){ const el=$(id); el.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b||!el.contains(b))return; el.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); }); }
 function pick(id){ const b=$(id).querySelector('.on'); return b ? (b.dataset.v || b.textContent.trim()) : ''; }
-['timing','cond','runType','runGoal','stManual','spart','stance','otype','sscore','ptype'].forEach(single);
+['timing','cond','runType','runGoal','stManual','rpDays','rpInc','spart','stance','otype','sscore','ptype'].forEach(single);
 
 /* セグメント切替 */
 function seg(id, prefix, cb){
@@ -1302,12 +1325,12 @@ $('bodymap').addEventListener('click',e=>{
   $('mpTitle').textContent=partName(p); $('mpSub').textContent=face;
   const prev=activePains().find(r=>r['面']===face&&r['部位コード']===selPart);
   $('mpSub').textContent = face + (prev? ` ・ 前回 ${prev['日付']} 痛み${prev['痛み(0-10)']}（${prev['種類']}）`:'');
-  $('pmemo').value=''; drawMap(); $('mPain').classList.add('on');
+  $('pmemo').value=''; $('pscene').querySelectorAll('.on').forEach(b=>b.classList.remove('on')); pTypeChange(); drawMap(); $('mPain').classList.add('on');
 });
 async function savePain(){
   const p=PARTS.find(x=>x[0]===selPart);
   const lv=+$('plv').value;
-  await save('pain',{'面':face,'部位コード':selPart,'部位':partName(p),'種類':pick('ptype'),'痛み(0-10)':lv,'状態':lv===0?'回復':'継続中','メモ':$('pmemo').value});
+  await save('pain',{'面':face,'部位コード':selPart,'部位':partName(p),'種類':pick('ptype'),'痛み(0-10)':lv,'状態':lv===0?'回復':'継続中','メモ':(()=>{ const sc=[...$('pscene').querySelectorAll('.on')].map(b=>b.textContent); return (sc.length?'［'+sc.join('・')+'］':'')+$('pmemo').value; })()});
   closeM('mPain'); selPart=null; renderPain();
 }
 function painItem(r){
@@ -2566,6 +2589,93 @@ async function stopRoutine(){
   closeRoutine();
 }
 
+/* ================= 痛み・疲労レポート（病院・ボディケア提出用PDF） ================= */
+function pTypeChange(){ const t=pick('ptype'); $('plvLbl').textContent = t==='疲労'?'疲労・だるさ':'痛み'; }
+function partNameF(p,f){ const base=f==='正面'?p[2]:p[3]; if(!p[4]) return base; const side=(f==='正面')?(p[4]==='L'?'右':'左'):(p[4]==='L'?'左':'右'); return side+base; }
+function mapSVGStatic(f, ap){
+  const sh=PARTS.map(p=>{ const g=p[1], lv=ap[p[0]]; const fill=lv===undefined?'#dedad2':lv>=7?'#e5383b':lv>=4?'#f07b2f':'#f2b134';
+    return g[0]==='e'?`<ellipse cx="${g[1]}" cy="${g[2]}" rx="${g[3]}" ry="${g[4]}" fill="${fill}" stroke="#fff" stroke-width="1.5"/>`:`<rect x="${g[1]}" y="${g[2]}" width="${g[3]}" height="${g[4]}" rx="${g[5]}" fill="${fill}" stroke="#fff" stroke-width="1.5"/>`; }).join('');
+  const lb=f==='正面'?['右','左']:['左','右'];
+  return `<svg xmlns="http:/`+`/www.w3.org/2000/svg" viewBox="0 0 200 410" width="200" height="410"><rect width="200" height="410" fill="#fff"/>${sh}
+    <text x="100" y="404" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">${f}</text><text x="14" y="390" font-size="12" fill="#666">${lb[0]}</text><text x="176" y="390" font-size="12" fill="#666">${lb[1]}</text></svg>`;
+}
+function svgToPng(svg,w,h){ return new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); c.width=w*2; c.height=h*2; const x=c.getContext('2d'); x.scale(2,2); x.drawImage(img,0,0,w,h); res(c.toDataURL('image/png')); }; img.onerror=rej; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); }); }
+function openReport(){
+  $('rpName').value=DB.settings['氏名']||''; $('rpNote').value='';
+  $('rpResult').innerHTML=''; $('rpMake').disabled=false; $('mReport').classList.add('on');
+}
+async function makeReport(){
+  const span={'2週間':14,'1か月':30,'3か月':90}[pick('rpDays')]||30, from=addDays(today(),-span), incRec=pick('rpInc')==='回復したものも', name=$('rpName').value.trim();
+  $('rpMake').disabled=true; $('rpMake').textContent='PDFを作っています…';
+  try{
+    if(name!==(DB.settings['氏名']||'')) saveSettingsKV({'氏名':name}).catch(()=>{});
+    const latest={}; DB.pain.slice().sort((a,b)=>a['記録日時']<b['記録日時']?-1:1).forEach(r=>latest[r['面']+':'+r['部位コード']]=r);
+    let keys=Object.keys(latest).filter(k=>latest[k]['状態']!=='回復'||(incRec&&latest[k]['日付']>=from));
+    const ap={正面:{},背面:{}}; keys.forEach(k=>{ const r=latest[k]; if(r['状態']!=='回復') ap[r['面']][r['部位コード']]=num(r['痛み(0-10)'])||0; });
+    const [pf,pb]=await Promise.all([svgToPng(mapSVGStatic('正面',ap['正面']),200,410),svgToPng(mapSVGStatic('背面',ap['背面']),200,410)]);
+    keys.sort((a,b)=>(num(latest[b]['痛み(0-10)'])||0)-(num(latest[a]['痛み(0-10)'])||0));
+    const E=s=>esc(String(s==null?'':s));
+    const items=keys.map(k=>{ const L=latest[k], hist=DB.pain.filter(r=>r['面']+':'+r['部位コード']===k).sort((a,b)=>a['記録日時']<b['記録日時']?-1:1);
+      const first=hist[0], inSpan=hist.filter(r=>r['日付']>=from);
+      return `<div class="it"><div class="ih"><span class="lv" style="background:${lvColor(num(L['痛み(0-10)'])||0).replace('var(--part)','#ddd')}">${E(L['痛み(0-10)'])}</span><b>${E(L['部位'])}</b>（${E(L['面'])}）　${E(L['種類'])}　<span class="st">${E(L['状態'])}</span></div>
+        <div class="im">最初の記録：${E(first['日付'])}（${daysAgo(first['日付'])}日前）　最新：${E(L['日付'])}　${L['種類']==='疲労'?'疲労度':'痛み'}の推移：${hist.slice(-8).map(r=>E(r['痛み(0-10)'])).join(' → ')}</div>
+        <table><tr><th style="width:24%">日時</th><th style="width:10%">強さ</th><th style="width:14%">種類</th><th>メモ（状況・痛む動き）</th></tr>${(inSpan.length?inSpan:[L]).map(r=>`<tr><td>${E(String(r['記録日時']).slice(0,16))}</td><td>${E(r['痛み(0-10)'])}/10</td><td>${E(r['種類'])}</td><td>${E(r['メモ'])}</td></tr>`).join('')}</table></div>`; }).join('') || '<p>記録された痛み・疲労はありません。</p>';
+    // 体調
+    const B=DB.body.filter(r=>r['日付']>=from), avg=(a,k)=>{ const v=a.map(r=>num(r[k])).filter(x=>x!=null); return v.length?(v.reduce((s,x)=>s+x,0)/v.length).toFixed(1):'—'; };
+    const dw=dailyWeights(), wNow=dw.length?dw[dw.length-1]:null, wOld=dw.find(x=>x.d>=from);
+    const S=DB.sleep.filter(r=>r['日付']>=from), slp=S.length?(S.reduce((s,r)=>s+(num(r['睡眠時間(分)'])||0),0)/S.length/60).toFixed(1):avg(B,'睡眠(時間)');
+    // 練習量
+    const G=DB.gym.filter(r=>r['日付']>=from), SP=DB.spar.filter(r=>r['日付']>=from), RN=DB.run.filter(r=>r['日付']>=from), STR=DB.strength.filter(r=>r['日付']>=from);
+    const sparR=G.reduce((s,r)=>s+(num(r['スパー(R)'])||0),0)+SP.reduce((s,r)=>s+(num(r['ラウンド数'])||0),0);
+    const recent=[...G.map(r=>[r['日付'],`ジム ${r['練習時間(分)']||''}分 RPE${r['RPE(1-10)']||'—'}${num(r['スパー(R)'])?' スパー'+r['スパー(R)']+'R':''}`]),...SP.map(r=>[r['日付'],`スパー ${r['ラウンド数']||''}R ${r['相手']?'（'+r['相手']+'）':''}`]),
+      ...RN.map(r=>[r['日付'],`${r['種類']} ${r['距離(km)']}km`]),...STR.map(r=>[r['日付'],`筋トレ ${r['種目']}`])].sort((a,b)=>a[0]<b[0]?1:-1).slice(0,14);
+    const pr=getProfile();
+    const html=`<html><head><meta charset="utf-8"><style>
+      body{font-family:'Noto Sans JP','Noto Sans CJK JP',sans-serif;color:#222;font-size:10.5pt;line-height:1.55;margin:0}
+      h1{font-size:17pt;margin:0 0 2px}h2{font-size:12.5pt;border-left:5px solid #c62828;padding-left:7px;margin:16px 0 6px}
+      .sub{color:#666;font-size:9.5pt}.box{border:1px solid #ccc;border-radius:6px;padding:8px 10px;margin:6px 0}
+      table{border-collapse:collapse;width:100%;font-size:9.5pt;margin-top:4px}th,td{border:1px solid #bbb;padding:3px 5px;vertical-align:top;text-align:left}th{background:#f1eee8}
+      .it{margin:8px 0 12px}.ih{font-size:11.5pt}.lv{display:inline-block;min-width:22px;text-align:center;border-radius:4px;color:#111;font-weight:bold;margin-right:6px;padding:0 4px}
+      .st{color:#c62828}.im{color:#444;font-size:9.5pt;margin-top:2px}.maps td{border:none;text-align:center}.kv td{width:25%}
+    </style></head><body>
+      <h1>痛み・疲労の状況レポート</h1>
+      <div class="sub">作成日：${E(today())}　対象期間：${E(from)} 〜 ${E(today())}（${span}日間）</div>
+      <div class="box"><b>氏名：</b>${E(name||'　　　　　　')}　　<b>競技：</b>プロボクシング${DB.settings['階級']?'（'+E(DB.settings['階級'])+'）':''}<br>
+        <b>年齢：</b>${E(DB.settings['年齢']||'—')}　<b>身長：</b>${E(DB.settings['身長(cm)']||pr.height||'—')}cm　<b>体重：</b>${wNow?wNow.w.toFixed(1)+'kg':'—'}${DB.settings['計量日']?'　<b>次の計量日：</b>'+E(DB.settings['計量日']):''}</div>
+      ${$('rpNote').value.trim()?`<h2>本人から伝えたいこと</h2><div class="box">${E($('rpNote').value).replace(/\n/g,'<br>')}</div>`:''}
+      <h2>痛み・疲労の場所</h2>
+      <table class="maps"><tr><td><img src="${pf}" style="width:170px"></td><td><img src="${pb}" style="width:170px"></td><td style="text-align:left;font-size:9.5pt;vertical-align:middle">色＝現在の強さ（0〜10）<br><span class="lv" style="background:#f2b134">1-3</span>軽い<br><span class="lv" style="background:#f07b2f">4-6</span>中くらい<br><span class="lv" style="background:#e5383b">7-10</span>強い<br><br>※「右・左」は本人から見た左右</td></tr></table>
+      <h2>部位ごとの詳細</h2>${items}
+      <h2>最近の体調（期間の平均）</h2>
+      <table class="kv"><tr><th>体重の変化</th><td>${wOld&&wNow?wOld.w.toFixed(1)+' → '+wNow.w.toFixed(1)+' kg':'—'}</td><th>睡眠時間</th><td>${slp} 時間</td></tr>
+      <tr><th>体調（1〜5）</th><td>${avg(B,'体調(1-5)')}</td><th>疲労度（1〜5）</th><td>${avg(B,'疲労度(1-5)')}</td></tr>
+      <tr><th>安静時心拍</th><td>${avg(B,'安静時心拍(bpm)')} bpm</td><th>減量中</th><td>${DB.settings['計量日']&&DB.settings['計量日']>=today()?'はい':'—'}</td></tr></table>
+      <h2>練習量（期間合計）</h2>
+      <table class="kv"><tr><th>ジム練習</th><td>${G.length} 回</td><th>スパーリング</th><td>${sparR} ラウンド</td></tr>
+      <tr><th>ロードワーク</th><td>${RN.length} 回・${RN.reduce((s,r)=>s+(num(r['距離(km)'])||0),0).toFixed(1)} km</td><th>筋トレ</th><td>${new Set(STR.map(r=>r['日付'])).size} 日</td></tr></table>
+      ${recent.length?`<table style="margin-top:6px"><tr><th style="width:22%">日付</th><th>最近の練習（新しい順）</th></tr>${recent.map(x=>`<tr><td>${E(x[0])}</td><td>${E(x[1])}</td></tr>`).join('')}</table>`:''}
+      <p class="sub" style="margin-top:14px">※本人がアプリ「練習ノート」に記録した内容をまとめたものです。強さは本人の感覚（0＝なし〜10＝最大）。</p>
+    </body></html>`;
+    const fname=`痛み・疲労レポート_${today()}.pdf`;
+    const b64=await api('makePdf',html,fname);
+    const bin=atob(b64), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+    window.__rpFile=new File([u8],fname,{type:'application/pdf'}); const url=URL.createObjectURL(window.__rpFile);
+    $('rpResult').innerHTML=`<div class="focus" style="margin-top:10px">PDFができました（${Math.round(u8.length/1024)}KB）。下のボタンでLINE・メール・AirDropなどで送れます。</div>
+      <button class="btn" onclick="shareReport()">📤 共有する（LINE・メールなど）</button>
+      <a class="btn ghost" style="display:block;text-align:center;text-decoration:none" href="${url}" download="${fname}" target="_blank">📄 PDFを開く・保存する</a>`;
+    toast('PDFができました');
+  }catch(e){ toast('作成に失敗：'+(e.message||e)); }
+  $('rpMake').disabled=false; $('rpMake').textContent='PDFを作り直す';
+}
+async function shareReport(){
+  const f=window.__rpFile; if(!f) return;
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[f]})) await navigator.share({files:[f],title:f.name});
+    else { toast('この画面では共有が使えないため、PDFを開きます'); const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; a.target='_blank'; a.click(); }
+  }catch(e){ if(e.name!=='AbortError') toast('共有できませんでした：'+e.message); }
+}
+
+$('ptype').addEventListener('click',()=>setTimeout(pTypeChange,0));
 /* ================= 保存・削除 ================= */
 async function save(key, rec){
   toast('保存中…');
@@ -2708,6 +2818,7 @@ const MOCK = (function(){
     deleteRecord:()=>true, updateField:()=>true,
     analyzeFood:r=>({items:[{name:'ご飯',amount:'200g',meal:'',kcal:312,protein:5,fat:0.6,carbs:74},{name:'鶏の照り焼き',amount:'1枚',meal:'',kcal:280,protein:24,fat:15,carbs:9}],comment:'たんぱく質がしっかりとれています。'}),
     saveApiKey:()=>true,
+    makePdf:()=>'JVBERi0xLjQK',
     generateRunMenu:()=>({summary:'計量まで8週以上あるので、まずはゆっくり長く走ってスタミナの土台を作る時期です。',week:[{day:'月',type:'ロード',time:'6:00',distance:6,duration:'40分',detail:'会話できるペースでジョグ',pace:'6:30/km前後',why:'スタミナの土台'},{day:'火',type:'ジム練習',distance:0},{day:'水',type:'インターバル',time:'6:00',distance:5,duration:'35分',detail:'アップ2km→3分速く+1分ジョグ×6本→ダウン',pace:'3分はRPE8',why:'ラウンドの持久力'},{day:'木',type:'休み',distance:0},{day:'金',type:'ジム練習',distance:0},{day:'土',type:'ダッシュ',time:'7:00',distance:3,duration:'30分',detail:'ジョグ後に30mダッシュ×8本',pace:'全力・休憩は歩いて戻る',why:'瞬発力'},{day:'日',type:'休み',distance:0}],cautions:['スパーの前日は強く走らない']}),
     generateMenu:()=>({summary:'計量まで8週以上あるので、筋力とパワーの土台作りの時期です。',policy:['大きな種目を週2回','スタミナはジム練習で'],week:[{day:'月',type:'筋トレA',time:'6:30〜7:15',duration:'45分',focus:'下半身のパワー',exercises:[{name:'スクワット',part:'脚',sets:4,reps:'5回',rest:'2分',how:'しゃがむ深さは太ももが床と平行',why:'踏み込みとパンチ力'},{name:'メディシンボール回旋投げ',part:'体幹',sets:3,reps:'左右6回',rest:'60秒',how:'腰からひねって壁に投げる',why:'パンチの回旋パワー'}]},{day:'火',type:'ジム練習',exercises:[]},{day:'水',type:'休み',exercises:[]},{day:'木',type:'筋トレB',time:'7:00',duration:'45分',focus:'肩の持久力',exercises:[{name:'懸垂',part:'背中',sets:3,reps:'限界-1回',rest:'90秒',how:'反動を使わない',why:'引きの強さ'}]},{day:'金',type:'ジム練習',exercises:[]},{day:'土',type:'ジム練習',exercises:[]},{day:'日',type:'休み',exercises:[]}],cautions:['痛みが出たら中止']}),
     lookupBarcode:c=>c.endsWith('0')?{found:false,code:c}:{found:true,code:c,source:'Open Food Facts',name:'テスト プロテインバー',basis:'1本（40g）',kcal:180,protein:15,fat:7,carbs:16},

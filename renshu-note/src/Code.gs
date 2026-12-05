@@ -417,6 +417,12 @@ function lookupBarcodeWeb(k, code) {
 }
 
 /* ---------- 筋トレメニュー作成（AI） ---------- */
+function makePdf(k, html, name) {
+  check_(k);
+  const pdf = Utilities.newBlob(html, 'text/html', 'report.html').getAs('application/pdf').setName(name || 'report.pdf');
+  return Utilities.base64Encode(pdf.getBytes());
+}
+
 function generateRunMenu(k, req) {
   check_(k);
   const prompt = [
