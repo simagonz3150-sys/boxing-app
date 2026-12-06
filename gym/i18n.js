@@ -467,6 +467,9 @@ iPhone：横のボタンと音量の上ボタンを同時に押す／Android：�
 読み込み直しています…|Reloading…|正在重新载入…|다시 불러오는 중…
 読み込み直しました|Reloaded|已重新载入|다시 불러왔습니다
 読み込めないのでアプリを開き直します|Couldn't load, reopening the app|无法载入，重新打开应用|불러올 수 없어 앱을 다시 엽니다
+🆔 未発行|🆔 No ID|🆔 未发放|🆔 미발급
+🆔 未ログイン|🆔 Not signed in|🆔 未登录|🆔 미로그인
+🆔 ログイン済|🆔 Signed in|🆔 已登录|🆔 로그인함
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

@@ -475,6 +475,11 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 .langbar .hreload.spin{animation:hspin .8s linear infinite}
 @keyframes hspin{to{transform:rotate(360deg)}}
 .langbar .hreload + .hreq{margin-left:6px}
+.idst{display:inline-flex;align-items:center;gap:4px;margin-left:8px;vertical-align:middle;font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 9px;border:1.5px solid;white-space:nowrap;letter-spacing:0}
+.idst small{font-weight:600;font-size:10.5px}
+.idst.ok{color:#2f7a5a;border-color:#2f7a5a;background:#effaf4}
+.idst.wait{color:#b7791f;border-color:#e0a83b;background:#fff8e6}
+.idst.none{color:#8a8478;border-color:#d6d0c6;background:#f6f3ee}
 .ph{overflow:hidden;display:block;padding:0;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .mchip .mph{width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;display:block;position:relative}
@@ -1021,7 +1026,7 @@ function memberCard(m){
     <div class="member"><button type="button" class="mz-btn" data-act="member-zoom" data-id="${m.id}" aria-label="大きく表示">${avatar(m)}</button>
       <div class="grow">
         <div class="kana">${esc(m.kana)}</div>
-        <div class="name">${nameHtml(m)}</div>
+        <div class="name">${nameHtml(m)}${idRow(m)}</div>
         <div class="tags">${tags.join("")}</div>
         ${(ageOf(m)||m.hometown)?`<div class="sub">${[ageOf(m)!==""?esc(ageOf(m))+"歳":"", m.hometown?esc(m.hometown)+"出身":""].filter(Boolean).join("・")}</div>`:""}
         ${rankBlock(m)}
@@ -1056,6 +1061,17 @@ const hasTitle = m => rankParts(m).title.length > 0;
 /* ===== ライセンス更新・健康診断（会長・トレーナー・プロ選手のカードに表示） ===== */
 const LM_CATS = ["プロ選手"];
 const licYear = () => { const d = new Date(); return d.getMonth() >= 11 ? d.getFullYear()+1 : d.getFullYear(); }; // 12月に入ったら次の年度に切り替え
+/* 発行したIDのログイン状況（IDと権限を見られる人だけに表示） */
+function idRow(m){
+  if(!state.canIds || !MC_CATS.includes(catOf(m))) return "";
+  const codes = state.managerCodes.filter(c=>c.memberId===m.id);
+  if(!codes.length) return `<span class="idst none">🆔 未発行</span>`;
+  const devs = state.managerDevices.filter(d=>codes.some(c=>c.id===d.code));
+  if(!devs.length) return `<span class="idst wait">🆔 未ログイン</span>`;
+  const last = devs.map(d=>d.at?.seconds||0).sort((a,b)=>b-a)[0];
+  const dt = last ? new Date(last*1000) : null;
+  return `<span class="idst ok">🆔 ログイン済${dt?`<small>${dt.getMonth()+1}/${dt.getDate()}${devs.length>1?`・${devs.length}台`:""}</small>`:""}</span>`;
+}
 function lmRow(m){
   if(!LM_CATS.includes(catOf(m))) return "";
   const Y = licYear(), done = Number(m.licDoneYear) === Y, med = (m.med && Number(m.med.year) === Y) ? m.med : {};
@@ -3134,11 +3150,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=35"></script>
+<script src="i18n.js?v=36"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261207-1";
+  const APP_VER = "20261207-2";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
