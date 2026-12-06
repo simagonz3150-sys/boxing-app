@@ -373,10 +373,10 @@ PDFを作れませんでした|Could not create the PDF|无法生成PDF|PDF를 �
 終わったイベント|Past events|已结束的活动|끝난 이벤트
 🗺 Googleマップで開く|🗺 Open in Google Maps|🗺 在Google地图中打开|🗺 Google 지도에서 열기
 地図に出す場所|Place shown on the map|地图上显示的地点|지도에 표시할 장소
-👋 辞めた人|👋 Former members|👋 已退会的人|👋 그만둔 사람
+📁 辞めた人|📁 Former members|📁 已退会的人|📁 그만둔 사람
 🗑 削除箱|🗑 Trash|🗑 回收站|🗑 휴지통
 辞める|Leave gym|退会|그만두기
-👋 ジムを辞める|👋 Leave the gym|👋 退出拳馆|👋 체육관 그만두기
+📁 ジムを辞める|📁 Leave the gym|📁 退出拳馆|📁 체육관 그만두기
 辞めた日|Date left|退会日期|그만둔 날
 辞めた人に移す|Move to former members|移到已退会|그만둔 사람으로 이동
 戻す|Restore|恢复|되돌리기
@@ -399,6 +399,44 @@ PDFを作れませんでした|Could not create the PDF|无法生成PDF|PDF를 �
 🩺 健康診断書を発行|🩺 Issue medical form|🩺 开具体检表|🩺 건강진단서 발행
 ライセンス更新を「完了」にすると、健康診断の予定は消えます。毎年12月に入ると、次の年度のライセンス更新・健康診断の表示に切り替わります。|When the license renewal is set to "Done", the medical check disappears. Every December the display switches to the next year's renewal and medical check.|执照更新设为“完成”后，体检预定会消失。每年12月起，切换为下一年度的执照更新・体检显示。|라이선스 갱신을 "완료"로 하면 건강진단 예정은 사라집니다. 매년 12월이 되면 다음 연도의 라이선스 갱신・건강진단 표시로 바뀝니다.
 ✓ ライセンス更新が完了したので、健康診断の予定は表示されません。|✓ License renewal is done, so the medical check is no longer shown.|✓ 执照更新已完成，不再显示体检预定。|✓ 라이선스 갱신이 완료되어 건강진단 예정은 표시되지 않습니다.
+💌 要望|💌 Requests|💌 意见|💌 요청
+💌 要望・お問い合わせ|💌 Requests & Questions|💌 意见・咨询|💌 요청・문의
+「こんな機能がほしい」「ここが使いにくい」「うまく動かない」などを、|Send ideas like "I want this feature", "This is hard to use" or "It doesn't work" |可以把“想要这样的功能”“这里不好用”“运行不正常”等，|'이런 기능이 있으면 좋겠다', '여기가 불편하다', '잘 작동하지 않는다' 등을 
+管理者に直接送れます|directly to the administrator|直接发送给管理员|관리자에게 직접 보낼 수 있습니다
+📸 スクショ（画面の写真）を付けると伝わりやすいです|📸 Attaching a screenshot makes it easier to understand|📸 附上截图会更容易理解|📸 스크린샷(화면 사진)을 붙이면 전달이 쉬워집니다
+困っている画面・変えてほしい画面を開く|Open the screen you have trouble with or want changed|打开有问题或想修改的画面|문제가 있거나 바꾸고 싶은 화면을 엽니다
+スクショを撮る|Take a screenshot|截图|스크린샷을 찍습니다
+iPhone：横のボタンと音量の上ボタンを同時に押す／Android：電源ボタンと音量の下ボタンを同時に押す|iPhone: press the side button and volume up together / Android: press the power button and volume down together|iPhone：同时按侧边按钮和音量加键／Android：同时按电源键和音量减键|iPhone: 측면 버튼과 음량 위 버튼을 동시에 누르기／Android: 전원 버튼과 음량 아래 버튼을 동시에 누르기
+下の「📷 写真を付ける」で選ぶ（3枚まで）|Choose it with "📷 Attach photo" below (up to 3)|用下面的“📷 添加照片”选择（最多3张）|아래 '📷 사진 첨부'로 고릅니다(3장까지)
+「どの画面の・どこを・どうしたいか」を一言書いてもらえると、すぐ対応できます。|A short note on which screen, where, and what you want helps us respond quickly.|写一句“哪个画面・哪里・想怎样”，就能尽快处理。|'어느 화면의, 어디를, 어떻게 하고 싶은지' 한마디 써 주시면 바로 대응할 수 있습니다.
+✍️ 送る|✍️ Send|✍️ 发送|✍️ 보내기
+お名前|Your name|姓名|이름
+種類|Type|类型|종류
+内容|Message|内容|내용
+✨ 追加してほしい機能|✨ Feature request|✨ 希望增加的功能|✨ 추가 기능 요청
+🔧 直してほしい・使いにくい|🔧 Fix / hard to use|🔧 希望修改・不好用|🔧 수정 요청・불편한 점
+❓ 質問|❓ Question|❓ 提问|❓ 질문
+💬 その他|💬 Other|💬 其他|💬 기타
+📷 写真を付ける|📷 Attach photo|📷 添加照片|📷 사진 첨부
+管理者に送る|Send to admin|发送给管理员|관리자에게 보내기
+送信中…|Sending…|发送中…|보내는 중…
+内容を書いてください|Please write a message|请填写内容|내용을 써 주세요
+写真は3枚までです|Up to 3 photos|照片最多3张|사진은 3장까지입니다
+管理者に届きました。ありがとうございます！|Sent to the administrator. Thank you!|已送达管理员。谢谢！|관리자에게 전달되었습니다. 감사합니다!
+送った要望|Sent requests|已发送的请求|보낸 요청
+まだ要望は届いていません。|No requests yet.|还没有收到请求。|아직 요청이 없습니다.
+未読|New|未读|새 요청
+対応中|In progress|处理中|처리 중
+対応ずみ|Done|已处理|처리 완료
+管理者より|From the administrator|管理员回复|관리자 답장
+返信|Reply|回复|답장
+返信する|Send reply|回复|답장하기
+返信しました|Reply sent|已回复|답장했습니다
+送った人のアプリの「送った要望」に表示されます。|Shown under "Sent requests" in the sender's app.|会显示在发送者应用的“已发送的请求”中。|보낸 사람 앱의 '보낸 요청'에 표시됩니다.
+この要望を削除しますか？|Delete this request?|要删除此请求吗？|이 요청을 삭제할까요?
+💡 日付を|💡 You can|💡|💡 날짜를
+すると、その日の予定を大きく表示します|a date to show that day's schedule large|日期可放大显示当天的日程|하면 그날의 일정을 크게 표시합니다
+ダブルタップ|double-tap|双击|더블 탭
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
