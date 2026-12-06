@@ -470,6 +470,12 @@ iPhone：横のボタンと音量の上ボタンを同時に押す／Android：�
 🆔 未発行|🆔 No ID|🆔 未发放|🆔 미발급
 🆔 未ログイン|🆔 Not signed in|🆔 未登录|🆔 미로그인
 🆔 ログイン済|🆔 Signed in|🆔 已登录|🆔 로그인함
+専用IDを入力|Enter your ID|输入专用ID|전용 ID 입력
+🗳 イベント出欠の回答（自分の分）|🗳 Answer event attendance (yourself)|🗳 回复活动出席（本人）|🗳 이벤트 출결 응답(본인)
+IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인했습니다
+このIDに所属者がひも付いていません。会長に聞いてください|This ID isn't linked to a member. Please ask the head coach.|此ID未关联成员。请询问会长。|이 ID에 소속자가 연결되어 있지 않습니다. 회장에게 물어보세요.
+一般の人のIDは、|A general person's ID|一般人员的ID|일반인 ID는
+だけができます。|only allows this.|仅能进行此操作。|만 할 수 있습니다.
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

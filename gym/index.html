@@ -589,7 +589,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
   </div>
 </header>
 <main class="wrap" id="view"><div class="loading">読み込み中…</div></main>
-<footer><button id="adminBtn">管理者ログイン</button><button id="mgrBtn" hidden style="margin-left:14px">会長・スタッフIDを入力</button></footer>
+<footer><button id="adminBtn">管理者ログイン</button><button id="mgrBtn" hidden style="margin-left:14px">専用IDを入力</button></footer>
 <button class="btn primary fab" id="fab" hidden></button>
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
@@ -806,10 +806,11 @@ onAuthStateChanged(auth, async user=>{
     try{ const d = await getDoc(doc(db,"managers",user.uid)); state.isManager = d.exists();
       if(d.exists()){ try{ const c = await getDoc(doc(db,"managerCodes",d.data().code)); state.managerRole = c.exists() ? (c.data().role||"会長") : "会長"; state.mperms = c.exists() ? c.data().perms : undefined; state.myCode = d.data().code; state.managerMemberId = c.exists() ? (c.data().memberId||"") : ""; state.managerLabel = c.exists() ? (c.data().label||"") : ""; }catch(e){ state.managerRole = "会長"; } } }catch(e){ state.isManager = false; }
   }
-  state.isAdmin = state.isOwner || state.isManager;
+  state.isGeneral = state.isManager && state.managerRole === "一般";
+  state.isAdmin = state.isOwner || (state.isManager && !state.isGeneral);
   state.isChief = state.isManager && can("ids");
   state.canIds = state.isOwner || can("ids");
-  state.access = (state.isAdmin || state.isLeader || viewer) ? "ok" : "gate";
+  state.access = (state.isAdmin || state.isGeneral || state.isLeader || viewer) ? "ok" : "gate";
   if(state.access==="ok") startData(); else stopData();
   if(state.canIds && !unsubMCodes){
     unsubMCodes = onSnapshot(collection(db,"managerCodes"), snap=>{ state.managerCodes = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
@@ -830,10 +831,10 @@ onAuthStateChanged(auth, async user=>{
     unsubLeaders = onSnapshot(collection(db,"leaders"), snap=>{ state.leaderDevices = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
   }
   if(!state.isOwner && unsubCodes){ unsubCodes(); unsubLeaders(); unsubCodes=unsubLeaders=null; state.leaderCodes=[]; state.leaderDevices=[]; }
-  $("#adminBadge").hidden = !state.isAdmin;
+  $("#adminBadge").hidden = !(state.isAdmin || state.isGeneral);
   updateBadge();
   $("#adminBtn").textContent = state.isOwner ? "ログアウト" : state.isManager ? "このスマホの権限をやめる" : "管理者ログイン";
-  $("#mgrBtn").hidden = state.isAdmin || state.access!=="ok";
+  $("#mgrBtn").hidden = state.isAdmin || state.isGeneral;
   if((state.isOwner || (state.isManager && can("members"))) && !unsubPending){
     unsubPending = onSnapshot(collection(db,"pending"), snap=>{
       state.pending = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.submittedAt?.seconds||0)-(b.submittedAt?.seconds||0));
@@ -848,8 +849,8 @@ onAuthStateChanged(auth, async user=>{
 /* 上のバッジ：役割＋ログイン中の人の名前 */
 function updateBadge(){
   const el = $("#adminBadge"); if(!el) return;
-  const role = state.isOwner ? "管理者" : (state.managerRole || "会長");
   const m = !state.isOwner && state.managerMemberId ? (state.allMembers||state.members||[]).find(x=>x.id===state.managerMemberId) : null;
+  const role = state.isOwner ? "管理者" : state.isGeneral ? (m ? catOf(m) : "一般") : (state.managerRole || "会長");
   const nm = state.isOwner ? "" : (m ? `${m.sei} ${m.mei||""}`.trim() : (state.managerLabel||""));
   const [n1, ...n2] = nm.split(/[\s　]+/);
   const h = esc(role) + (nm ? `<b class="bname">${esc(n1)}${n2.length?`<span class="bmei"> ${esc(n2.join(" "))}</span>`:""}</b>` : ""); if(el.innerHTML !== h) el.innerHTML = h;
@@ -910,19 +911,19 @@ function permSheet(c){
   });
 }
 /* 作ったIDをLINEなどで送る文 */
-function idMessage(code, label, perms, withInstall){
-  const can = perms.map(k=>PERMS.find(p=>p[0]===k)).filter(Boolean).map(p=>`・${p[1].replace(/^\S+\s/,"")}：${p[2]}`).join("\n") || "・見るだけ";
+function idMessage(code, label, perms, withInstall, gen){
+  const can = gen ? "・イベントの出欠回答（自分の分）：カレンダーや「出欠」から、自分の出席・欠席を回答できます" : perms.map(k=>PERMS.find(p=>p[0]===k)).filter(Boolean).map(p=>`・${p[1].replace(/^\S+\s/,"")}：${p[2]}`).join("\n") || "・見るだけ";
   const vc = (state.viewCodes||[])[0]?.id;
-  let t = `【松田ジム】MBGアプリの専用IDです🥊\n${label} さん用\n\n▼専用ID\n${code}\n\n▼できること\n${can}\n\n▼入れ方\nアプリを開いて、一番下の「会長・スタッフIDを入力」にこのIDを入れてください。\n※このIDは他の人に教えないでください。`;
+  let t = `【松田ジム】MBGアプリの専用IDです🥊\n${label} さん用\n\n▼専用ID\n${code}\n\n▼できること\n${can}\n\n▼入れ方\nアプリを開いて、一番下の「専用IDを入力」にこのIDを入れてください。\n※このIDは他の人に教えないでください。`;
   if(withInstall) t += `\n\n▼アプリをまだ入れていない方\n①このリンクを開く\n${APP_URL}\n②アプリを開く合言葉：${vc || "（会長に聞いてください）"}\n③ホーム画面に追加する方法（画像つき）\n${APP_URL}start.html`;
   return t;
 }
-function idDoneSheet(code, label, perms){
-  const draw = ()=>{ const inst = $("#idInst")?.checked ?? true, txt = idMessage(code, label, perms, inst);
+function idDoneSheet(code, label, perms, gen){
+  const draw = ()=>{ const inst = $("#idInst")?.checked ?? true, txt = idMessage(code, label, perms, inst, gen);
     $("#idMsg").value = txt; $("#idLine").href = "https://line.me/R/share?text=" + encodeURIComponent(txt); };
   openSheet(`<h3>専用IDができました</h3><div class="sub" style="text-align:center">${esc(label)} さん</div>
     <div style="font-size:28px;font-weight:900;letter-spacing:.08em;text-align:center;margin:10px 0 8px;font-family:ui-monospace,Menlo,monospace;word-break:break-all">${esc(code)}</div>
-    <div style="text-align:center;margin-bottom:10px">${permChips(perms)}</div>
+    <div style="text-align:center;margin-bottom:10px">${gen ? GEN_CHIP : permChips(perms)}</div>
     <label class="perm-row" style="background:#fff8e6"><input type="checkbox" id="idInst" checked><span><b>アプリのインストール案内もつける</b><small>アプリのリンク・合言葉・ホーム画面に追加する方法</small></span></label>
     <textarea id="idMsg" rows="9" readonly style="width:100%;box-sizing:border-box;margin-top:8px;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px;background:#faf8f4"></textarea>
     <div class="row" style="margin-top:8px;gap:6px"><a class="btn" id="idLine" style="background:#06c755;color:#fff;border-color:#06c755;text-decoration:none" target="_blank" rel="noopener">LINEで送る</a><button class="btn" id="idCopy">📋 コピー</button><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>`);
@@ -930,7 +931,7 @@ function idDoneSheet(code, label, perms){
   $("#idCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText($("#idMsg").value).then(()=>toast("コピーしました"),()=>{}); });
 }
 function render(){
-  $("#mgrBtn").hidden = state.isAdmin || state.access!=="ok";
+  $("#mgrBtn").hidden = state.isAdmin || state.isGeneral;
   const v = $("#view");
   const fab = $("#fab");
   fab.hidden = true;
@@ -1063,7 +1064,7 @@ const LM_CATS = ["プロ選手"];
 const licYear = () => { const d = new Date(); return d.getMonth() >= 11 ? d.getFullYear()+1 : d.getFullYear(); }; // 12月に入ったら次の年度に切り替え
 /* 発行したIDのログイン状況（IDと権限を見られる人だけに表示） */
 function idRow(m){
-  if(!state.canIds || !MC_CATS.includes(catOf(m))) return "";
+  if(!state.canIds) return "";
   const codes = state.managerCodes.filter(c=>c.memberId===m.id);
   if(!codes.length) return `<span class="idst none">🆔 未発行</span>`;
   const devs = state.managerDevices.filter(d=>codes.some(c=>c.id===d.code));
@@ -1547,7 +1548,7 @@ const scKeySafe = k => k.replace(/[^\w぀-ヿ一-鿿]/g,"_");
 const scDocId = (evId, key, scorer) => `${evId}__${scKeySafe(key)}__${scorer}`;
 const scLocal = id => { try{ return JSON.parse(localStorage.getItem("mbgSc_"+id)||"{}"); }catch(e){ return {}; } };
 const scLocalSet = (id, v) => { try{ localStorage.setItem("mbgSc_"+id, JSON.stringify(v)); }catch(e){} };
-const scorerId = () => { try{ return localStorage.getItem("mbgScorer")||""; }catch(e){ return ""; } };
+const scorerId = () => { if(state.isGeneral && state.managerMemberId) return state.managerMemberId; try{ return localStorage.getItem("mbgScorer")||""; }catch(e){ return ""; } };
 const scoreCount = evId => (state.scores||[]).filter(x=>x.eventId===evId && Object.keys(x.s||{}).length).length;
 function boutInfo(ev, b){
   const line = (ev.bouts||"").split("\n").map(l=>l.trim()).find(l=>{ const p=l.split(/[｜|]/).map(x=>x.trim()); return ((p.length>=2?p[1]:p[0]).split(/\s+vs\.?\s+/i)[0].trim())===b.fighter; }) || "";
@@ -1573,7 +1574,7 @@ function viewScore(){
   const sc = remote ? (remote.s||{}) : (id ? scLocal(id) : {});
   h += `<div class="row" style="margin-top:12px"><h2 class="sec" style="margin:0">📝 スコアカード</h2></div>
     <div class="card" style="margin-top:8px;padding:10px 14px"><div style="font-weight:900">${esc(fmtDate(ev.date))}　${esc(ev.title||"試合")}</div><div class="sub" style="margin-top:2px">${esc(b.label||"")} ${esc(b.detail||"")}（全${bi.rounds}ラウンド）</div></div>
-    <div class="sc-who card">${m?`<span class="mchip notranslate" translate="no">${m.photo?`<span class="mph">${faceImg(m)}</span>`:`<i>${esc((m.sei||"?").slice(0,1))}</i>`}${nameHtml(m)}</span><span class="sub" style="margin:0">が採点中</span><span class="grow"></span><button class="btn sm" data-act="sc-pick-scorer">変更</button>`
+    <div class="sc-who card">${m?`<span class="mchip notranslate" translate="no">${m.photo?`<span class="mph">${faceImg(m)}</span>`:`<i>${esc((m.sei||"?").slice(0,1))}</i>`}${nameHtml(m)}</span><span class="sub" style="margin:0">が採点中</span><span class="grow"></span>${state.isGeneral?"":`<button class="btn sm" data-act="sc-pick-scorer">変更</button>`}`
       : `<span style="font-weight:700">採点する人を選んでください</span><span class="grow"></span><button class="btn sm primary" data-act="sc-pick-scorer">👤 選ぶ</button>`}</div>
     <div class="sc-vs"><div class="sc-c r"><div class="c">赤コーナー</div><div class="n">${esc(bi.red)}</div></div><div class="x">VS</div><div class="sc-c b"><div class="c">青コーナー</div><div class="n">${esc(bi.blue)}</div></div></div>
     ${bi.corner?"":`<p class="note" style="margin:6px 2px 0">コーナーが未定なので、松田ジムの選手を赤で表示しています（セコンド表で赤・青を決めると入れ替わります）。</p>`}
@@ -1618,7 +1619,7 @@ function chooseMe(mid){
     setMe(mid); closeSheet(); toast(created ? "合言葉を登録しました" : "確認できました"); render();
   });
 }
-function needMe(title){ const me = scorerId(); if(me && (state.isAdmin || pinOk(me))) return me; scorerSheet(title); return ""; }
+function needMe(title){ const me = scorerId(); if(me && (state.isAdmin || pinOk(me) || (state.isGeneral && me===state.managerMemberId))) return me; if(state.isGeneral){ toast("このIDに所属者がひも付いていません。会長に聞いてください"); return ""; } scorerSheet(title); return ""; }
 function scorerSheet(title){
   let q = "", cat = "すべて";
   const cats = ["すべて", ...CATEGORIES.filter(c=>state.members.some(m=>catOf(m)===c))];
@@ -2221,7 +2222,7 @@ function calEventCard(c){
     ${mapEmbed(c.mapQ || c.place)}`;
   if(c.rsvp){
     h += `<div class="rsvp"><div class="rsvp-h">📮 出欠${c.deadline?`<span class="sub" style="margin:0 0 0 6px">回答期限 ${esc(fmtDate(c.deadline))}${closed?"（締切済み）":""}</span>`:""}</div>${rsvpSummary(c)}
-      <div class="rsvp-me">${meM?`<span class="sub" style="margin:0">${nameHtml(meM)} さん</span><span class="grow"></span>${RSVP.map(([k,l])=>`<button class="btn sm ${mine?.ans===k?"on":""}" data-act="rsvp" data-id="${c.id}" data-v="${k}" ${closed&&!state.isAdmin?"disabled":""}>${l}</button>`).join("")}<button class="btn sm" data-act="rsvp-who" style="padding:4px 8px">変更</button>`
+      <div class="rsvp-me">${meM?`<span class="sub" style="margin:0">${nameHtml(meM)} さん</span><span class="grow"></span>${RSVP.map(([k,l])=>`<button class="btn sm ${mine?.ans===k?"on":""}" data-act="rsvp" data-id="${c.id}" data-v="${k}" ${closed&&!state.isAdmin?"disabled":""}>${l}</button>`).join("")}${state.isGeneral?"":`<button class="btn sm" data-act="rsvp-who" style="padding:4px 8px">変更</button>`}`
         : `<span style="font-weight:700">回答する人を選んでください</span><span class="grow"></span><button class="btn sm primary" data-act="rsvp-who">👤 選ぶ</button>`}</div>
       ${RSVP.map(([k,l])=>{ const ids = rs.filter(r=>r.ans===k).map(r=>r.memberId).sort((a,b)=>state.members.findIndex(m=>m.id===a)-state.members.findIndex(m=>m.id===b)); return ids.length?`<div class="rsvp-list"><span class="rsvp-k">${l}</span><div class="tags">${ids.map(mchip).join("")}</div></div>`:""; }).join("")}</div>`;
   }
@@ -2549,44 +2550,48 @@ function viewManual(){
 
 const normCode = s => (s||"").toUpperCase().replace(/[^A-Z0-9ぁ-んァ-ヶ一-龠]/g,"");
 const normMCode = s => (s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
-const roleOfMember = m => m ? (catOf(m)==="練習生（プロ志望）" ? "練習生" : catOf(m)) : "スタッフ";
+const roleOfMember = m => m ? (catOf(m)==="練習生（プロ志望）" ? "練習生" : MC_CATS.includes(catOf(m)) ? catOf(m) : "一般") : "スタッフ";
+/* 一般の人のID：権限はなし。自分の分のイベント出欠回答・採点だけできる（合言葉不要） */
+const isGenM = m => !!m && !MC_CATS.includes(catOf(m));
+const GEN_CHIP = `<span class="perm-chip on">🗳 イベント出欠の回答（自分の分）</span>`;
 async function createStaffCode(code, m, label, perms){
   if(code.length<4 || code.length>20) throw new Error("IDは英字と数字で4〜20文字にしてください");
   if(state.managerCodes.some(c=>c.id===code)) throw new Error("そのIDはもう使われています。別のIDにしてください");
-  await setDoc(doc(db,"managerCodes",code), {label, role: roleOfMember(m), memberId: m?.id||"", perms: perms || defaultPerms(m), createdAt: serverTimestamp()});
+  await setDoc(doc(db,"managerCodes",code), {label, role: roleOfMember(m), memberId: m?.id||"", perms: isGenM(m) ? [] : (perms || defaultPerms(m)), createdAt: serverTimestamp()});
 }
 const MC_CATS = ["会長","トレーナー","プロ選手","練習生（プロ志望）"];
 function mcodeForm(){
   openSheet(`<h3>専用IDを作る</h3>
-    <label class="f">誰のID？<select id="mcWho"><option value="">選んでください</option>${MC_CATS.map(cat=>{ const ms = state.members.filter(m=>catOf(m)===cat); return ms.length?`<optgroup label="${cat}">${ms.map(m=>`<option value="${m.id}">${esc(m.sei)} ${esc(m.mei||"")}</option>`).join("")}</optgroup>`:""; }).join("")}<option value="_other">一覧にいない人（名前を入力）</option></select></label>
+    <label class="f">誰のID？<select id="mcWho"><option value="">選んでください</option>${CATEGORIES.concat(["その他"]).filter((c,i,a)=>a.indexOf(c)===i).map(cat=>{ const ms = state.members.filter(m=>catOf(m)===cat); return ms.length?`<optgroup label="${cat}">${ms.map(m=>`<option value="${m.id}">${esc(m.sei)} ${esc(m.mei||"")}</option>`).join("")}</optgroup>`:""; }).join("")}<option value="_other">一覧にいない人（名前を入力）</option></select></label>
     <label class="f" id="mcOtherW" hidden>名前<input id="mcOther" maxlength="20" placeholder="例：佐藤 健一"></label>
     <label class="f">ID <small>英字と数字で4〜20文字。自由に決められます</small><input id="mcCode" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="例：SATO2026" style="letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace"></label>
     <div class="row" style="margin:-6px 0 10px"><button type="button" class="btn sm" id="mcRand">おまかせで作る</button><span class="sub" style="margin:0">小文字で入れても大文字になります</span></div>
-    <div class="f" style="margin-bottom:4px">権限 <small>✅を付けた操作ができます</small></div><div id="mcPerms">${permChecks(defaultPerms(null))}</div>
+    <div id="mcPermW"><div class="f" style="margin-bottom:4px">権限 <small>✅を付けた操作ができます</small></div><div id="mcPerms">${permChecks(defaultPerms(null))}</div></div>
+    <div id="mcGen" class="note" hidden style="background:#f0f7ff;border-radius:10px;padding:8px 10px">一般の人のIDです。<b>イベントの出欠回答（自分の分）</b>だけができます。編集などの権限はつきません。合言葉の入力もいりません。</div>
     <p class="note">他の人に推測されにくいIDにしてください。</p>
     <div class="err" id="mcErr"></div>
     <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="mcSave">作る</button></div>`);
-  $("#mcWho").addEventListener("change", ()=>{ $("#mcOtherW").hidden = $("#mcWho").value!=="_other"; const m = state.members.find(x=>x.id===$("#mcWho").value); $("#mcPerms").innerHTML = permChecks(defaultPerms(m)); });
+  $("#mcWho").addEventListener("change", ()=>{ $("#mcOtherW").hidden = $("#mcWho").value!=="_other"; const m = state.members.find(x=>x.id===$("#mcWho").value); $("#mcPerms").innerHTML = permChecks(defaultPerms(m)); $("#mcPermW").hidden = isGenM(m); $("#mcGen").hidden = !isGenM(m); });
   $("#mcRand").addEventListener("click", ()=>{ $("#mcCode").value = makeCode(); });
   $("#mcSave").addEventListener("click", async ()=>{
     const who = $("#mcWho").value, code = normMCode($("#mcCode").value);
     const m = state.members.find(x=>x.id===who);
     const label = who==="_other" ? $("#mcOther").value.trim() : m ? `${m.sei} ${m.mei||""}`.trim() : "";
     if(!label){ $("#mcErr").textContent = "誰のIDか選んでください"; return; }
-    const perms = readChecks($("#mcPerms"));
+    const perms = isGenM(m) ? [] : readChecks($("#mcPerms"));
     $("#mcSave").disabled = true;
-    try{ await createStaffCode(code, m, label, perms); idDoneSheet(code, label, perms);
+    try{ await createStaffCode(code, m, label, perms); idDoneSheet(code, label, perms, isGenM(m));
     }catch(err){ $("#mcSave").disabled = false; $("#mcErr").textContent = err.message?.startsWith("ID")||err.message?.startsWith("その") ? err.message : errMsg(err); }
   });
 }
 function managerSection(){
-  let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">🔑 IDと権限</h3><p class="note" style="margin-top:0">会長・トレーナー・選手など、一人ずつ専用のIDを作り、<b>✅で権限を決められます</b>。「権限」ボタンで後から変更もできます。IDを削除すると、すぐに権限がなくなります。</p>`;
+  let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">🔑 IDと権限</h3><p class="note" style="margin-top:0">会長・トレーナー・選手など、一人ずつ専用のIDを作り、<b>✅で権限を決められます</b>。一般会員・学生など一般の人のIDは、<b>イベントの出欠回答（自分の分）</b>だけができます。「権限」ボタンで後から変更もできます。IDを削除すると、すぐに権限がなくなります。</p>`;
   h += `<div class="card perm-card admin"><div class="row"><div class="grow"><div class="perm-id">👑 管理者</div><div class="sub">${state.isOwner?"あなた（Googleアカウントでログイン）":"ジムのオーナー（Googleアカウント）"}</div></div><span class="perm-fixed">変更できません</span></div>
     <div class="perm-chips">${permChips(PERM_KEYS)}<span class="perm-chip">🔐 合言葉・リーダーIDの管理</span></div></div>`;
   h += state.managerCodes.length ? `<div class="list">${state.managerCodes.map(c=>{ const n=state.managerDevices.filter(d=>d.code===c.id).length;
     return `<div class="card perm-card"><div class="row"><div class="grow"><div class="perm-id">${esc(fmtCode(c.id))}</div><div class="sub">${c.role?`<b>${esc(c.role)}</b> `:""}${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div>
-      <button class="btn sm" data-act="mcode-perm" data-id="${esc(c.id)}">権限</button><button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div>
-      <div class="perm-chips">${permChips(permsOf(c))}</div></div>`; }).join("")}</div>` : `<div class="empty">まだIDはありません。</div>`;
+      ${c.role==="一般"?"":`<button class="btn sm" data-act="mcode-perm" data-id="${esc(c.id)}">権限</button>`}<button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div>
+      <div class="perm-chips">${c.role==="一般" ? GEN_CHIP : permChips(permsOf(c))}</div></div>`; }).join("")}</div>` : `<div class="empty">まだIDはありません。</div>`;
   h += `<div style="margin-top:10px"><button class="btn primary" data-act="mcode-new">＋ 専用IDを作る</button></div>`;
   h += `<div class="perm-legend"><b>そのほかの入り方</b><span>👥 リーダーID（試合予定→サポート）：見る＋サポートメンバーの編集</span><span>👀 閲覧用の合言葉：見る・登録申請・出欠回答・採点</span></div>`;
   return h;
@@ -2786,14 +2791,14 @@ function memberForm(m, mode){
     const mine = state.managerCodes.filter(c=>c.memberId===m.id);
     el.innerHTML = `<div class="facer-h">🔑 この人の専用ID</div>
       ${mine.length?mine.map(c=>`<div style="margin:4px 0 8px"><div class="row" style="margin:0"><b style="font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.06em">${esc(c.id)}</b><span class="sub" style="margin:0">使用中 ${state.managerDevices.filter(d=>d.code===c.id).length}台</span><span class="grow"></span><button type="button" class="btn sm" data-act="mcode-perm" data-id="${esc(c.id)}">権限を変更</button></div><div class="perm-chips">${permChips(permsOf(c))}</div></div>`).join(""):`<div class="sub" style="margin:0 0 6px">まだありません</div>`}
-      <div class="f" style="margin:8px 0 4px">新しく作るIDの権限 <small>✅を付けた操作ができます</small></div><div id="mIdPerms">${permChecks(defaultPerms(m))}</div>
+      ${isGenM(m) ? `<div class="note" style="margin:6px 0 4px">一般の人のIDは、<b>イベントの出欠回答（自分の分）</b>だけができます。</div><div id="mIdPerms"></div>` : `<div class="f" style="margin:8px 0 4px">新しく作るIDの権限 <small>✅を付けた操作ができます</small></div><div id="mIdPerms">${permChecks(defaultPerms(m))}</div>`}
       <div class="row" style="gap:6px;flex-wrap:nowrap;margin-top:6px"><input id="mIdCode" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="例：SATO2026" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;font-family:ui-monospace,Menlo,monospace"><button type="button" class="btn sm" id="mIdRand">おまかせ</button><button type="button" class="btn sm primary" id="mIdMake">作る</button></div>
       <div class="err" id="mIdErr" style="margin:4px 0 0"></div>`;
     $("#mIdRand").addEventListener("click", ()=>{ $("#mIdCode").value = makeCode(); });
     $("#mIdMake").addEventListener("click", async ()=>{ const code = normMCode($("#mIdCode").value);
       $("#mIdMake").disabled = true;
-      const perms = readChecks($("#mIdPerms")), label = `${m.sei} ${m.mei||""}`.trim();
-      try{ await createStaffCode(code, m, label, perms); idDoneSheet(code, label, perms); }
+      const perms = isGenM(m) ? [] : readChecks($("#mIdPerms")), label = `${m.sei} ${m.mei||""}`.trim();
+      try{ await createStaffCode(code, m, label, perms); idDoneSheet(code, label, perms, isGenM(m)); }
       catch(err){ $("#mIdMake").disabled = false; $("#mIdErr").textContent = err.message?.startsWith("ID")||err.message?.startsWith("その") ? err.message : errMsg(err); } });
   };
   drawIdBox();
@@ -3133,7 +3138,7 @@ $("#adminBtn").addEventListener("click", ()=>{
   else loginForm();
 });
 $("#mgrBtn").addEventListener("click", ()=>{
-  openSheet(`<h3>会長・スタッフIDを入力</h3><p class="note">管理者から受け取った自分専用のIDを入れると、このスマホで所属者の編集や申請の承認などができるようになります。一度入れれば次からは入力不要です。</p>
+  openSheet(`<h3>専用IDを入力</h3><p class="note">管理者から受け取った自分専用のIDを入れると、このスマホでIDに決められたこと（会長・スタッフは編集や承認など、一般の人はイベントの出欠回答）ができるようになります。一度入れれば次からは入力不要です。</p>
     <label class="f">ID<input id="mgCode" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="例：SATO2026" style="letter-spacing:.1em;font-family:ui-monospace,Menlo,monospace"></label>
     <div class="err" id="mgErr"></div>
     <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="mgGo">決定</button></div>`);
@@ -3143,18 +3148,18 @@ $("#mgrBtn").addEventListener("click", ()=>{
     $("#mgGo").disabled = true;
     try{ if(!auth.currentUser) await signInAnonymously(auth);
       await setDoc(doc(db,"managers",auth.currentUser.uid), {code, at: serverTimestamp()});
-      toast("権限が付きました"); setTimeout(()=>location.reload(), 600); }
+      toast("IDでログインしました"); setTimeout(()=>location.reload(), 600); }
     catch(e){ $("#mgGo").disabled=false; $("#mgErr").textContent = (e?.code||"").includes("permission") ? "IDが違うか、使えなくなっています。" : errMsg(e); }
   });
 });
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=36"></script>
+<script src="i18n.js?v=37"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261207-2";
+  const APP_VER = "20261207-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
