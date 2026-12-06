@@ -389,6 +389,40 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .perm-fixed{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .perm-legend{margin-top:12px;padding:10px 12px;border-radius:12px;background:#f6f3ee;font-size:12.5px;line-height:1.7}
 .perm-legend b{display:block}.perm-legend span{display:block}
+/* タッチ操作をなめらかに */
+button,a,label,select,[data-act],[data-tab]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn,.chip,nav.tabs button,.kn-tabs button,.evbtn,.lic-seg button,.seg button{transition:transform .08s ease,background-color .15s,color .15s}
+.btn:active,.chip:active,.evbtn:active,.lic-seg button:active,.kn-tabs button:active,.seg button:active{transform:scale(.96)}
+nav.tabs button:active{opacity:.7}
+#sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+.mbox-btns{display:flex;gap:6px;justify-content:flex-end;margin:10px 0 0}
+.mbox-btns b{margin-left:4px}
+.rk{margin:6px 0 2px;display:flex;flex-direction:column;gap:4px}
+.rk-title{align-self:flex-start;background:linear-gradient(135deg,#f7d774,#d4a017);color:#3b2a00;font-weight:900;font-size:14.5px;padding:5px 11px;border-radius:10px;box-shadow:0 1px 4px rgba(212,160,23,.4)}
+.rk-row{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.5}
+.rk-lbl{flex:none;width:38px;text-align:center;font-size:11px;font-weight:800;color:#fff;border-radius:6px;padding:2px 0;margin-top:1px;background:#8a847a}
+.rk-row.jp .rk-lbl{background:var(--accent)}
+.rk-row.world .rk-lbl{background:#1d3f8f}
+.rk-row.region .rk-lbl{background:#2f7a5a}
+.rk-items{display:flex;flex-direction:column}
+.rk-row.jp .rk-items span{color:var(--accent);font-weight:800}
+.lm-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lm{border:1.5px solid;border-radius:10px;padding:5px 9px;font-size:12.5px;font-weight:700;background:#fff;text-align:left;line-height:1.35}
+.lm b{margin-left:4px}
+.lm.ok{border-color:#2f7a5a;color:#2f7a5a;background:#effaf4}
+.lm.ng{border-color:#d22d2d;color:#d22d2d;background:#fff4f2}
+.lm.plan{border-color:#c98a10;color:#9a6a00;background:#fff8e6}
+.gmap{width:100%;height:190px;border:0;border-radius:12px;margin-top:8px;background:#eee;display:block}
+.gmap-link{display:inline-block;margin-top:4px;font-size:12.5px;color:#2a5db0}
+.rsvp-date{margin:16px 0 6px;font-weight:900;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.rsvp-date span{font-size:12px;font-weight:700;color:var(--accent)}
+.rsvp-past{margin-top:18px}
+.rsvp-past summary{cursor:pointer;font-weight:800;color:var(--muted);padding:8px 0}
+.mtabs{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0 6px}
+.mtabs button{border:1.5px solid var(--line,#ddd);background:#fff;border-radius:999px;padding:8px 14px;font-weight:800;font-size:14px}
+.mtabs button.on{background:#1b1915;color:#fff;border-color:#1b1915}
+.mtabs .madd{border-style:dashed;color:var(--accent);border-color:var(--accent)}
 .ph{overflow:hidden;display:block;padding:0;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .mchip .mph{width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;display:block;position:relative}
@@ -556,7 +590,7 @@ const SEED_EVENTS = [
 ];
 const findEvent = s => state.events.find(e => e.date===s.date && (e.title||"")===s.title);
 const seedEventsLeft = () => SEED_EVENTS.filter(s => { const e = findEvent(s); return !e || (e.seedVer||0) < EVENT_SEED_VER; });
-const findMember = s => state.members.find(m => m.sei===s.sei && (m.mei||"")===s.mei);
+const findMember = s => (state.allMembers||state.members).find(m => m.sei===s.sei && (m.mei||"")===s.mei);
 const seedLeft = () => SEED_MEMBERS.filter(s => { const m = findMember(s); return !m || (m.seedVer||0) < SEED_VER; });
 function ageOf(m){
   if(m.birthDate){ const b=new Date(m.birthDate+"T00:00:00"), n=new Date(); if(!isNaN(b)){ let a=n.getFullYear()-b.getFullYear(); if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate())) a--; return a; } }
@@ -651,13 +685,14 @@ function stopData(){ dataUnsubs.forEach(u=>{ try{u();}catch(_){} }); dataUnsubs=
 function startData(){
   if(dataStarted) return; dataStarted = true;
   dataUnsubs.push(onSnapshot(collection(db,"members"), snap=>{
-    state.members = snap.docs.map(d=>({id:d.id,...d.data()})).sort(sortMembers);
+    state.allMembers = snap.docs.map(d=>({id:d.id,...d.data()})).sort(sortMembers);
+    state.members = state.allMembers.filter(m=>!m.deletedAt && !m.retiredAt);
     state.ready.members = true; render();
   }, e=>{ state.ready.members = true; lostAccess(e); }));
   dataUnsubs.push(onSnapshot(collection(db,"calendar"), snap=>{
     state.cal = snap.docs.map(d=>({id:d.id,...d.data()})); state.ready.cal = true; render();
   }, ()=>{ state.ready.cal = true; render(); }));
-  dataUnsubs.push(onSnapshot(collection(db,"rsvp"), snap=>{ state.rsvp = snap.docs.map(d=>({id:d.id,...d.data()})); if(state.tab==="calendar") render(); }, ()=>{}));
+  dataUnsubs.push(onSnapshot(collection(db,"rsvp"), snap=>{ state.rsvp = snap.docs.map(d=>({id:d.id,...d.data()})); if(state.tab==="calendar"||state.tab==="rsvp") render(); }, ()=>{}));
   dataUnsubs.push(onSnapshot(collection(db,"events"), snap=>{
     state.events = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.time||"").localeCompare(b.time||""));
     state.ready.events = true; render();
@@ -677,6 +712,7 @@ function startData(){
     state.ready.support = true; render();
   }, ()=>{ state.ready.support = true; render(); }));
   dataUnsubs.push(onSnapshot(doc(db,"meta","manual"), d=>{ state.manual = d.exists() ? (d.data().sections||[]) : null; render(); }, ()=>{}));
+  dataUnsubs.push(onSnapshot(doc(db,"meta","manuals"), d=>{ state.manualList = d.exists() ? (d.data().list||[]) : null; render(); }, ()=>{}));
   dataUnsubs.push(onSnapshot(doc(db,"meta","license"), d=>{ state.license = d.exists() ? d.data() : {}; render(); }, ()=>{}));
   dataUnsubs.push(onSnapshot(doc(db,"meta","ranking"), d=>{ state.ranking = d.exists() ? d.data() : null; render(); }, ()=>{}));
 
@@ -733,6 +769,7 @@ onAuthStateChanged(auth, async user=>{
 function renderTabs(){
   const tabs = [["members","所属者"],["calendar","カレンダー"],["events","試合予定"],["ranking","ランキング"],["manual","手順書"],["knowledge","知識"]];
   if(state.isOwner || can("members") || state.canIds) tabs.push(["pending","申請"]);
+  tabs.push(["rsvp","出欠"]);
   $("#tabs").style.setProperty("--tcols", Math.ceil(tabs.length/2));
   $("#tabs").innerHTML = tabs.map(([k,l])=>`<button data-tab="${k}" class="${state.tab===k||(k==="events"&&(state.tab==="support"||state.tab==="tickets"||state.tab==="corner"||state.tab==="score"||state.tab==="scores"))?"on":""}">${l}${k==="pending"&&state.pending.length?`<span class="dot">${state.pending.length}</span>`:""}</button>`).join("");
 }
@@ -749,11 +786,11 @@ const PERM_KEYS = PERMS.map(p=>p[0]);
 /* 保存されている権限（perms がない古いIDは今までどおり：会長は全部、それ以外はID管理以外ぜんぶ） */
 function permsOf(c){ if(!c) return []; if(Array.isArray(c.perms)) return c.perms.filter(k=>PERM_KEYS.includes(k)); return PERM_KEYS.filter(k=>k!=="ids" || (c.role||"会長")==="会長"); }
 function can(p){ if(state.isOwner) return true; if(!state.isManager) return false; return permsOf({perms: state.mperms, role: state.managerRole}).includes(p); }
-const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"members","pending-approve":"members","pending-edit":"members","pending-reject":"members",
-  "cal-new":"calendar","cal-edit":"calendar","cal-del":"calendar","cal-hours":"calendar",
+const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"members","member-retire":"members","mbox":"members","mbox-restore":"members","mbox-trash":"members","mbox-purge":"members","lm-edit":"members","pending-approve":"members","pending-edit":"members","pending-reject":"members",
+  "cal-new":"calendar","rsvp-new":"calendar","cal-edit":"calendar","cal-del":"calendar","cal-hours":"calendar",
   "event-new":"events","event-edit":"events","event-del":"events","ticket-edit":"events","ticket-new":"events","ticket-types":"events","seed-events":"events","seed-import":"events",
   "support-new":"events+","support-del":"events+","roles-edit":"events+","role-assign":"events+","role-toggle":"events+","plan-edit":"events+","checks-edit":"events+",
-  "ranking-edit":"info","manual-new":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
+  "ranking-edit":"info","manual-new":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
   "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids"};
 function actOk(act){ const p = ACT_PERM[act]; if(!p) return true; if(p==="events+") return can("events") || state.isLeader; if(p==="records") return can("records"); return can(p); }
 function applyPerms(root){ if(state.isOwner) return; (root||document).querySelectorAll("[data-act]").forEach(el=>{ if(ACT_PERM[el.dataset.act] && !actOk(el.dataset.act)) el.hidden = true; }); }
@@ -829,8 +866,9 @@ function render(){
   }
   renderTabs();
   if(state.tab==="members"){
-    v.innerHTML = viewMembers();
-    fab.hidden = false; fab.textContent = state.isAdmin ? "＋ 所属者を追加" : "＋ 登録する"; fab.dataset.act = state.isAdmin ? "member-new" : "register";
+    if(state.memBox && state.isAdmin){ v.innerHTML = viewMemberBox(state.memBox); fab.hidden = true; }
+    else { v.innerHTML = viewMembers();
+    fab.hidden = false; fab.textContent = state.isAdmin ? "＋ 所属者を追加" : "＋ 登録する"; fab.dataset.act = state.isAdmin ? "member-new" : "register"; }
   } else if(state.tab==="events"){
     v.innerHTML = viewEvents();
     if(state.isAdmin){ fab.hidden=false; fab.textContent="＋ 試合を追加"; fab.dataset.act="event-new"; }
@@ -839,6 +877,9 @@ function render(){
     if(state.isAdmin){ fab.hidden=false; fab.textContent="＋ 予定を追加"; fab.dataset.act="cal-new"; }
   } else if(state.tab==="ranking"){
     v.innerHTML = viewRanking();
+  } else if(state.tab==="rsvp"){
+    v.innerHTML = viewRsvp();
+    if(can("calendar")){ fab.hidden=false; fab.textContent="＋ 出欠を取るイベント"; fab.dataset.act="rsvp-new"; }
   } else if(state.tab==="knowledge"){
     v.innerHTML = window.MBG_KNOW ? window.MBG_KNOW(state.knTab) : `<div class="empty">読み込み中…</div>`;
   } else if(state.tab==="manual"){
@@ -868,7 +909,6 @@ function memberCard(m){
   const tags = [];
   if(catOf(m)) tags.push(`<span class="tag ${catOf(m)==="プロ選手"?"pro":""}">${esc(gradeLabel(m)||catOf(m))}</span>`);
   if(m.weightClass) tags.push(`<span class="tag">${esc(m.weightClass)}</span>`);
-  if(m.ranking) tags.push(`<span class="tag rank">${esc(m.ranking)}</span>`);
   return `<div class="card">
     <div class="member"><button type="button" class="mz-btn" data-act="member-zoom" data-id="${m.id}" aria-label="大きく表示">${avatar(m)}</button>
       <div class="grow">
@@ -876,13 +916,85 @@ function memberCard(m){
         <div class="name">${nameHtml(m)}</div>
         <div class="tags">${tags.join("")}</div>
         ${(ageOf(m)||m.hometown)?`<div class="sub">${[ageOf(m)!==""?esc(ageOf(m))+"歳":"", m.hometown?esc(m.hometown)+"出身":""].filter(Boolean).join("・")}</div>`:""}
-        ${m.rankingDetail?`<div class="sub" style="color:var(--accent)">${esc(m.rankingDetail)}</div>`:""}
+        ${rankBlock(m)}
         ${m.record?`<div class="sub">戦績：${esc(m.record)}</div>`:""}
+        ${lmRow(m)}
         ${m.note?`<div class="sub">${esc(m.note)}</div>`:""}
       </div>
     </div>
-    ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="member-edit" data-id="${m.id}">編集</button><button class="btn sm danger" data-act="member-del" data-id="${m.id}">削除</button></div>`:""}
+    ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="member-edit" data-id="${m.id}">編集</button><button class="btn sm" data-act="member-retire" data-id="${m.id}">辞める</button><button class="btn sm danger" data-act="member-del" data-id="${m.id}">削除</button></div>`:""}
   </div>`;
+}
+/* ===== ランキングの並べ替え：保有タイトル → 日本 → 世界 → 地域 ===== */
+function rankParts(m){
+  const items = [m.ranking, ...String(m.rankingDetail||"").split(/[／\/]/)].map(x=>(x||"").trim()).filter(Boolean);
+  const uniq = [...new Set(items)], out = {title:[], jp:[], world:[], region:[], other:[]};
+  uniq.forEach(t=>{
+    if(/(王者|チャンピオン)$/.test(t) && !/^元/.test(t)) out.title.push(t);
+    else if(/^日本/.test(t)) out.jp.push(t);
+    else if(/(-AP|ＡＰ|アジア|パンパシ|PAN ?PAC|OPBF|東洋|インターコンチ|インターナショナル|シルバー|ユース)/i.test(t)) out.region.push(t);
+    else if(/^(WBA|WBC|IBF|WBO)/.test(t)) out.world.push(t);
+    else out.other.push(t);
+  });
+  return out;
+}
+function rankBlock(m){
+  const p = rankParts(m); if(!p.title.length && !p.jp.length && !p.world.length && !p.region.length && !p.other.length) return "";
+  const row = (lbl, arr, cls) => arr.length ? `<div class="rk-row ${cls}"><span class="rk-lbl">${lbl}</span><div class="rk-items">${arr.map(t=>`<span>${esc(t)}</span>`).join("")}</div></div>` : "";
+  return `<div class="rk">${p.title.map(t=>`<div class="rk-title">👑 ${esc(t)}</div>`).join("")}
+    ${row("日本", p.jp, "jp")}${row("世界", p.world, "world")}${row("地域", p.region, "region")}${row("その他", p.other, "")}</div>`;
+}
+const hasTitle = m => rankParts(m).title.length > 0;
+/* ===== ライセンス更新・健康診断（会長・トレーナー・プロ選手のカードに表示） ===== */
+const LM_CATS = ["会長","トレーナー","プロ選手"];
+const licYear = () => { const d = new Date(); return d.getMonth() >= 9 ? d.getFullYear()+1 : d.getFullYear(); };
+function lmRow(m){
+  if(!LM_CATS.includes(catOf(m))) return "";
+  const Y = licYear(), done = Number(m.licDoneYear) === Y, med = (m.med && Number(m.med.year) === Y) ? m.med : {};
+  const medTxt = med.status==="done" ? "完了" : med.status==="plan" ? (med.date ? `予定 ${Number(med.date.slice(5,7))}/${Number(med.date.slice(8,10))}` : "予定") : "未定";
+  const tagN = state.isAdmin ? "button" : "span";
+  return `<div class="lm-row"><${tagN} ${state.isAdmin?`type="button" data-act="lm-edit" data-id="${m.id}"`:""} class="lm ${done?"ok":"ng"}">🪪 ${Y}年度ライセンス更新 <b>${done?"✓ 完了":"まだ"}</b></${tagN}>
+    <${tagN} ${state.isAdmin?`type="button" data-act="lm-edit" data-id="${m.id}"`:""} class="lm ${med.status==="done"?"ok":med.status==="plan"?"plan":"ng"}">🩺 健康診断 <b>${medTxt}</b></${tagN}></div>`;
+}
+function lmSheet(m){
+  if(!m) return; const Y = licYear();
+  let done = Number(m.licDoneYear) === Y, med = (m.med && Number(m.med.year) === Y) ? {...m.med} : {status:"", date:""};
+  const draw = ()=>{ openSheet(`<h3>${esc(m.sei)} ${esc(m.mei||"")} さん</h3>
+    <div class="fsec"><div class="fsec-h">🪪 ${Y}年度ライセンス更新</div><span class="seg" id="lmLic"><button type="button" data-v="1" class="${done?"on":""}">✓ 完了</button><button type="button" data-v="0" class="${done?"":"on"}">まだ</button></span></div>
+    <div class="fsec"><div class="fsec-h">🩺 健康診断</div><span class="seg" id="lmMed"><button type="button" data-v="done" class="${med.status==="done"?"on":""}">完了</button><button type="button" data-v="plan" class="${med.status==="plan"?"on":""}">予定あり</button><button type="button" data-v="" class="${!med.status?"on":""}">未定</button></span>
+      ${med.status==="plan"?`<label class="f" style="margin:10px 0 0">予定日<input type="date" id="lmDate" value="${esc(med.date||"")}"></label>`:""}</div>
+    <div class="err" id="lmErr"></div>
+    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="lmSave">保存</button></div>`);
+    $("#lmLic").addEventListener("click", e=>{ const b=e.target.closest("[data-v]"); if(!b) return; done = b.dataset.v==="1"; keep(); draw(); });
+    $("#lmMed").addEventListener("click", e=>{ const b=e.target.closest("[data-v]"); if(!b) return; keep(); med.status = b.dataset.v; draw(); });
+    $("#lmSave").addEventListener("click", async ()=>{ keep();
+      try{ await updateDoc(doc(db,"members",m.id), {licDoneYear: done ? Y : deleteField(), med: {year: Y, status: med.status||"", date: med.status==="plan" ? (med.date||"") : ""}}); closeSheet(); toast("保存しました"); }
+      catch(e){ $("#lmErr").textContent = errMsg(e); } });
+  };
+  const keep = ()=>{ if($("#lmDate")) med.date = $("#lmDate").value; };
+  draw();
+}
+function retireSheet(m){
+  if(!m) return;
+  openSheet(`<h3>👋 ジムを辞める</h3><p class="sub" style="margin-top:0">${esc(m.sei)} ${esc(m.mei||"")} さんを「辞めた人」に移します。所属者の一覧からは外れますが、データは残ります（あとから戻せます）。</p>
+    <label class="f">辞めた日 <small>空欄なら今日の日付</small><input type="date" id="rtDate" value="${ymd(new Date())}"></label>
+    <div class="err" id="rtErr"></div>
+    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="rtSave">辞めた人に移す</button></div>`);
+  $("#rtSave").addEventListener("click", async ()=>{ const d = $("#rtDate").value || ymd(new Date());
+    try{ await updateDoc(doc(db,"members",m.id), {retiredAt: d}); closeSheet(); toast(`${m.sei}さんを「辞めた人」に移しました`); }catch(e){ $("#rtErr").textContent = errMsg(e); } });
+}
+function viewMemberBox(k){
+  const all = state.allMembers || [];
+  const list = k==="trash" ? all.filter(m=>m.deletedAt).sort((a,b)=>(b.deletedAt||"").localeCompare(a.deletedAt||""))
+                           : all.filter(m=>m.retiredAt && !m.deletedAt).sort((a,b)=>(b.retiredAt||"").localeCompare(a.retiredAt||""));
+  let h = `<div style="margin-top:14px"><button class="btn sm" data-act="mbox" data-k="">← 所属者</button></div>
+    <h2 class="sec" style="margin-top:12px">${k==="trash"?"🗑 削除箱":"👋 辞めた人"}</h2>
+    <p class="lead">${k==="trash"?"削除した所属者です。「戻す」で一覧に戻せます。「完全に削除」すると元に戻せません。":"ジムを辞めた人です。辞めた日がわかります。「戻す」で所属者に戻せます。"}</p>`;
+  if(!list.length) return h + `<div class="empty">${k==="trash"?"削除箱は空です。":"辞めた人はいません。"}</div>`;
+  return h + `<div class="list">${list.map(m=>`<div class="card"><div class="member">${avatar(m)}<div class="grow"><div class="kana">${esc(m.kana)}</div><div class="name">${nameHtml(m)}</div>
+    <div class="tags">${catOf(m)?`<span class="tag">${esc(gradeLabel(m)||catOf(m))}</span>`:""}</div>
+    <div class="sub">${k==="trash"?`削除した日：${esc(fmtDate(m.deletedAt))}`:`辞めた日：${esc(fmtDate(m.retiredAt))}`}</div></div></div>
+    <div class="admin-actions"><button class="btn sm" data-act="mbox-restore" data-id="${m.id}">戻す</button>${k==="trash"?`<button class="btn sm danger" data-act="mbox-purge" data-id="${m.id}">完全に削除</button>`:`<button class="btn sm danger" data-act="mbox-trash" data-id="${m.id}">削除箱へ</button>`}</div></div>`).join("")}</div>`;
 }
 
 /* ===== プロライセンス（発行・更新） ===== */
@@ -1129,6 +1241,8 @@ function viewMembers(){
   const groups = {};
   shown.forEach(m=>{ const k=catOf(m)||"その他"; (groups[k]=groups[k]||[]).push(m); });
   const licBtn = `<button class="btn sm lic-btn" data-act="open-license">🪪 ライセンス発行・更新</button>`;
+  if(state.isAdmin){ const all = state.allMembers||[], nt = all.filter(m=>m.deletedAt).length, nr = all.filter(m=>m.retiredAt&&!m.deletedAt).length;
+    h += `<div class="mbox-btns"><button class="btn sm" data-act="mbox" data-k="retired">👋 辞めた人 <b>${nr}</b></button><button class="btn sm" data-act="mbox" data-k="trash">🗑 削除箱 <b>${nt}</b></button></div>`; }
   Object.keys(groups).forEach(k=>{ h += `<div class="group-h ${k==="プロ選手"?"gh-row":""}"><span>${esc(k)}（${groups[k].length}）</span>${k==="プロ選手"?licBtn:""}</div><div class="list">${groups[k].map(memberCard).join("")}</div>`; });
   return h;
 }
@@ -1850,13 +1964,39 @@ function rsvpSummary(c){
   const rs = rsvpOf(c);
   return `<div class="rsvp-sum">${RSVP.map(([k,l,col])=>`<span style="color:${col}"><b>${l}</b> ${rs.filter(r=>r.ans===k).length}</span>`).join("")}</div>`;
 }
+/* 場所からGoogleマップを表示（APIキー不要の埋め込み） */
+const mapUrl = q => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+function mapEmbed(q){ q = (q||"").trim(); if(!q) return "";
+  return `<iframe class="gmap" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed" title="地図"></iframe><a class="gmap-link" href="${mapUrl(q)}" target="_blank" rel="noopener">🗺 Googleマップで開く</a>`; }
+document.addEventListener("touchstart", ()=>{}, {passive:true}); // iPhoneで押した感触（:active）をすぐ出す
+let _mapT = 0;
+document.addEventListener("input", e=>{
+  const id = e.target.id; if(id!=="cPlace" && id!=="cMapQ") return;
+  const mq = $("#cMapQ"); if(!mq) return;
+  if(id==="cMapQ") mq.dataset.manual = "1";
+  else if(!mq.dataset.manual) mq.value = e.target.value;
+  clearTimeout(_mapT); _mapT = setTimeout(()=>{ const pv = $("#cMapPv"); if(pv) pv.innerHTML = mapEmbed(mq.value); }, 700);
+});
+/* ===== 出欠タブ：出欠を取るイベントの一覧 ===== */
+function viewRsvp(){
+  const today = ymd(new Date());
+  const evs = (state.cal||[]).filter(c=>c.type==="その他" && c.rsvp);
+  const up = evs.filter(c=>(c.date||"")>=today).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  const past = evs.filter(c=>(c.date||"")<today).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  let h = `<h2 class="sec">📮 イベントの出欠</h2><p class="lead">忘年会などの出欠をここでまとめて確認・回答できます。</p>`;
+  if(!up.length) h += `<div class="empty">出欠を取っているイベントはありません。${can("calendar")?"<br>右下の「＋ 出欠を取るイベント」から作れます。":""}</div>`;
+  h += up.map(c=>`<div class="rsvp-date">${esc(fmtDate(c.date))}${c.deadline?`<span>回答期限 ${esc(fmtDate(c.deadline))}</span>`:""}</div>${calEventCard(c)}`).join("");
+  if(past.length) h += `<details class="rsvp-past"><summary>終わったイベント（${past.length}）</summary>${past.map(c=>`<div class="rsvp-date">${esc(fmtDate(c.date))}</div>${calEventCard(c)}`).join("")}</details>`;
+  return h;
+}
 function calEventCard(c){
   const rs = rsvpOf(c), me = scorerId(), mine = rs.find(r=>r.memberId===me), meM = state.members.find(m=>m.id===me);
   const closed = c.rsvp && c.deadline && c.deadline < ymd(new Date());
   let h = `<div class="card cal-item" style="border-left:5px solid #1f7a4d"><div class="ci-type" style="color:#1f7a4d">🎉 ${esc(c.label||"イベント")}${c.time?`<span class="ci-time">${esc(c.time)} 開始</span>`:""}</div>
     ${c.title&&c.title!==c.label?`<div style="font-weight:900">${esc(c.title)}</div>`:""}
     ${c.place?`<div class="sub" style="margin:0">📍 ${esc(c.place)}</div>`:""}
-    ${c.memo?`<div class="sub">${esc(c.memo)}</div>`:""}`;
+    ${c.memo?`<div class="sub">${esc(c.memo)}</div>`:""}
+    ${mapEmbed(c.mapQ || c.place)}`;
   if(c.rsvp){
     h += `<div class="rsvp"><div class="rsvp-h">📮 出欠${c.deadline?`<span class="sub" style="margin:0 0 0 6px">回答期限 ${esc(fmtDate(c.deadline))}${closed?"（締切済み）":""}</span>`:""}</div>${rsvpSummary(c)}
       <div class="rsvp-me">${meM?`<span class="sub" style="margin:0">${nameHtml(meM)} さん</span><span class="grow"></span>${RSVP.map(([k,l])=>`<button class="btn sm ${mine?.ans===k?"on":""}" data-act="rsvp" data-id="${c.id}" data-v="${k}" ${closed&&!state.isAdmin?"disabled":""}>${l}</button>`).join("")}<button class="btn sm" data-act="rsvp-who" style="padding:4px 8px">変更</button>`
@@ -1956,7 +2096,7 @@ function calForm(c, opts={}){
   c = {...c};
   const syncInputs = ()=>{
     if($("#absFrom")) absFrom = $("#absFrom").value; if($("#absTo")) absTo = $("#absTo").value; if($("#absNote")) absNote = $("#absNote").value;
-    if($("#hNote")) hNote = $("#hNote").value; if($("#cTime")) c.time = $("#cTime").value; if($("#cPlace")) c.place = $("#cPlace").value; if($("#cMemo")) c.memo = $("#cMemo").value; if($("#cTitle")) c.title = $("#cTitle").value; if($("#cLabel")) c.label = $("#cLabel").value; if($("#cDeadline")) c.deadline = $("#cDeadline").value;
+    if($("#hNote")) hNote = $("#hNote").value; if($("#cTime")) c.time = $("#cTime").value; if($("#cPlace")) c.place = $("#cPlace").value; if($("#cMapQ")) c.mapQ = $("#cMapQ").value; if($("#cMemo")) c.memo = $("#cMemo").value; if($("#cTitle")) c.title = $("#cTitle").value; if($("#cLabel")) c.label = $("#cLabel").value; if($("#cDeadline")) c.deadline = $("#cDeadline").value;
     document.querySelectorAll("[data-r]").forEach(el=>{ const [i,k]=el.dataset.r.split(":"); ranges[i][k]=el.value; });
     document.querySelectorAll("[data-sp]").forEach(el=>{ const [i,k]=el.dataset.sp.split(":"); spars[i][k]=el.value; });
     document.querySelectorAll("[data-op]").forEach(el=>{ const [i,j,k]=el.dataset.op.split(":"); spars[i].opponents[j][k]=el.value; });
@@ -1998,6 +2138,8 @@ function calForm(c, opts={}){
       h += `<label class="f">カレンダーに表示する名前 <small>短く（6文字くらい）</small><input id="cLabel" maxlength="10" value="${esc(c.label||"")}" placeholder="例：忘年会"></label>
         <label class="f">イベント名 <small>任意・詳しく</small><input id="cTitle" maxlength="40" value="${esc(c.title)}" placeholder="例：2026年 松田ジム忘年会"></label>
         <div class="two"><label class="f">開始時間 <small>任意</small><input type="time" id="cTime" value="${esc((c.time||"").replace(/[^0-9:]/g,"").slice(0,5))}"></label><label class="f">場所 <small>任意</small><input id="cPlace" maxlength="40" value="${esc(c.place||"")}" placeholder="例：〇〇屋"></label></div>
+        <label class="f">地図に出す場所 <small>入れた場所が地図に出ます。違うときは住所や正式な店名に直してください</small><input id="cMapQ" ${c.mapQ&&c.mapQ!==c.place?'data-manual="1"':""} maxlength="80" value="${esc(c.mapQ||c.place||"")}" placeholder="例：名古屋市中区栄3-1-1 〇〇屋 栄店"></label>
+        <div id="cMapPv">${mapEmbed(c.mapQ||c.place||"")}</div>
         <label class="f">メモ <small>任意</small><textarea id="cMemo" maxlength="200" style="min-height:60px" placeholder="例：会費 3,000円／ご家族の参加もOK">${esc(c.memo)}</textarea></label>
         <div class="fsec" style="border-color:#1f7a4d"><div class="row"><div class="fsec-h" style="color:#1f7a4d;margin:0">📮 出欠を取る</div><span class="grow"></span><span class="seg"><button type="button" data-rsvp="1" class="${c.rsvp?"on":""}">取る</button><button type="button" data-rsvp="0" class="${c.rsvp?"":"on"}">取らない</button></span></div>
         ${c.rsvp?`<label class="f" style="margin:10px 0 0">回答期限 <small>カレンダーにも「〆」で出ます</small><input type="date" id="cDeadline" value="${esc(c.deadline||"")}"></label>`:""}</div>`;
@@ -2045,7 +2187,7 @@ function calForm(c, opts={}){
           if(!data.spars.length){ if(isNew && (absOn || hMode!=="none")){ data.skip = true; } else { $("#cErr").textContent="スパーリングする人を選んでください"; return; } }
         }
         if(type==="その他"){
-          data.label = ($("#cLabel")?.value||"").trim(); data.place = ($("#cPlace")?.value||"").trim(); data.rsvp = !!c.rsvp; data.deadline = c.rsvp ? ($("#cDeadline")?.value||"") : "";
+          data.label = ($("#cLabel")?.value||"").trim(); data.place = ($("#cPlace")?.value||"").trim(); data.mapQ = ($("#cMapQ")?.value||"").trim(); if(data.mapQ===data.place) data.mapQ = ""; data.rsvp = !!c.rsvp; data.deadline = c.rsvp ? ($("#cDeadline")?.value||"") : "";
           if(!data.label && !data.title){ $("#cErr").textContent="カレンダーに表示する名前を入れてください"; return; }
           if(!data.label) data.label = data.title.slice(0,8);
           if(data.rsvp && data.deadline && data.deadline > date){ $("#cErr").textContent="回答期限はイベントの日より前にしてください"; return; }
@@ -2059,10 +2201,10 @@ function calForm(c, opts={}){
 }
 
 function viewRanking(){
-  const ranked = state.members.filter(m=>m.ranking);
+  const ranked = state.members.filter(m=>m.ranking || m.rankingDetail).sort((a,b)=>(hasTitle(b)?1:0)-(hasTitle(a)?1:0));
   const r = state.ranking || {};
   let h = `<div class="row" style="margin-top:22px"><h2 class="sec" style="margin:0">ランキング</h2><span class="grow"></span>${state.isAdmin?`<button class="btn sm" data-act="ask-claude">↻ 更新</button>`:""}</div><div class="rdates">${[["JBC発表日",r.updated],["確認日",r.checked],["更新日",r.savedAt]].filter(x=>x[1]).map(([l,v])=>`<div><span>${l}</span><b>${esc(fmtDate(v))}</b></div>`).join("") || `<div><span>更新日</span><b>未設定</b></div>`}</div>`;
-  h += ranked.length ? `<div class="list">${ranked.map(m=>`<div class="card"><div class="member">${avatar(m)}<div class="grow"><div class="name">${nameHtml(m)}</div><div class="tags"><span class="tag">${esc(m.weightClass||"")}</span></div><div class="sub" style="color:var(--accent);font-weight:700">${esc(m.ranking)}</div>${m.rankingDetail?`<div class="sub">${esc(m.rankingDetail)}</div>`:""}${m.record?`<div class="sub">${esc(m.record)}</div>`:""}</div></div></div>`).join("")}</div>`
+  h += ranked.length ? `<div class="list">${ranked.map(m=>`<div class="card"><div class="member">${avatar(m)}<div class="grow"><div class="name">${nameHtml(m)}</div><div class="tags"><span class="tag">${esc(m.weightClass||"")}</span></div>${rankBlock(m)}${m.record?`<div class="sub">戦績：${esc(m.record)}</div>`:""}</div></div></div>`).join("")}</div>`
     : `<div class="empty">ランキング入りしている選手はいません。</div>`;
   if(r.note) h += `<div class="card" style="margin-top:10px"><div class="sub" style="margin:0">${esc(r.note)}</div></div>`;
   h += `<div class="row" style="margin-top:14px"><a class="btn sm" href="https://www.jbc.or.jp/" target="_blank" rel="noopener">JBC（日本ランキング）</a><a class="btn sm" href="https://boxmob.jp/" target="_blank" rel="noopener">ボクシングモバイル</a></div>`;
@@ -2092,9 +2234,37 @@ function manualBody(text){
     return `<div class="p">${esc(t)}</div>`;
   }).join("");
 }
+/* ===== 手順書（複数）。「試合サポート」は今までの meta/manual をそのまま使う ===== */
+const BUILTIN_MANUALS = [{id:"support", title:"試合サポート", lead:"試合前から試合後までの流れ"},{id:"lock", title:"ジム戸締り", lead:"帰る前・最後の人がすること"},{id:"clean", title:"大掃除", lead:"年末などの大掃除の手順"}];
+function manualList(){ const L = state.manualList; return L ? L : BUILTIN_MANUALS; }
+state.manualDocs = {}; const _mSubs = {};
+function manualSecs(id){
+  if(id==="support") return state.manual || DEFAULT_MANUAL;
+  if(!_mSubs[id]){ _mSubs[id] = onSnapshot(doc(db,"meta","manual_"+id), d=>{ state.manualDocs[id] = d.exists() ? (d.data().sections||[]) : []; render(); }, ()=>{ state.manualDocs[id] = []; }); dataUnsubs.push(()=>{ _mSubs[id](); delete _mSubs[id]; }); }
+  return state.manualDocs[id] || [];
+}
+const curManualId = () => { const L = manualList(); return L.some(x=>x.id===state.manualId) ? state.manualId : (L[0]?.id || "support"); };
+const curSecs = () => manualSecs(curManualId()).slice();
+const saveManual = secs => { const id = curManualId(); return id==="support" ? setDoc(doc(db,"meta","manual"), {sections:secs}) : setDoc(doc(db,"meta","manual_"+id), {sections:secs}); };
+const saveManualList = list => setDoc(doc(db,"meta","manuals"), {list});
+function manualMetaSheet(m){
+  const isNew = !m, L = manualList().slice();
+  openSheet(`<h3>${isNew?"手順書を増やす":"手順書の名前を変える"}</h3>
+    <label class="f">名前<input id="mlTitle" maxlength="20" value="${esc(m?.title||"")}" placeholder="例：新人の受付"></label>
+    <label class="f">ひとこと説明 <small>任意</small><input id="mlLead" maxlength="40" value="${esc(m?.lead||"")}" placeholder="例：初めて来た人の案内"></label>
+    <div class="err" id="mlErr"></div>
+    <div class="row">${!isNew && m.id!=="support"?`<button class="btn danger" id="mlDel">この手順書を削除</button>`:""}<span class="grow"></span><button class="btn primary" id="mlSave">保存</button></div>`);
+  $("#mlSave").addEventListener("click", async ()=>{ const title = $("#mlTitle").value.trim(), lead = $("#mlLead").value.trim();
+    if(!title){ $("#mlErr").textContent = "名前を入れてください"; return; }
+    let id = m?.id; if(isNew){ id = "m" + Date.now().toString(36); L.push({id, title, lead}); } else { const k = L.findIndex(x=>x.id===id); L[k] = {...L[k], title, lead}; }
+    try{ await saveManualList(L); state.manualId = id; closeSheet(); toast("保存しました"); }catch(e){ $("#mlErr").textContent = errMsg(e); } });
+  $("#mlDel")?.addEventListener("click", ()=>confirmSheet(`手順書「${m.title}」を削除しますか？`, "削除", async ()=>{ await saveManualList(L.filter(x=>x.id!==m.id)); state.manualId = "support"; }));
+}
 function viewManual(){
-  const secs = state.manual || DEFAULT_MANUAL;
-  let h = `<h2 class="sec">試合サポートの手順書</h2><p class="lead">試合前から試合後までの流れ</p>`;
+  const L = manualList(), id = curManualId(), M = L.find(x=>x.id===id) || L[0], secs = manualSecs(id);
+  let h = `<div class="mtabs">${L.map(x=>`<button class="${x.id===id?"on":""}" data-act="manual-pick" data-k="${esc(x.id)}">${esc(x.title)}</button>`).join("")}${can("info")?`<button class="madd" data-act="manual-list-new">＋ 増やす</button>`:""}</div>`;
+  h += `<div class="row" style="align-items:flex-end"><div class="grow"><h2 class="sec" style="margin-top:6px">${esc(M.title)}の手順書</h2>${M.lead?`<p class="lead">${esc(M.lead)}</p>`:""}</div>${can("info")?`<button class="btn sm" data-act="manual-list-edit" data-k="${esc(id)}">名前</button>`:""}</div>`;
+  if(!secs.length) return h + `<div class="empty">まだ項目がありません。${can("info")?"<br>右下の「＋ 項目を追加」から作れます。":""}</div>`;
   h += `<div class="mjump">${secs.map((s,i)=>`<a href="#msec${i}" data-act="mjump" data-i="${i}"><b>${i+1}</b>${esc(s.title)}</a>`).join("")}</div><div class="list manual">`;
   h += secs.map((s,i)=>`<div class="card" id="msec${i}"><div class="mhead"><span class="no">${i+1}</span><h3>${esc(s.title)}</h3></div><div class="mbody">${manualBody(s.body)}</div>
     ${state.isAdmin?`<div class="admin-actions" style="padding:0 12px 12px;margin-top:0">${i>0?`<button class="btn sm" data-act="manual-up" data-i="${i}">↑</button>`:""}<button class="btn sm" data-act="manual-edit" data-i="${i}">編集</button><button class="btn sm danger" data-act="manual-del" data-i="${i}">削除</button></div>`:""}</div>`).join("");
@@ -2444,7 +2614,7 @@ function eventForm(e){
 }
 
 function manualForm(i){
-  const secs = (state.manual || DEFAULT_MANUAL).slice();
+  const secs = curSecs();
   const s = i==null ? {title:"",body:""} : secs[i];
   openSheet(`<h3>${i==null?"項目を追加":"項目を編集"}</h3>
     <label class="f">見出し<input id="mTitle" maxlength="60" value="${esc(s.title)}"></label>
@@ -2477,7 +2647,6 @@ function manualForm(i){
     try{ await saveManual(secs); closeSheet(); toast("保存しました"); }catch(e){ $("#mErr").textContent=errMsg(e); }
   });
 }
-const saveManual = secs => setDoc(doc(db,"meta","manual"), {sections:secs});
 
 function rankingForm(){
   const r = state.ranking || {};
@@ -2505,15 +2674,15 @@ function loginForm(){
   });
 }
 
-function confirmSheet(msg, okLabel, fn){
-  openSheet(`<h3>${esc(msg)}</h3><div class="err" id="cErr"></div><div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="cOk">${esc(okLabel)}</button></div>`);
+function confirmSheet(msg, okLabel, fn, sub){
+  openSheet(`<h3>${esc(msg)}</h3>${sub?`<p class="sub" style="margin-top:-4px">${esc(sub)}</p>`:""}<div class="err" id="cErr"></div><div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="cOk">${esc(okLabel)}</button></div>`);
   $("#cOk").addEventListener("click", async ()=>{ try{ await fn(); closeSheet(); }catch(e){ $("#cErr").textContent = errMsg(e); } });
 }
 
 /* ---------- actions ---------- */
 document.addEventListener("click", async e=>{
   const t = e.target.closest("[data-tab],[data-act]"); if(!t) return;
-  if(t.dataset.tab){ state.tab = t.dataset.tab; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.tab){ state.tab = t.dataset.tab; state.memBox = ""; render(); window.scrollTo(0,0); return; }
   const act = t.dataset.act, id = t.dataset.id, i = t.dataset.i!=null ? Number(t.dataset.i) : null;
   const find = (arr)=>arr.find(x=>x.id===id);
   if(!state.isOwner && !actOk(act)){ toast("この操作の権限がありません（会長に権限を付けてもらってください）"); return; }
@@ -2599,21 +2768,31 @@ document.addEventListener("click", async e=>{
     case "lic-tab": state.licTab = t.dataset.k; render(); break;
     case "lic-edit": licEdit(t.dataset.k); break;
     case "lic-env": envelopeSheet(); break;
+    case "rsvp-new": calForm({date: ymd(new Date()), type:"その他", rsvp:true}); break;
     case "kn-tab": state.knTab = t.dataset.k; render(); window.scrollTo(0,0); break;
     case "lic-dl": licDeadline(); break;
     case "cal-goto": state.tab="calendar"; state.calDay = t.dataset.d; state.calMonth = t.dataset.d.slice(0,7); render(); window.scrollTo(0,0); break;
     case "lic-form": openKenshin(find(state.members), t.dataset.k==="new"?"new":"renew"); break;
     case "lic-form-new": openKenshin(state.members.find(m=>m.id===$("#licNewWho").value)||null, "new"); break;
     case "member-edit": memberForm(find(state.members), "edit"); break;
-    case "member-del": { const m=find(state.members); confirmSheet(`${m.sei} ${m.mei||""}さんを削除しますか？`, "削除", ()=>deleteDoc(doc(db,"members",id)).then(()=>toast("削除しました"))); break; }
+    case "member-del": { const m=find(state.members); confirmSheet(`${m.sei} ${m.mei||""}さんを削除しますか？`, "削除箱へ", ()=>updateDoc(doc(db,"members",id), {deletedAt: ymd(new Date())}).then(()=>toast("削除箱に移しました")), "「🗑 削除箱」に移ります。あとから戻すこともできます。"); break; }
+    case "member-retire": retireSheet(find(state.members)); break;
+    case "mbox": state.memBox = t.dataset.k || ""; render(); window.scrollTo(0,0); break;
+    case "mbox-restore": { const m=find(state.allMembers||[]); if(m) updateDoc(doc(db,"members",id), {deletedAt: deleteField(), retiredAt: deleteField()}).then(()=>toast(`${m.sei}さんを所属者に戻しました`)).catch(err=>toast(errMsg(err))); break; }
+    case "mbox-trash": { const m=find(state.allMembers||[]); if(m) updateDoc(doc(db,"members",id), {deletedAt: ymd(new Date())}).then(()=>toast("削除箱に移しました")).catch(err=>toast(errMsg(err))); break; }
+    case "mbox-purge": { const m=find(state.allMembers||[]); if(m) confirmSheet(`${m.sei} ${m.mei||""}さんを完全に削除しますか？`, "完全に削除", ()=>deleteDoc(doc(db,"members",id)).then(()=>toast("完全に削除しました")), "元に戻せません。"); break; }
+    case "lm-edit": lmSheet(find(state.members)); break;
     case "event-new": eventForm({}); break;
     case "event-edit": eventForm(find(state.events)); break;
     case "event-del": confirmSheet("この試合を削除しますか？チケット購入者などの記録も見られなくなります。", "削除", ()=>deleteDoc(doc(db,"events",id)).then(()=>toast("削除しました"))); break;
     case "manual-new": manualForm(null); break;
+    case "manual-pick": state.manualId = t.dataset.k; render(); window.scrollTo(0,0); break;
+    case "manual-list-new": manualMetaSheet(null); break;
+    case "manual-list-edit": manualMetaSheet(manualList().find(x=>x.id===t.dataset.k)); break;
     case "mjump": { e.preventDefault(); document.getElementById("msec"+t.dataset.i)?.scrollIntoView({behavior:"smooth"}); break; }
     case "manual-edit": manualForm(i); break;
-    case "manual-del": { const secs=(state.manual||DEFAULT_MANUAL).slice(); confirmSheet(`「${secs[i].title}」を削除しますか？`, "削除", ()=>{ secs.splice(i,1); return saveManual(secs); }); break; }
-    case "manual-up": { const secs=(state.manual||DEFAULT_MANUAL).slice(); [secs[i-1],secs[i]]=[secs[i],secs[i-1]]; saveManual(secs).catch(err=>toast(errMsg(err))); break; }
+    case "manual-del": { const secs=curSecs(); confirmSheet(`「${secs[i].title}」を削除しますか？`, "削除", ()=>{ secs.splice(i,1); return saveManual(secs); }); break; }
+    case "manual-up": { const secs=curSecs(); [secs[i-1],secs[i]]=[secs[i],secs[i-1]]; saveManual(secs).catch(err=>toast(errMsg(err))); break; }
     case "ranking-edit": rankingForm(); break;
     case "seed-events": {
       const left = seedEventsLeft(); if(!left.length) break;
@@ -2674,11 +2853,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=23"></script>
+<script src="i18n.js?v=24"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-1";
+  const APP_VER = "20261206-2";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

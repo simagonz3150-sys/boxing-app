@@ -365,6 +365,37 @@ PDFを作れませんでした|Could not create the PDF|无法生成PDF|PDF를 �
 スコアカードの記録・投票用合言葉を見る|View scorecards & voting passphrases|查看评分卡记录・投票口令|스코어카드 기록・투표용 암호 보기
 専用IDの作成・削除・権限の変更|Create/delete IDs, change permissions|创建・删除ID、更改权限|ID 생성・삭제・권한 변경
 新しく作るIDの権限|Permissions for the new ID|新ID的权限|새로 만드는 ID의 권한
+出欠|RSVP|出欠|출결
+📮 イベントの出欠|📮 Event RSVPs|📮 活动出欠|📮 이벤트 출결
+忘年会などの出欠をここでまとめて確認・回答できます。|Check and answer RSVPs for events like year-end parties here.|在这里统一确认和回复忘年会等活动的出欠。|송년회 등의 출결을 여기서 한 번에 확인・회신할 수 있습니다.
+出欠を取っているイベントはありません。|No events are taking RSVPs.|没有正在收集出欠的活动。|출결을 받는 이벤트가 없습니다.
+＋ 出欠を取るイベント|＋ Event with RSVP|＋ 收集出欠的活动|＋ 출결 받는 이벤트
+終わったイベント|Past events|已结束的活动|끝난 이벤트
+🗺 Googleマップで開く|🗺 Open in Google Maps|🗺 在Google地图中打开|🗺 Google 지도에서 열기
+地図に出す場所|Place shown on the map|地图上显示的地点|지도에 표시할 장소
+👋 辞めた人|👋 Former members|👋 已退会的人|👋 그만둔 사람
+🗑 削除箱|🗑 Trash|🗑 回收站|🗑 휴지통
+辞める|Leave gym|退会|그만두기
+👋 ジムを辞める|👋 Leave the gym|👋 退出拳馆|👋 체육관 그만두기
+辞めた日|Date left|退会日期|그만둔 날
+辞めた人に移す|Move to former members|移到已退会|그만둔 사람으로 이동
+戻す|Restore|恢复|되돌리기
+完全に削除|Delete permanently|彻底删除|완전히 삭제
+削除箱へ|To trash|移到回收站|휴지통으로
+削除箱は空です。|The trash is empty.|回收站是空的。|휴지통이 비어 있습니다.
+辞めた人はいません。|No former members.|没有已退会的人。|그만둔 사람이 없습니다.
+健康診断|Medical check|体检|건강진단
+予定あり|Scheduled|有预定|예정 있음
+予定日|Scheduled date|预定日期|예정일
+✓ 完了|✓ Done|✓ 完成|✓ 완료
+まだ|Not yet|未完成|아직
+世界|World|世界|세계
+地域|Regional|地区|지역
+＋ 増やす|＋ Add|＋ 增加|＋ 추가
+手順書を増やす|Add a manual|增加手册|매뉴얼 추가
+試合サポート|Fight support|比赛支援|경기 서포트
+ジム戸締り|Closing the gym|拳馆锁门|체육관 문단속
+大掃除|Big cleaning|大扫除|대청소
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
