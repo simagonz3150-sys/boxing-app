@@ -1,6 +1,6 @@
 /* ボクシングモバイル（boxmob.jp/sp/gym/）から全国ジム・所属プロ選手を集める。
    boxmob.jp のページ上で実行する（同じサイト内なので読める）。結果は window.__GYMDB に入る。
-   使い方： const m = await import('https://simagonz3150-sys.github.io/boxing-app/gym/tools/gymscrape.js?v=1'); m.start(); → m.status() で進み具合 */
+   使い方： const m = await import('https://simagonz3150-sys.github.io/boxing-app/gym/tools/gymscrape.js?v=2'); m.start(); → m.status() で進み具合 */
 const SJIS = new TextDecoder("shift_jis");
 const job = window.__GJOB = window.__GJOB || {phase:"idle", done:0, total:0, err:[], gyms:[], boxers:{}};
 async function getDoc(url, tries=3){
@@ -38,8 +38,8 @@ export async function start(opts={}){
   const top = location.pathname.startsWith("/sp/gym/") && document.querySelector("dl.accordion") ? document : await getDoc("https://boxmob.jp/sp/gym/");
   const list = [];
   top.querySelectorAll("dl.accordion").forEach(dl=>{
-    const m = txt(dl.querySelector(":scope > dt")).match(/^(.+?[都道府県])/); if(!m) return;
-    dl.querySelectorAll(":scope > dd a").forEach(a=>{ if(/gym\.html/.test(a.getAttribute("href")||"")) list.push({pref:m[1], name:txt(a), url:new URL(a.getAttribute("href"), "https://boxmob.jp/sp/gym/").href}); });
+    const m = txt(dl.querySelector(":scope > dt")).match(/(北海道|東京都|京都府|大阪府|[^\s　]{2,3}県)\s*(\[|\(|（)/); if(!m) return;
+    dl.querySelectorAll(":scope > dd a").forEach(a=>{ const url = new URL(a.getAttribute("href")||"", "https://boxmob.jp/sp/gym/").href; if(/gym\.html/.test(url) && txt(a) && !list.some(x=>x.url===url)) list.push({pref:m[1], name:txt(a), url}); });
   });
   if(opts.limit) list.splice(opts.limit);
   if(opts.only) { const keep = list.filter(g=>opts.only.includes(g.name)); list.length = 0; list.push(...keep); }
@@ -61,12 +61,12 @@ export async function start(opts={}){
       const age = (txt(r.querySelector(".ranking_right_bottom")).match(/\((\d+)\)/)||[])[1]||"";
       const rr = parseRecord(rec);
       job.boxers[bid] = {id:bid, n:txt(a), wc, age:+age||0, ...rr, g:gym.id||gym.n, c:"", t:[], r:[]};
-      gym.pros.push(bid); brefs.push({bid, url:bu.href});
+      gym.pros.push(bid); if(rr.w >= 3 || rr.f >= 6) brefs.push({bid, url:bu.href}); else job.boxers[bid].c = "C";   // 3勝未満はC級（ページを見ない）
     });
     job.gyms.push(gym);
   });
   job.phase = "boxers"; job.total = brefs.length; job.done = 0;
-  await pool(brefs, 10, async ({bid, url})=>{
+  await pool(brefs, 16, async ({bid, url})=>{
     const d = await getDoc(url, 2); d.querySelectorAll("script,style,noscript").forEach(x=>x.remove());
     const t = (d.body.textContent||"").replace(/[ \t　]+/g," ");
     const i = t.indexOf("過去の試合結果"); const b = job.boxers[bid];
