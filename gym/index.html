@@ -2184,8 +2184,10 @@ function dayDetailHtml(sel){
     : `<div class="empty" style="margin-top:8px">この日の予定はありません。${state.isAdmin?"<br>右下の「＋ 予定を追加」から入れられます。":""}</div>`;
   return h;
 }
-function memberOptions(sel, placeholder){
-  return `<option value="">${placeholder||"選んでください"}</option>` + CATEGORIES.concat(["その他"]).map(cat=>{ const ms = state.members.filter(m=>(catOf(m)||"その他")===cat); if(!ms.length) return "";
+/* スパーリングの人選びでは会長・トレーナーを出さない */
+const SPAR_SKIP = ["会長","トレーナー"];
+function memberOptions(sel, placeholder, skipCats){
+  return `<option value="">${placeholder||"選んでください"}</option>` + CATEGORIES.concat(["その他"]).map(cat=>{ const ms = state.members.filter(m=>(catOf(m)||"その他")===cat && (!(skipCats||[]).includes(cat) || m.id===sel)); if(!ms.length) return "";
     return `<optgroup label="${esc(cat)}">${ms.map(m=>`<option value="${m.id}" ${m.id===sel?"selected":""}>${esc(m.sei)} ${esc(m.mei||"")}${m.weightClass?"（"+esc(m.weightClass)+"）":""}</option>`).join("")}</optgroup>`; }).join("");
 }
 /* opts: {hoursOnly:true} で営業時間だけ編集 */
@@ -2244,10 +2246,10 @@ function calForm(c, opts={}){
       h += spars.map((sp,i)=>`<div class="spbox"><div class="row" style="margin-bottom:6px"><b class="grow">スパーリングする人 ${spars.length>1?i+1:""}</b>${spars.length>1?`<button type="button" class="btn sm danger" data-spdel="${i}">この人を外す</button>`:""}</div>
         <div class="row" style="margin-bottom:6px"><span class="seg">${[["member","松田ジム"],["gym","他のジム"]].map(([v,l])=>`<button type="button" class="${(sp.kind||"member")===v?"on":""}" data-spk="${i}:${v}">${l}</button>`).join("")}</span></div>
         ${(sp.kind||"member")==="gym" ? `<div class="row" style="flex-wrap:nowrap;gap:6px"><input data-sp="${i}:gym" value="${esc(sp.gym)}" maxlength="30" placeholder="〇〇ジム" ${inp}><input data-sp="${i}:name" value="${esc(sp.name)}" maxlength="30" placeholder="〇〇 選手" ${inp}></div>`
-          : `<select data-sp="${i}:memberId" ${inp}>${memberOptions(sp.memberId,"松田ジムの所属者を選ぶ")}</select>`}
+          : `<select data-sp="${i}:memberId" ${inp}>${memberOptions(sp.memberId,"松田ジムの所属者を選ぶ",SPAR_SKIP)}</select>`}
         <div style="font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px">対戦相手</div>
         ${(sp.opponents||[]).map((o,j)=>`<div class="opbox"><div class="row" style="margin-bottom:6px"><span class="seg">${[["gym","他のジム"],["member","松田ジム"]].map(([v,l])=>`<button type="button" class="${(o.kind||"gym")===v?"on":""}" data-opk="${i}:${j}:${v}">${l}</button>`).join("")}</span><span class="grow"></span><button type="button" class="btn sm danger" data-opdel="${i}:${j}">✕</button></div>
-          ${(o.kind||"gym")==="member" ? `<select data-op="${i}:${j}:memberId" ${inp}>${memberOptions(o.memberId,"松田ジムの選手を選ぶ")}</select>`
+          ${(o.kind||"gym")==="member" ? `<select data-op="${i}:${j}:memberId" ${inp}>${memberOptions(o.memberId,"松田ジムの選手を選ぶ",SPAR_SKIP)}</select>`
             : `<div class="row" style="flex-wrap:nowrap;gap:6px"><input data-op="${i}:${j}:gym" value="${esc(o.gym)}" maxlength="30" placeholder="〇〇ジム" ${inp}><input data-op="${i}:${j}:name" value="${esc(o.name)}" maxlength="30" placeholder="〇〇 選手" ${inp}></div>`}
           <div class="row" style="margin-top:6px;flex-wrap:nowrap;gap:6px"><input data-op="${i}:${j}:rounds" type="number" min="1" max="20" inputmode="numeric" value="${esc(o.rounds)}" placeholder="3" style="width:80px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;font-size:16px;text-align:center"><b>R</b></div></div>`).join("")}
         <button type="button" class="btn sm" data-opadd="${i}">＋ 対戦相手を追加</button></div>`).join("");
@@ -2987,7 +2989,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-6";
+  const APP_VER = "20261206-7";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
