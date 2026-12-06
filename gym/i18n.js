@@ -464,35 +464,6 @@ iPhone：横のボタンと音量の上ボタンを同時に押す／Android：�
 📖 相手の履歴|📖 Opponent history|📖 对手记录|📖 상대 기록
 🔍 ジム名・選手名で検索|🔍 Search gym or boxer|🔍 按拳馆名・选手名搜索|🔍 체육관・선수 이름으로 검색
 ジムだけ入れる|Gym only|只填拳馆|체육관만 입력
-手順・知識|Manuals & Knowledge|手册・知识|매뉴얼・지식
-ジム検索|Gym search|拳馆搜索|체육관 검색
-🔍 ジム検索|🔍 Gym search|🔍 拳馆搜索|🔍 체육관 검색
-📋 手順書|📋 Manuals|📋 操作手册|📋 매뉴얼
-📚 知識|📚 Knowledge|📚 知识|📚 지식
-試合サポート・戸締り・大掃除|Fight support, locking up, cleaning|比赛支援・锁门・大扫除|시합 지원・문단속・대청소
-階級・ルール・技・団体|Weights, rules, moves, bodies|级别・规则・技术・组织|체급・규칙・기술・단체
-スパーリング相手・試合相手を探すための検索です（出典：ボクシングモバイル）|Find sparring partners and opponents (source: Boxing Mobile)|用于寻找对练・比赛对手（来源：Boxing Mobile）|스파링・시합 상대를 찾기 위한 검색입니다(출처: 복싱 모바일)
-🗾 全国ジム|🗾 Gyms in Japan|🗾 全国拳馆|🗾 전국 체육관
-🥊 選手|🥊 Boxers|🥊 选手|🥊 선수
-🔍 ジム名・市区町村・会長名で検索|🔍 Search gym, city or chairman|🔍 按拳馆名・市区町村・会长名搜索|🔍 체육관・시구정촌・회장 이름으로 검색
-🔍 名前・ジム名・タイトルで検索|🔍 Search name, gym or title|🔍 按姓名・拳馆名・头衔搜索|🔍 이름・체육관・타이틀로 검색
-都道府県を押すと拡大|Tap a prefecture to zoom in|点击都道府县放大|도도부현을 누르면 확대
-数字＝その都道府県のジムの数|Number = gyms in that prefecture|数字＝该都道府县的拳馆数|숫자＝그 도도부현의 체육관 수
-← 日本地図に戻る|← Back to Japan map|← 返回日本地图|← 일본 지도로 돌아가기
-すべての市区町村を表示|Show all cities|显示所有市区町村|모든 시구정촌 표시
-🥊 所属選手一覧|🥊 Boxers|🥊 所属选手一览|🥊 소속 선수 목록
-📞 電話する|📞 Call|📞 打电话|📞 전화하기
-🗺 地図|🗺 Map|🗺 地图|🗺 지도
-🌐 HP|🌐 Website|🌐 网站|🌐 홈페이지
-ジム情報|Gym info|拳馆信息|체육관 정보
-プロ選手の登録はありません|No pro boxers listed|没有职业选手|프로 선수가 없습니다
-全クラス|All classes|所有级别|모든 급
-全階級|All weights|所有重量级|모든 체급
-全国|All Japan|全国|전국
-地図：国土地理院|Map: GSI Japan|地图：国土地理院|지도: 국토지리원
-ジムのデータはまだ準備中です。|Gym data is still being prepared.|拳馆数据仍在准备中。|체육관 데이터는 아직 준비 중입니다.
-ボクシングモバイルから少しずつ取り込んでいます。|It is being imported from Boxing Mobile little by little.|正在从Boxing Mobile逐步导入。|복싱 모바일에서 조금씩 가져오고 있습니다.
-※ A/B/C級は、戦歴で出場した回戦数からの目安です（8回戦以上＝A、6回戦＝B、それ以外＝C）。|* A/B/C class is an estimate from scheduled rounds in the record (8+ = A, 6 = B, otherwise C).|※ A/B/C级是根据战绩中的回合数推定的（8回合以上＝A、6回合＝B、其他＝C）。|※ A/B/C급은 전적의 라운드 수로 본 기준입니다(8R 이상＝A, 6R＝B, 그 외＝C).
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
