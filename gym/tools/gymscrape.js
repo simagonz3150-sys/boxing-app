@@ -5,13 +5,15 @@ const SJIS = new TextDecoder("shift_jis");
 const job = window.__GJOB = window.__GJOB || {phase:"idle", done:0, total:0, err:[], gyms:[], boxers:{}};
 async function getDoc(url, tries=3){
   for(let k=0;k<tries;k++){
-    try{ const r = await fetch(url, {credentials:"omit"}); if(!r.ok) throw new Error(r.status); const html = SJIS.decode(await r.arrayBuffer()); return new DOMParser().parseFromString(html, "text/html"); }
+    try{ const r = await fetch(url, {credentials:"omit"}); if(!r.ok) throw new Error(r.status); const html = SJIS.decode(await r.arrayBuffer()); if(/緊急メンテナンス/.test(html)) throw new Error("メンテ中"); return new DOMParser().parseFromString(html, "text/html"); }
     catch(e){ if(k===tries-1) throw e; await new Promise(r=>setTimeout(r, 1500*(k+1))); }
   }
 }
+/* 相手サイトに負担をかけないよう、1件ずつ・間をあけて読む（n は無視して常に1件ずつ） */
+const GAP_MS = 4000;
 async function pool(items, n, fn){
-  let i = 0; const run = async ()=>{ while(i < items.length){ const k = i++; try{ await fn(items[k], k); }catch(e){ job.err.push(String(e).slice(0,80)); } job.done++; } };
-  await Promise.all(Array.from({length:n}, run));
+  let i = 0; const run = async ()=>{ while(i < items.length && !job.stop){ const k = i++; try{ await fn(items[k], k); }catch(e){ job.err.push(String(e).slice(0,80)); if(/50\d|メンテ/.test(String(e))) { job.stop = true; job.phase = "stopped"; } } job.done++; await new Promise(r=>setTimeout(r, GAP_MS)); } };
+  await run();
 }
 const txt = el => (el?.textContent||"").replace(/[\s　]+/g," ").trim();
 function parseRecord(s){
@@ -31,10 +33,11 @@ function parseRanks(line){
   });
   return out;
 }
+export function stop(){ job.stop = true; return "stopping"; }
 export function status(){ return `${job.phase} ${job.done}/${job.total} gyms:${job.gyms.length} boxers:${Object.keys(job.boxers).length} err:${job.err.length}`; }
 export async function start(opts={}){
   if(job.phase!=="idle" && !opts.force) return status();
-  Object.assign(job, {phase:"list", done:0, total:0, err:[], gyms:[], boxers:{}});
+  Object.assign(job, {stop:false, phase:"list", done:0, total:0, err:[], gyms:[], boxers:{}});
   const top = location.pathname.startsWith("/sp/gym/") && document.querySelector("dl.accordion") ? document : await getDoc("https://boxmob.jp/sp/gym/");
   const list = [];
   top.querySelectorAll("dl.accordion").forEach(dl=>{
