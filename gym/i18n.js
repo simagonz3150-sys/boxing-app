@@ -396,6 +396,9 @@ PDFを作れませんでした|Could not create the PDF|无法生成PDF|PDF를 �
 試合サポート|Fight support|比赛支援|경기 서포트
 ジム戸締り|Closing the gym|拳馆锁门|체육관 문단속
 大掃除|Big cleaning|大扫除|대청소
+🩺 健康診断書を発行|🩺 Issue medical form|🩺 开具体检表|🩺 건강진단서 발행
+ライセンス更新を「完了」にすると、健康診断の予定は消えます。毎年12月に入ると、次の年度のライセンス更新・健康診断の表示に切り替わります。|When the license renewal is set to "Done", the medical check disappears. Every December the display switches to the next year's renewal and medical check.|执照更新设为“完成”后，体检预定会消失。每年12月起，切换为下一年度的执照更新・体检显示。|라이선스 갱신을 "완료"로 하면 건강진단 예정은 사라집니다. 매년 12월이 되면 다음 연도의 라이선스 갱신・건강진단 표시로 바뀝니다.
+✓ ライセンス更新が完了したので、健康診断の予定は表示されません。|✓ License renewal is done, so the medical check is no longer shown.|✓ 执照更新已完成，不再显示体检预定。|✓ 라이선스 갱신이 완료되어 건강진단 예정은 표시되지 않습니다.
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
