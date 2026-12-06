@@ -470,6 +470,48 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 .hp-name{padding-left:28px;border-top:1px solid #f0ece5}
 .hp-gym:active,.hp-name:active{background:#f4f1ec}
 .hist-btn{margin-top:6px}
+.kn-seg{display:flex;gap:8px;margin:14px 0 12px}
+.kn-seg button{flex:1;border:2px solid var(--line);background:#fff;border-radius:16px;padding:12px 8px;font:inherit;font-weight:900;font-size:15px;color:var(--ink,#1b1915)}
+.kn-seg button.on{border-color:#1b1915;background:#1b1915;color:#fff}
+.kn-seg small{display:block;font-weight:600;font-size:11px;opacity:.75;margin-top:2px}
+.gs-seg{margin-bottom:12px}
+.gs-q{width:100%;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:10px}
+.jmap{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin:6px 0 4px}
+.tile{min-width:0;overflow:hidden;aspect-ratio:1;border-radius:6px;border:0;font:inherit;font-size:8px;letter-spacing:-.04em;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:0;color:#1b1915}
+.tile b{font-size:11px;letter-spacing:0}.tile.hot{color:#fff}.tile:disabled{opacity:.7}
+.gs-legend{display:flex;gap:5px;align-items:center;font-size:11px;color:#6b6459;justify-content:flex-end;margin:4px 0 6px}
+.gs-legend i{display:inline-block;width:14px;height:10px;border-radius:3px}
+.pmap{position:relative;background:#eaf2f5;border-radius:16px;height:340px;overflow:hidden;margin:10px 0}
+.pmap img{position:absolute;width:256px;height:256px;max-width:none;pointer-events:none}
+.pmap .attr{position:absolute;right:6px;bottom:4px;font-size:10px;background:rgba(255,255,255,.85);padding:1px 5px;border-radius:5px;color:#555}
+.pin{position:absolute;transform:translate(-50%,-50%);border:0;background:none;padding:0;font:inherit;text-align:center;z-index:2}
+.pin .dot{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 6px;border-radius:99px;background:var(--accent);color:#fff;font-weight:900;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.3);border:2px solid #fff}
+.pin .lb{display:block;font-size:10.5px;font-weight:800;background:rgba(255,255,255,.92);border-radius:6px;padding:1px 4px;margin-top:2px;white-space:nowrap}
+.pin.on .dot{background:#1b1915}
+.gs-city{font-size:13px;font-weight:900;color:#6b6459;margin:14px 2px 6px}
+.gs-g{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:#fff;border-radius:14px;padding:12px;margin-bottom:8px;font:inherit;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.gs-g .ic{width:40px;height:40px;border-radius:12px;background:#fde8e8;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.gs-g b{font-size:15px}.gs-g .chev{color:#bbb;font-size:22px}
+.gs-acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 2px}
+.gs-acts a{flex:1;min-width:28%;text-align:center;text-decoration:none;font-weight:900;font-size:14px;padding:12px 6px;border-radius:12px;background:#1b1915;color:#fff}
+.gs-acts a.tel{background:#2f7a5a}.gs-acts a.hp{background:#2a6fdb}
+.gs-dl{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;font-size:14px;margin:8px 0}
+.gs-dl dt{color:#6b6459;font-weight:800;font-size:12.5px}.gs-dl dd{margin:0}
+.gs-bx{border-top:1px solid #f0ece5;padding:10px 0}
+.gs-bx:first-child{border-top:0}
+.gs-bx .wc{font-size:11.5px;font-weight:800;background:#f1ede6;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.gs-bx .rate{font-weight:900;color:var(--accent);font-size:15px;white-space:nowrap}
+.cls{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;color:#fff;font-weight:900;font-size:13px;flex:none}
+.cA{background:#b8860b}.cB{background:#5b6b7a}.cC{background:#8a6a4f}
+.gs-bar{height:5px;border-radius:9px;background:#eee;margin-top:5px;overflow:hidden}.gs-bar i{display:block;height:100%;background:var(--accent)}
+.gs-ttl{display:inline-block;background:linear-gradient(90deg,#f3d36b,#e3b43a);border-radius:8px;padding:3px 8px;font-weight:900;font-size:12px;margin:0 4px 4px 0}
+.gs-rk{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.gs-rk span{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;color:#fff}
+.gs-rk .rJ{background:#d22d2d}.gs-rk .rW{background:#1f3f8f}.gs-rk .rR{background:#2f7a5a}
+.gs-filters{display:flex;gap:6px;margin-bottom:8px}
+.gs-filters select{font:inherit;font-size:14px;padding:9px 8px;border-radius:10px;border:1px solid var(--line);background:#fff;flex:1;min-width:0}
+.gs-clsh{display:flex;align-items:center;gap:8px;margin:14px 2px 8px;font-weight:900}
+.linkbtn{border:0;background:none;padding:0;font:inherit;color:#2a6fdb;text-decoration:underline}
 .ph{overflow:hidden;display:block;padding:0;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .mchip .mph{width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;display:block;position:relative}
@@ -770,6 +812,7 @@ function startData(){
   dataUnsubs.push(onSnapshot(doc(db,"meta","ranking"), d=>{ state.ranking = d.exists() ? d.data() : null; render(); }, ()=>{}));
 
 }
+setupGymImport();
 onAuthStateChanged(auth, async user=>{
   state.isOwner = !!user && user.uid === ADMIN_UID;
   if(user && !state.isOwner && !user.isAnonymous){ signOut(auth); toast("このアカウントは管理者ではありません"); }
@@ -821,11 +864,11 @@ onAuthStateChanged(auth, async user=>{
 /* ---------- render ---------- */
 function renderTabs(){
   { const hb = document.querySelector(".hreq"); if(hb){ hb.hidden = !auth.currentUser; const dd = $("#hReqDot"); const n = state.isOwner ? reqNew() : 0; dd.hidden = !n; dd.textContent = n; } }
-  const tabs = [["members","所属者"],["calendar","カレンダー"],["events","試合予定"],["ranking","ランキング"],["manual","手順書"],["knowledge","知識"]];
+  const tabs = [["members","所属者"],["calendar","カレンダー"],["events","試合予定"],["ranking","ランキング"],["manual","手順・知識"],["gyms","ジム検索"]];
   if(state.isOwner || can("members") || state.canIds) tabs.push(["pending","申請"]);
   tabs.push(["rsvp","出欠"]);
   $("#tabs").style.setProperty("--tcols", Math.ceil(tabs.length/2));
-  $("#tabs").innerHTML = tabs.map(([k,l])=>`<button data-tab="${k}" class="${state.tab===k||(k==="events"&&(state.tab==="support"||state.tab==="tickets"||state.tab==="corner"||state.tab==="score"||state.tab==="scores"))?"on":""}">${l}${k==="pending"&&state.pending.length?`<span class="dot">${state.pending.length}</span>`:""}${k==="req"&&state.isOwner&&reqNew()?`<span class="dot">${reqNew()}</span>`:""}</button>`).join("");
+  $("#tabs").innerHTML = tabs.map(([k,l])=>`<button data-tab="${k}" class="${state.tab===k||(k==="manual"&&state.tab==="knowledge")||(k==="events"&&(state.tab==="support"||state.tab==="tickets"||state.tab==="corner"||state.tab==="score"||state.tab==="scores"))?"on":""}">${l}${k==="pending"&&state.pending.length?`<span class="dot">${state.pending.length}</span>`:""}${k==="req"&&state.isOwner&&reqNew()?`<span class="dot">${reqNew()}</span>`:""}</button>`).join("");
 }
 /* ===== 専用IDの権限 ===== */
 const PERMS = [
@@ -937,9 +980,11 @@ function render(){
   } else if(state.tab==="req"){
     v.innerHTML = viewRequests(); bindReqForm();
   } else if(state.tab==="knowledge"){
-    v.innerHTML = window.MBG_KNOW ? window.MBG_KNOW(state.knTab) : `<div class="empty">読み込み中…</div>`;
+    v.innerHTML = infoSeg() + (window.MBG_KNOW ? window.MBG_KNOW(state.knTab) : `<div class="empty">読み込み中…</div>`);
+  } else if(state.tab==="gyms"){
+    v.innerHTML = viewGyms(); bindGyms();
   } else if(state.tab==="manual"){
-    v.innerHTML = viewManual();
+    v.innerHTML = infoSeg() + viewManual();
     if(state.isAdmin){ fab.hidden=false; fab.textContent="＋ 項目を追加"; fab.dataset.act="manual-new"; }
   } else if(state.tab==="pending"){
     v.innerHTML = viewPending();
@@ -968,7 +1013,7 @@ function placeAddButton(v, fab){
   fab.hidden = true;
   const b = document.createElement("button");
   b.type = "button"; b.className = "btn primary addbar"; b.textContent = fab.textContent; b.dataset.act = fab.dataset.act;
-  let head = [...v.children].slice(0,3).find(x=>x.matches("h2.sec") || (x.matches(".row") && x.querySelector(":scope > h2.sec")));
+  let head = [...v.children].slice(0,3).find(x=>x.matches("h2.sec, .kn-seg") || (x.matches(".row") && x.querySelector(":scope > h2.sec")));
   if(head && head.nextElementSibling?.matches("p.lead")) head = head.nextElementSibling;
   if(head) head.after(b); else v.prepend(b);
 }
@@ -2257,6 +2302,169 @@ function dayDetailHtml(sel){
   return h;
 }
 
+/* ===== 他ジム検索（ボクシングモバイルのデータ。meta/gymdb_* に JSON 文字列で保存） ===== */
+const PREF_TILES = [["北海道",11,0],["青森県",11,1],["秋田県",10,2],["岩手県",11,2],["山形県",10,3],["宮城県",11,3],["石川県",6,4],["富山県",7,4],["新潟県",9,4],["福島県",10,4],["福井県",6,5],["岐阜県",7,5],["長野県",8,5],["群馬県",9,5],["栃木県",10,5],["茨城県",11,5],["山口県",1,6],["島根県",2,6],["鳥取県",3,6],["兵庫県",4,6],["京都府",5,6],["滋賀県",6,6],["愛知県",7,6],["山梨県",8,6],["埼玉県",9,6],["東京都",10,6],["千葉県",11,6],["福岡県",0,7],["広島県",2,7],["岡山県",3,7],["大阪府",4,7],["奈良県",5,7],["三重県",6,7],["静岡県",8,7],["神奈川県",9,7],["長崎県",0,8],["佐賀県",1,8],["大分県",2,8],["愛媛県",3,8],["香川県",4,8],["和歌山県",5,8],["熊本県",1,9],["宮崎県",2,9],["高知県",3,9],["徳島県",4,9],["鹿児島県",1,10],["沖縄県",0,10]];
+const gs = state.gs = {mode:"map", pref:"", city:"", gym:"", q:"", bq:"", cls:"", wc:"", bpref:"", lim:60, loading:false, err:""};
+let GDB = null;
+const WC_ORDER = ["ミニマム級","ライトフライ級","フライ級","スーパーフライ級","バンタム級","スーパーバンタム級","フェザー級","スーパーフェザー級","ライト級","スーパーライト級","ウェルター級","スーパーウェルター級","ミドル級","スーパーミドル級","ライトヘビー級","クルーザー級","ヘビー級"];
+async function loadGymDb(force){
+  if(GDB && !force) return GDB;
+  if(gs.loading) return null; gs.loading = true; gs.err = "";
+  try{
+    const g = await getDoc(doc(db,"meta","gymdb_g"));
+    if(!g.exists()){ GDB = {empty:true}; return GDB; }
+    const gd = g.data(); let bj = "";
+    for(let i=0;i<(gd.parts||0);i++){ const p = await getDoc(doc(db,"meta","gymdb_b"+i)); bj += p.exists() ? (p.data().json||"") : ""; }
+    const gyms = JSON.parse(gd.json||"[]"), boxers = bj ? JSON.parse(bj) : {};
+    const byId = {}; gyms.forEach(x=>{ byId[x.id||x.n] = x; x.city = cityOf(x); });
+    Object.values(boxers).forEach(b=>{ const gy = byId[b.g]; b.gn = gy?.n||""; b.pref = gy?.pref||""; b.rate = b.f ? b.w/b.f : 0; });
+    GDB = {at: gd.at, gyms, boxers, byId};
+  }catch(e){ gs.err = errMsg(e); }
+  finally{ gs.loading = false; if(state.tab==="gyms") render(); }
+  return GDB;
+}
+function cityOf(g){
+  const a = (g.addr||"").replace(/^(北海道|東京都|京都府|大阪府|.{2,3}県)/,"").replace(/^\s+/,"");
+  let m = a.match(/^(.+?郡)?(.+?市)(.+?区)?/); if(m && m[2].length<=6) return {c:m[2], w:m[3]||""};
+  m = a.match(/^(.+?郡)?(.+?[区町村])/); if(m) return {c:m[2], w:""};
+  return {c:"その他", w:""};
+}
+const pct = r => Math.round(r*100);
+const clsOrder = c => ({A:0,B:1,C:2}[c] ?? 3);
+function sortBoxers(list){ return list.sort((a,b)=>clsOrder(a.c)-clsOrder(b.c) || b.rate-a.rate || b.w-a.w); }
+const gnorm = t => toHira((t||"").toLowerCase().replace(/[\s　・]/g,""));
+function gymCount(){ const c = {}; (GDB?.gyms||[]).forEach(g=>{ c[g.pref] = (c[g.pref]||0)+1; }); return c; }
+const gcol = n => !n ? "#ece8e1" : n>=30 ? "#a3161a" : n>=15 ? "#d22d2d" : n>=8 ? "#e86a5c" : n>=4 ? "#f2a596" : "#f8d3c9";
+function infoSeg(){
+  return `<div class="kn-seg"><button type="button" class="${state.tab==="manual"?"on":""}" data-tab="manual">📋 手順書<small>試合サポート・戸締り・大掃除</small></button><button type="button" class="${state.tab==="knowledge"?"on":""}" data-tab="knowledge">📚 知識<small>階級・ルール・技・団体</small></button></div>`;
+}
+function viewGyms(){
+  let h = `<h2 class="sec">🔍 ジム検索</h2><p class="lead" style="margin-top:-6px">スパーリング相手・試合相手を探すための検索です（出典：ボクシングモバイル）</p>
+    <div class="seg wide gs-seg"><button type="button" class="${gs.mode==="map"?"on":""}" data-act="gs-mode" data-k="map">🗾 全国ジム</button><button type="button" class="${gs.mode==="box"?"on":""}" data-act="gs-mode" data-k="box">🥊 選手</button></div>`;
+  if(!GDB){ loadGymDb(); return h + `<div class="loading">読み込み中…</div>`; }
+  if(gs.err) return h + `<div class="err">${esc(gs.err)}</div>`;
+  if(GDB.empty) return h + `<div class="empty">ジムのデータはまだ準備中です。<br>ボクシングモバイルから少しずつ取り込んでいます。</div>`;
+  h += `<div class="sub" style="margin:-4px 2px 10px;font-size:11.5px">データ更新：${esc((GDB.at||"").slice(0,10))}</div>`;
+  if(gs.mode==="box") return h + viewBoxerSearch();
+  if(gs.gym){ const g = GDB.byId[gs.gym]; if(g) return h + viewGymDetail2(g); gs.gym = ""; }
+  h += `<input type="search" class="gs-q" id="gsQ" placeholder="🔍 ジム名・市区町村・会長名で検索" value="${esc(gs.q)}" autocomplete="off">`;
+  if(gs.q.trim()){
+    const q = gnorm(gs.q); const r = GDB.gyms.filter(g=>gnorm(g.n+g.pref+g.addr+(g.boss||"")).includes(q));
+    return h + `<div class="sub" style="margin:0 2px 8px">${r.length}件</div><div class="gs-list">${r.slice(0,80).map(gymRow2).join("")}</div>`;
+  }
+  if(gs.pref) return h + viewPrefMap();
+  const cnt = gymCount(), total = GDB.gyms.length;
+  h += `<div class="card"><div class="row" style="margin:0;align-items:baseline"><b style="font-size:16px">全国 ${total}ジム</b><span class="sub" style="margin:0 0 0 8px">都道府県を押すと拡大</span></div>
+    <div class="gs-legend">少<i style="background:#f8d3c9"></i><i style="background:#f2a596"></i><i style="background:#e86a5c"></i><i style="background:#d22d2d"></i><i style="background:#a3161a"></i>多</div>
+    <div class="jmap">${Array.from({length:11*12}).map((_,i)=>{ const x=i%12, y=Math.floor(i/12); const t = PREF_TILES.find(t=>t[1]===x&&t[2]===y); if(!t) return `<span></span>`; const n = cnt[t[0]]||0;
+      return `<button type="button" class="tile ${n>=8?"hot":""}" style="background:${gcol(n)}" ${n?`data-act="gs-pref" data-k="${t[0]}"`:"disabled"}>${t[0].replace(/[都府県]$/,"")}<b>${n||"-"}</b></button>`; }).join("")}</div>
+    <div class="sub" style="text-align:center;margin:4px 0 0">数字＝その都道府県のジムの数</div></div>`;
+  return h;
+}
+function gymRow2(g){ return `<button type="button" class="gs-g" data-act="gs-gym" data-k="${esc(g.id||g.n)}"><span class="ic">🥊</span><span class="grow"><b>${esc(g.n)}</b><span class="sub" style="margin:0;display:block">${esc(g.pref.replace(/[都府県]$/,""))}・${esc(g.city?.c||"")}${g.city?.w?" "+esc(g.city.w):""}・プロ${(g.pros||[]).length}人</span></span><span class="chev">›</span></button>`; }
+/* 県の地図：国土地理院の地図タイルの上に市区町村ごとのピン */
+function viewPrefMap(){
+  const gyms = GDB.gyms.filter(g=>g.pref===gs.pref);
+  const byCity = {}; gyms.forEach(g=>{ const k = g.city?.c||"その他"; (byCity[k] = byCity[k]||[]).push(g); });
+  let h = `<button type="button" class="btn sm" data-act="gs-pref" data-k="">← 日本地図に戻る</button>
+    <div class="row" style="margin:10px 0 0;align-items:baseline"><b style="font-size:19px">${esc(gs.pref)}</b><span class="sub" style="margin:0 0 0 8px">${gyms.length}ジム・●を押すとその市区町村だけ表示</span></div>
+    <div class="pmap" id="gsMap" data-pref="${esc(gs.pref)}"></div>`;
+  const cities = Object.keys(byCity).sort((a,b)=>byCity[b].length-byCity[a].length || a.localeCompare(b,"ja"));
+  const show = gs.city && byCity[gs.city] ? [gs.city] : cities;
+  h += show.map(c=>{ const gl = byCity[c].sort((a,b)=>(a.city?.w||"").localeCompare(b.city?.w||"","ja") || a.n.localeCompare(b.n,"ja"));
+    return `<div class="gs-city">📍 ${esc(c)}（${gl.length}）</div><div class="gs-list">${gl.map(gymRow2).join("")}</div>`; }).join("");
+  if(gs.city) h += `<button type="button" class="btn" style="width:100%;margin-top:6px" data-act="gs-city" data-k="">すべての市区町村を表示</button>`;
+  return h;
+}
+function drawPrefMap(){
+  const el = document.getElementById("gsMap"); if(!el || !GDB) return;
+  const gyms = GDB.gyms.filter(g=>g.pref===gs.pref && g.lat);
+  const byCity = {}; gyms.forEach(g=>{ const k = g.city?.c||"その他"; (byCity[k] = byCity[k]||[]).push(g); });
+  const W = el.clientWidth, H = el.clientHeight; if(!W || !gyms.length){ el.innerHTML = `<div class="sub" style="padding:20px">地図の位置情報がありません</div>`; return; }
+  const P = (lat, lng, z) => { const s = 256*Math.pow(2,z); const sin = Math.sin(lat*Math.PI/180); return [(lng+180)/360*s, (0.5 - Math.log((1+sin)/(1-sin))/(4*Math.PI))*s]; };
+  const lats = gyms.map(g=>g.lat), lngs = gyms.map(g=>g.lng);
+  const box = [Math.min(...lats), Math.max(...lats), Math.min(...lngs), Math.max(...lngs)];
+  let z = 13; for(; z>5; z--){ const a = P(box[1], box[2], z), b = P(box[0], box[3], z); if(b[0]-a[0] < W-70 && b[1]-a[1] < H-70) break; }
+  z = Math.min(z, 12);
+  const c1 = P(box[1], box[2], z), c2 = P(box[0], box[3], z); const cx = (c1[0]+c2[0])/2, cy = (c1[1]+c2[1])/2;
+  const ox = cx - W/2, oy = cy - H/2;
+  let tiles = ""; for(let tx=Math.floor(ox/256); tx<=Math.floor((ox+W)/256); tx++) for(let ty=Math.floor(oy/256); ty<=Math.floor((oy+H)/256); ty++)
+    tiles += `<img alt="" src="https://cyberjapandata.gsi.go.jp/xyz/pale/${z}/${tx}/${ty}.png" style="left:${Math.round(tx*256-ox)}px;top:${Math.round(ty*256-oy)}px">`;
+  const pins = Object.entries(byCity).map(([c, gl])=>{ const la = gl.reduce((s,g)=>s+g.lat,0)/gl.length, ln = gl.reduce((s,g)=>s+g.lng,0)/gl.length; const [x,y] = P(la, ln, z);
+    return `<button type="button" class="pin ${gs.city===c?"on":""}" style="left:${Math.round(x-ox)}px;top:${Math.round(y-oy)}px" data-act="gs-city" data-k="${esc(c)}"><span class="dot">${gl.length}</span><span class="lb">${esc(c)}</span></button>`; }).join("");
+  el.innerHTML = tiles + pins + `<span class="attr">地図：国土地理院</span>`;
+}
+function viewGymDetail2(g){
+  const pros = sortBoxers((g.pros||[]).map(id=>GDB.boxers[id]).filter(Boolean));
+  const tel = (g.tel||"").replace(/[^\d+]/g,"");
+  return `<button type="button" class="btn sm" data-act="gs-gym" data-k="">← ${gs.q.trim()?"検索結果":gs.pref?esc(gs.pref):"日本地図"}に戻る</button>
+  <div class="card" style="margin-top:10px"><div style="font-size:20px;font-weight:900">${esc(g.n)}</div><div class="sub" style="margin:2px 0 0">${esc(g.pref)} ${esc(g.addr)}</div>
+    <div class="gs-acts">${tel?`<a class="tel" href="tel:${tel}">📞 電話する</a>`:""}<a href="${mapUrl(g.n+" "+g.pref+g.addr)}" target="_blank" rel="noopener">🗺 地図</a>${g.hp?`<a class="hp" href="${esc(g.hp)}" target="_blank" rel="noopener">🌐 HP</a>`:""}</div></div>
+  <div class="card"><div class="row" style="margin:0;align-items:baseline"><b style="font-size:17px">🥊 所属選手一覧</b><span class="sub" style="margin:0 0 0 8px">プロ ${pros.length}人・A→B→C級、勝率の高い順</span></div>
+    ${pros.length ? pros.map(b=>boxerRow(b,false)).join("") : `<div class="sub" style="margin-top:8px">プロ選手の登録はありません</div>`}</div>
+  <div class="card"><b>ジム情報</b><dl class="gs-dl">${g.boss?`<dt>会長</dt><dd>${esc(g.boss)}</dd>`:""}<dt>住所</dt><dd>${esc(g.pref)}${esc(g.addr.replace(/^(北海道|東京都|京都府|大阪府|.{2,3}県)/,""))}</dd>${g.tel?`<dt>電話</dt><dd>${esc(g.tel)}</dd>`:""}${g.hours?`<dt>時間</dt><dd>${esc(g.hours)}</dd>`:""}${g.access?`<dt>アクセス</dt><dd>${esc(g.access)}</dd>`:""}${g.hp?`<dt>HP</dt><dd style="word-break:break-all"><a href="${esc(g.hp)}" target="_blank" rel="noopener">${esc(g.hp)}</a></dd>`:""}${g.memo?`<dt>紹介</dt><dd>${esc(g.memo)}</dd>`:""}</dl>
+    ${mapEmbed(g.pref+g.addr.replace(/^(北海道|東京都|京都府|大阪府|.{2,3}県)/,""))}</div>`;
+}
+function boxerRow(b, withGym){
+  const rt = pct(b.rate);
+  return `<div class="gs-bx"><div class="row" style="margin:0;gap:6px;flex-wrap:nowrap;align-items:center"><span class="cls c${b.c||"C"}">${b.c||"C"}</span><b class="grow" style="font-size:15.5px;min-width:0">${esc(b.n)}${b.age?`<small style="font-weight:400;color:#8a8478"> (${b.age})</small>`:""}</b><span class="wc">${esc(b.wc)}</span><span class="rate">${rt}%</span></div>
+    ${withGym?`<div class="sub" style="margin:3px 0 0 32px">🏠 <button type="button" class="linkbtn" data-act="gs-gym" data-k="${esc(b.g)}">${esc(b.gn)}</button>（${esc((b.pref||"").replace(/[都府県]$/,""))}）</div>`:""}
+    <div class="sub" style="margin:2px 0 0 32px">${b.f}戦${b.w}勝(${b.ko}KO)${b.l}敗${b.d}分</div><div class="gs-bar" style="margin-left:32px"><i style="width:${rt}%"></i></div>
+    ${(b.t||[]).length?`<div style="margin:6px 0 0 32px">${b.t.map(t=>`<span class="gs-ttl">👑 ${esc(t)}</span>`).join("")}</div>`:""}
+    ${(b.r||[]).length?`<div class="gs-rk" style="margin-left:32px">${b.r.map(([o,s])=>`<span class="r${o}">${esc(s)}</span>`).join("")}</div>`:""}</div>`;
+}
+function viewBoxerSearch(){
+  const q = gnorm(gs.bq);
+  let list = Object.values(GDB.boxers).filter(b=>(!gs.cls||b.c===gs.cls) && (!gs.wc||b.wc===gs.wc) && (!gs.bpref||b.pref===gs.bpref) && (!q || gnorm(b.n+b.gn+b.wc+(b.t||[]).join("")).includes(q)));
+  sortBoxers(list);
+  const wcs = WC_ORDER.filter(w=>Object.values(GDB.boxers).some(b=>b.wc===w)).concat([...new Set(Object.values(GDB.boxers).map(b=>b.wc))].filter(w=>!WC_ORDER.includes(w)));
+  const prefs = PREF_TILES.map(t=>t[0]).filter(p=>GDB.gyms.some(g=>g.pref===p));
+  let h = `<input type="search" class="gs-q" id="gsBQ" placeholder="🔍 名前・ジム名・タイトルで検索" value="${esc(gs.bq)}" autocomplete="off">
+    <div class="gs-filters"><select id="gsCls"><option value="">全クラス</option>${["A","B","C"].map(c=>`<option value="${c}" ${gs.cls===c?"selected":""}>${c}級</option>`).join("")}</select>
+    <select id="gsWc"><option value="">全階級</option>${wcs.map(w=>`<option ${gs.wc===w?"selected":""}>${esc(w)}</option>`).join("")}</select>
+    <select id="gsPref"><option value="">全国</option>${prefs.map(p=>`<option ${gs.bpref===p?"selected":""}>${esc(p)}</option>`).join("")}</select></div>
+    <div class="sub" style="margin:0 2px 6px">${list.length}人</div>`;
+  let shown = 0;
+  ["A","B","C"].forEach(c=>{ const bs = list.filter(b=>(b.c||"C")===c); if(!bs.length || shown>=gs.lim) return;
+    const take = bs.slice(0, gs.lim-shown); shown += take.length;
+    h += `<div class="gs-clsh"><span class="cls c${c}">${c}</span>${c}級（${c==="A"?"8回戦以上":c==="B"?"6回戦":"4回戦"}）<span class="sub" style="margin:0 0 0 6px">${bs.length}人</span></div>`;
+    h += `<div class="card" style="padding:4px 12px">${take.map(b=>boxerRow(b,true)).join("")}</div>`; });
+  if(list.length > shown) h += `<button type="button" class="btn" style="width:100%" data-act="gs-more">もっと見る（残り${list.length-shown}人）</button>`;
+  if(!list.length) h += `<div class="empty">見つかりません</div>`;
+  return h + `<div class="sub" style="margin-top:10px;font-size:11.5px">※ A/B/C級は、戦歴で出場した回戦数からの目安です（8回戦以上＝A、6回戦＝B、それ以外＝C）。</div>`;
+}
+function bindGyms(){
+  const keep = (id, fn)=>{ const el = document.getElementById(id); if(!el) return; el.addEventListener("input", ()=>{ const p = el.selectionStart; fn(el.value); render(); const n = document.getElementById(id); if(n){ n.focus(); try{ n.setSelectionRange(p,p); }catch(e){} } }); };
+  keep("gsQ", v=>{ gs.q = v; });
+  keep("gsBQ", v=>{ gs.bq = v; gs.lim = 60; });
+  [["gsCls","cls"],["gsWc","wc"],["gsPref","bpref"]].forEach(([id,k])=>{ const el = document.getElementById(id); if(el) el.addEventListener("change", ()=>{ gs[k] = el.value; gs.lim = 60; render(); }); });
+  drawPrefMap();
+}
+/* ボクシングモバイルのタブからデータを受け取って保存（#gymimport で開いたとき・管理者のみ） */
+function setupGymImport(){
+  if(!/gymimport/.test(location.hash) || !window.opener) return;
+  const ORIGIN = "https://boxmob.jp";
+  const say = t => { let el = document.getElementById("gimpMsg"); if(!el){ el = document.createElement("div"); el.id = "gimpMsg"; el.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:50;background:#1b1915;color:#fff;padding:10px 12px;border-radius:12px;font-size:13px"; document.body.appendChild(el); } el.textContent = t; };
+  say("ジムデータの受け取り準備中…");
+  const ping = setInterval(()=>{ if(state.isOwner){ try{ window.opener.postMessage({type:"mbg-ready"}, ORIGIN); }catch(e){} say("ジムデータを待っています（管理者でログイン済み）"); } }, 3000);
+  window.addEventListener("message", async e=>{
+    if(e.origin !== ORIGIN || e.data?.type !== "mbg-gymdb") return;
+    clearInterval(ping);
+    try{
+      if(!state.isOwner) throw new Error("管理者でログインしてください");
+      const {gyms, boxers, at} = e.data;
+      if(!Array.isArray(gyms) || gyms.length < 50 || typeof boxers !== "object") throw new Error("データが足りません（"+(gyms?.length||0)+"ジム）");
+      const clean = s => String(s??"").slice(0,300);
+      const G = gyms.map(g=>({id:clean(g.id), n:clean(g.n), pref:clean(g.pref), boss:clean(g.boss), addr:clean(g.addr), tel:clean(g.tel), hours:clean(g.hours), access:clean(g.access), hp:/^https?:\/\//.test(g.hp||"")?clean(g.hp):"", memo:clean(g.memo), lat:+g.lat||0, lng:+g.lng||0, pros:(g.pros||[]).map(clean)}));
+      const B = {}; Object.values(boxers).forEach(b=>{ B[clean(b.id)] = {id:clean(b.id), n:clean(b.n), wc:clean(b.wc), age:+b.age||0, f:+b.f||0, w:+b.w||0, ko:+b.ko||0, l:+b.l||0, d:+b.d||0, g:clean(b.g), c:/^[ABC]$/.test(b.c)?b.c:"C", t:(b.t||[]).map(clean).slice(0,6), r:(b.r||[]).map(x=>[clean(x[0]).slice(0,1), clean(x[1])]).slice(0,10)}; });
+      const bj = JSON.stringify(B), parts = Math.ceil(bj.length/700000);
+      for(let i=0;i<parts;i++) await setDoc(doc(db,"meta","gymdb_b"+i), {json: bj.slice(i*700000, (i+1)*700000)});
+      await setDoc(doc(db,"meta","gymdb_g"), {json: JSON.stringify(G), parts, at: clean(at)||new Date().toISOString(), gyms: G.length, boxers: Object.keys(B).length});
+      say(`保存しました：${G.length}ジム・${Object.keys(B).length}人`);
+      e.source.postMessage({type:"mbg-saved", ok:true, gyms:G.length, boxers:Object.keys(B).length}, ORIGIN);
+    }catch(err){ say("保存できませんでした："+errMsg(err)); try{ e.source.postMessage({type:"mbg-saved", ok:false, err:String(err)}, ORIGIN); }catch(x){} }
+  });
+}
 /* 他のジムの相手：過去のスパーリングから履歴を作る（ジムごと・名前順） */
 function oppHistory(){
   const map = new Map();
@@ -2946,6 +3154,11 @@ document.addEventListener("click", async e=>{
     case "cal-hours": calForm({date: state.calDay}, {hoursOnly:true}); break;
     case "cal-edit": calForm(state.cal.find(x=>x.id===id)||{}); break;
     case "cal-del": confirmSheet("この予定を削除しますか？", "削除", ()=>deleteDoc(doc(db,"calendar",id)).then(()=>toast("削除しました"))); break;
+    case "gs-mode": gs.mode = t.dataset.k; gs.gym = ""; render(); window.scrollTo(0,0); break;
+    case "gs-pref": gs.pref = t.dataset.k; gs.city = ""; gs.gym = ""; gs.q = ""; render(); window.scrollTo(0,0); break;
+    case "gs-city": gs.city = gs.city===t.dataset.k ? "" : t.dataset.k; render(); if(gs.city) document.querySelector(".gs-city")?.scrollIntoView({behavior:"smooth", block:"start"}); break;
+    case "gs-gym": { const k = t.dataset.k; if(k && GDB?.byId[k]){ if(gs.mode==="box"){ gs.mode = "map"; gs.pref = GDB.byId[k].pref; } } gs.gym = k; render(); window.scrollTo(0,0); break; }
+    case "gs-more": gs.lim += 80; render(); break;
     case "weigh-edit": { const e = state.events.find(x=>x.id===id); if(e) weighSheet(e); break; }
     case "cal-goevent": state.tab="events"; state.evView = (state.calDay < todayStr()) ? "past" : "up"; render(); window.scrollTo(0,0); break;
     case "ask-claude": {
@@ -3103,11 +3316,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=32"></script>
+<script src="i18n.js?v=33"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-13";
+  const APP_VER = "20261206-14";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

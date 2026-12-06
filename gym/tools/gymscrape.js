@@ -10,9 +10,9 @@ async function getDoc(url, tries=3){
   }
 }
 /* 相手サイトに負担をかけないよう、1件ずつ・間をあけて読む（n は無視して常に1件ずつ） */
-const GAP_MS = 4000;
+const GAP_MS = 0;   // 1件ずつ順番に読む（同時には読まない）。1ページ7〜10秒かかるので、それ自体が間隔になる
 async function pool(items, n, fn){
-  let i = 0; const run = async ()=>{ while(i < items.length && !job.stop){ const k = i++; try{ await fn(items[k], k); }catch(e){ job.err.push(String(e).slice(0,80)); if(/50\d|メンテ/.test(String(e))) { job.stop = true; job.phase = "stopped"; } } job.done++; await new Promise(r=>setTimeout(r, GAP_MS)); } };
+  let i = 0; const run = async ()=>{ while(i < items.length && !job.stop){ const k = i++; try{ await fn(items[k], k); }catch(e){ job.err.push(String(e).slice(0,80)); if(/50\d|メンテ/.test(String(e))) { job.stop = true; job.phase = "stopped"; } } job.done++; if(GAP_MS) await new Promise(r=>setTimeout(r, GAP_MS)); } };
   await run();
 }
 const txt = el => (el?.textContent||"").replace(/[\s　]+/g," ").trim();
@@ -88,4 +88,31 @@ export async function start(opts={}){
   job.phase = "done";
   window.__GYMDB = {at: new Date().toISOString(), gyms: job.gyms, boxers: job.boxers};
   return status();
+}
+
+/* MBGアプリ（#gymimport で開いた窓）にデータを渡す。アプリ側で管理者ログイン済みなら meta/gymdb_* に保存される */
+export const APP_URL = "https://simagonz3150-sys.github.io/boxing-app/gym/#gymimport";
+export function openApp(){ window.__APPW = window.open(APP_URL, "mbgimport"); return !!window.__APPW; }
+export function sendToApp(timeoutMs = 10*60*1000){
+  return new Promise((resolve)=>{
+    const w = window.__APPW; if(!w || w.closed){ resolve({ok:false, err:"アプリの窓がありません"}); return; }
+    const data = {type:"mbg-gymdb", at: window.__GYMDB?.at, gyms: window.__GYMDB?.gyms, boxers: window.__GYMDB?.boxers};
+    let sent = false;
+    const on = e=>{
+      if(!/simagonz3150-sys\.github\.io$/.test(new URL(e.origin).host)) return;
+      if(e.data?.type==="mbg-ready" && !sent){ sent = true; w.postMessage(data, e.origin); }
+      if(e.data?.type==="mbg-saved"){ window.removeEventListener("message", on); localStorage.setItem("mbg_gymdb_last", JSON.stringify({at:new Date().toISOString(), ...e.data})); resolve(e.data); }
+    };
+    window.addEventListener("message", on);
+    setTimeout(()=>{ window.removeEventListener("message", on); resolve({ok:false, err:"時間切れ"}); }, timeoutMs);
+  });
+}
+/* 指定時刻（日本時間 "HH:MM"）に集め始め、終わったらアプリへ渡す */
+export function overnight(hhmm = "01:00"){
+  const [hh, mm] = hhmm.split(":").map(Number); const now = new Date();
+  const jst = new Date(now.getTime() + 9*3600e3); const target = new Date(Date.UTC(jst.getUTCFullYear(), jst.getUTCMonth(), jst.getUTCDate(), hh-9, mm));
+  if(target <= now) target.setUTCDate(target.getUTCDate()+1);
+  job.phase = "waiting " + target.toISOString(); job.planned = target.toISOString();
+  setTimeout(async ()=>{ job.phase = "idle"; await start({force:true}); if(job.phase==="done"){ job.phase = "sending"; const r = await sendToApp(); job.phase = r.ok ? "saved" : "send-failed"; job.result = r; } }, target - now);
+  return job.phase;
 }
