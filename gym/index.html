@@ -1942,7 +1942,6 @@ const absentText = a => a.allDay ? "終日" : `${a.from||""}〜${a.to||""}`;
 /* 計量：試合の前日に自動で入れる（試合の編集で日付・時間・場所の変更、「計量なし」もできる） */
 function prevDay(ds){ const d = new Date(ds+"T00:00:00"); d.setDate(d.getDate()-1); return ymd(d); }
 function weighOf(e){ if(!e?.date || e.weigh?.none) return null; const w = e.weigh||{}; return {date: w.date || prevDay(e.date), time: w.time||"", place: w.place||""}; }
-const manualWeigh = date => state.cal.some(c=>c.date===date && !isHours(c) && /計量/.test((c.label||"")+(c.title||"")));
 /* 配信： [{name, url, note}] */
 const streamsOf = e => (e.streams||[]).filter(x=>x && (x.name||x.url));
 function streamsHtml(e, small){
@@ -1952,7 +1951,7 @@ function streamsHtml(e, small){
 function dayItems(date){
   const out = [];
   state.events.filter(e=>e.date===date).forEach(e=>out.push({kind:"試合", ev:e}));
-  if(!manualWeigh(date)) state.events.forEach(e=>{ const w = weighOf(e); if(w && w.date===date) out.push({kind:"計量", ev:e, w}); });
+  state.events.forEach(e=>{ const w = weighOf(e); if(w && w.date===date) out.push({kind:"計量", ev:e, w}); });
   state.cal.filter(c=>c.date===date && !isHours(c)).sort((a,b)=>(a.time||"").localeCompare(b.time||"")).forEach(c=>out.push({kind:c.type||"その他", c}));
   state.cal.filter(c=>c.rsvp && c.deadline===date && !isHours(c)).forEach(c=>out.push({kind:"締切", c}));
   return out;
@@ -3023,7 +3022,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-8";
+  const APP_VER = "20261206-9";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
