@@ -1065,7 +1065,7 @@ const licYear = () => { const d = new Date(); return d.getMonth() >= 11 ? d.getF
 /* 発行したIDのログイン状況（IDと権限を見られる人だけに表示） */
 function idRow(m){
   if(!state.canIds) return "";
-  const codes = state.managerCodes.filter(c=>c.memberId===m.id);
+  const codes = state.managerCodes.filter(c=>c.memberId===m.id || (!c.memberId && catOf(m)==="会長" && (c.role||"会長")==="会長"));   // 人がひも付いていない古い会長IDは会長の分として数える
   if(!codes.length) return `<span class="idst none">🆔 未発行</span>`;
   const devs = state.managerDevices.filter(d=>codes.some(c=>c.id===d.code));
   if(!devs.length) return `<span class="idst wait">🆔 未ログイン</span>`;
@@ -3159,7 +3159,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261207-3";
+  const APP_VER = "20261207-4";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
