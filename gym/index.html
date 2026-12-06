@@ -30,6 +30,7 @@ header.top{background:#141414;color:#fff;padding:calc(14px + env(safe-area-inset
 .brand h1{font-size:19px;font-weight:900;margin:0;letter-spacing:.02em;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .brand .grow{min-width:4px}
 html[lang="ja"] .brand h1{flex:none}
+.brand .badge .bname{font-weight:800;margin-left:5px;padding-left:5px;border-left:1px solid rgba(255,255,255,.5)}
 .brand .badge{font-size:11px;background:var(--accent);padding:2px 8px;border-radius:99px;font-weight:700;white-space:nowrap;flex:none}
 .brand .grow{flex:1}
 .langbar{display:flex;align-items:center;gap:6px;margin-top:10px;flex-wrap:wrap}
@@ -504,6 +505,7 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:16px 2px 8px}
 /* manual */
 .hguide{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:#fff;text-decoration:none;border:1px solid #555;border-radius:99px;padding:4px 9px}
+@media (max-width:400px){.brand .bmei{display:none}}
 @media (max-width:440px){.langbar{gap:4px}.langbar button{padding:4px 8px}.langbar .hreq{padding:4px 7px}.brand{gap:5px}.brand h1{font-size:17px}.brand .badge{padding:2px 6px;font-size:10px}.hguide,button.hguide{padding:4px 7px;font-size:11px}}
 @media (max-width:360px){.langbar button{padding:3px 6px;font-size:11px}.langbar .hreq{padding:3px 6px;font-size:11px}.brand h1{font-size:16px}.hguide,button.hguide{padding:3px 5px;font-size:10.5px}.blogo{width:26px;height:26px}}
 html[lang="en"] .brand h1,html[lang="ko"] .brand h1{font-size:17px}
@@ -778,7 +780,7 @@ onAuthStateChanged(auth, async user=>{
     try{ const d = await getDoc(doc(db,"leaders",user.uid)); state.isLeader = d.exists(); }catch(e){ state.isLeader = false; }
     try{ const d = await getDoc(doc(db,"viewers",user.uid)); viewer = d.exists(); }catch(e){ viewer = false; }
     try{ const d = await getDoc(doc(db,"managers",user.uid)); state.isManager = d.exists();
-      if(d.exists()){ try{ const c = await getDoc(doc(db,"managerCodes",d.data().code)); state.managerRole = c.exists() ? (c.data().role||"会長") : "会長"; state.mperms = c.exists() ? c.data().perms : undefined; state.myCode = d.data().code; }catch(e){ state.managerRole = "会長"; } } }catch(e){ state.isManager = false; }
+      if(d.exists()){ try{ const c = await getDoc(doc(db,"managerCodes",d.data().code)); state.managerRole = c.exists() ? (c.data().role||"会長") : "会長"; state.mperms = c.exists() ? c.data().perms : undefined; state.myCode = d.data().code; state.managerMemberId = c.exists() ? (c.data().memberId||"") : ""; state.managerLabel = c.exists() ? (c.data().label||"") : ""; }catch(e){ state.managerRole = "会長"; } } }catch(e){ state.isManager = false; }
   }
   state.isAdmin = state.isOwner || state.isManager;
   state.isChief = state.isManager && can("ids");
@@ -805,7 +807,7 @@ onAuthStateChanged(auth, async user=>{
   }
   if(!state.isOwner && unsubCodes){ unsubCodes(); unsubLeaders(); unsubCodes=unsubLeaders=null; state.leaderCodes=[]; state.leaderDevices=[]; }
   $("#adminBadge").hidden = !state.isAdmin;
-  $("#adminBadge").textContent = state.isOwner ? "管理者" : (state.managerRole || "会長");
+  updateBadge();
   $("#adminBtn").textContent = state.isOwner ? "ログアウト" : state.isManager ? "このスマホの権限をやめる" : "管理者ログイン";
   $("#mgrBtn").hidden = state.isAdmin || state.access!=="ok";
   if((state.isOwner || (state.isManager && can("members"))) && !unsubPending){
@@ -819,7 +821,17 @@ onAuthStateChanged(auth, async user=>{
 });
 
 /* ---------- render ---------- */
+/* 上のバッジ：役割＋ログイン中の人の名前 */
+function updateBadge(){
+  const el = $("#adminBadge"); if(!el) return;
+  const role = state.isOwner ? "管理者" : (state.managerRole || "会長");
+  const m = !state.isOwner && state.managerMemberId ? (state.allMembers||state.members||[]).find(x=>x.id===state.managerMemberId) : null;
+  const nm = state.isOwner ? "" : (m ? `${m.sei} ${m.mei||""}`.trim() : (state.managerLabel||""));
+  const [n1, ...n2] = nm.split(/[\s　]+/);
+  const h = esc(role) + (nm ? `<b class="bname">${esc(n1)}${n2.length?`<span class="bmei"> ${esc(n2.join(" "))}</span>`:""}</b>` : ""); if(el.innerHTML !== h) el.innerHTML = h;
+}
 function renderTabs(){
+  updateBadge();
   { const hb = document.querySelector(".hreq"); if(hb){ hb.hidden = !auth.currentUser; const dd = $("#hReqDot"); const n = state.isOwner ? reqNew() : 0; dd.hidden = !n; dd.textContent = n; } }
   const tabs = [["members","所属者"],["calendar","カレンダー"],["events","試合予定"],["ranking","ランキング"],["manual","手順書"],["knowledge","知識"]];
   if(state.isOwner || can("members") || state.canIds) tabs.push(["pending","申請"]);
@@ -3107,7 +3119,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-15";
+  const APP_VER = "20261206-16";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
