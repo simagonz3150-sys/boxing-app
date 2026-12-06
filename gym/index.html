@@ -946,7 +946,7 @@ function rankBlock(m){
 }
 const hasTitle = m => rankParts(m).title.length > 0;
 /* ===== ライセンス更新・健康診断（会長・トレーナー・プロ選手のカードに表示） ===== */
-const LM_CATS = ["会長","トレーナー","プロ選手"];
+const LM_CATS = ["プロ選手"];
 const licYear = () => { const d = new Date(); return d.getMonth() >= 9 ? d.getFullYear()+1 : d.getFullYear(); };
 function lmRow(m){
   if(!LM_CATS.includes(catOf(m))) return "";
@@ -2857,7 +2857,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-2";
+  const APP_VER = "20261206-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
