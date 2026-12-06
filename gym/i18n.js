@@ -437,6 +437,19 @@ iPhone：横のボタンと音量の上ボタンを同時に押す／Android：�
 💡 日付を|💡 You can|💡|💡 날짜를
 すると、その日の予定を大きく表示します|a date to show that day's schedule large|日期可放大显示当天的日程|하면 그날의 일정을 크게 표시합니다
 ダブルタップ|double-tap|双击|더블 탭
+⚖️ 計量|⚖️ Weigh-in|⚖️ 过磅|⚖️ 계체
+計量|Weigh-in|过磅|계체
+空欄なら試合の前日に自動で入ります|If blank, it is set to the day before the fight|留空则自动设为比赛前一天|비워 두면 시합 전날로 자동 입력됩니다
+計量日|Weigh-in date|过磅日期|계체 날짜
+計量の時間|Weigh-in time|过磅时间|계체 시간
+計量の場所|Weigh-in place|过磅地点|계체 장소
+空欄でもOK|Optional|可留空|비워도 됩니다
+計量なし（カレンダーに出さない）|No weigh-in (hide from calendar)|无过磅（不在日历显示）|계체 없음(캘린더에 표시 안 함)
+📺 配信|📺 Streaming|📺 直播|📺 중계
+1行に1つ。「配信サイト名｜URL｜日時など」|One per line: "Site name｜URL｜date etc."|每行一个：“网站名｜URL｜日期等”|한 줄에 하나: '사이트 이름｜URL｜일시 등'
+試合の前日に自動で入っています。日付・時間・場所は試合予定の「編集」で変えられます|Added automatically for the day before the fight. Change the date, time or place with "Edit" in Fights.|已自动设为比赛前一天。日期・时间・地点可在比赛日程的“编辑”中修改|시합 전날로 자동 입력되었습니다. 날짜・시간・장소는 시합 일정의 '편집'에서 바꿀 수 있습니다
+試合の日を見る|View fight day|查看比赛当天|시합 날 보기
+配信を見る|Watch stream|观看直播|중계 보기
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
