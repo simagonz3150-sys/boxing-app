@@ -75,7 +75,7 @@ h2.part,.step h3{scroll-margin-top:60px}
 @media print{.totoc{display:none}.toc ol ol{display:none}}
 @media print{.topbar{display:none}}
 </style></head><body>
-<div class="topbar"><a href="./">← 返回应用</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=18" target="_blank" rel="noopener">PDF（日语）</a></div>
+<div class="topbar"><a href="./">← 返回应用</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=19" target="_blank" rel="noopener">PDF（日语）</a></div>
 <div class="wrapg">
 
 <div style="display:flex;align-items:center;gap:4mm;margin:0 0 4mm"><img src="guide/logo.png" style="width:14mm;border-radius:3mm"><div><div style="font-size:16pt;font-weight:900;line-height:1.2">MBG应用 使用手册</div><div style="font-size:9pt;color:#6d6a64">松田拳馆・2026年12月版</div></div></div>
@@ -241,7 +241,7 @@ h2.part,.step h3{scroll-margin-top:60px}
 <div class="step"><div>
   <h3><span class="n">5</span>查看评分记录（会长・教练・选手）</h3>
   <p>从比赛日程的 <span class="btn w">📊 评分记录</span>，或助手表的 <span class="btn w">📊 记录</span> ，可以查看<b>谁・哪一回合・打了几分</b>的一览，以及支持红方・蓝方的人数。</p>
-  <p class="note">只有管理员・会长・输入了专用ID的人（教练・选手等）可以查看记录。任何人都可以评分。</p>
+  <p class="note">只有管理员和拥有“📝 记录”权限的专用ID可以查看记录。任何人都可以输入评分。</p>
 </div><img src="guide/g14_records.jpg" alt=""></div>
 
 <div class="step"><div>
@@ -341,16 +341,18 @@ h2.part,.step h3{scroll-margin-top:60px}
 <p class="lead">管理员和会长可以编辑成员・比赛日程・日历等，并可审批申请和创建ID。</p>
 
 <div class="step"><div>
-  <h3><span class="n">1</span>创建专用ID（与会长相同的权限）</h3>
-  <p>可以为教练和选手等每个人创建<b>自由设定的ID</b>。可以创建的是<b>管理员和会长</b>。</p>
+  <h3><span class="n">1</span>创建专用ID并设定权限</h3>
+  <p>可以为教练和选手等每个人创建<b>自由设定的ID</b>，并<b>用✅选择可以做的操作</b>。管理员和拥有“ID管理”权限的人（会长）可以创建。</p>
   <ul>
-    <li>“申请”页面的“会长・员工ID”→ <span class="btn">＋ 创建专用ID</span></li>
-    <li>或在成员的 <span class="btn w">编辑</span> 中的“🔑 此人的专用ID”</li>
+    <li>在“申请”标签的“🔑 ID与权限”→ <span class="btn">＋ 创建专用ID</span>，或在成员的 <span class="btn w">编辑</span> 中的“🔑 此人的专用ID”</li>
     <li>ID为4–20个字母和数字（例：SATO2026）。<span class="btn w">自动</span> 可自动生成</li>
+    <li>共6种权限：👥 成员／📅 日历／🥊 比赛／📘 信息（排名・手册・执照）／📝 记录（评分卡・投票口令）／🔑 ID管理。没有✅的只能查看</li>
+    <li>创建后出现的 <span class="btn">用LINE发送</span> 即可把ID和可做的操作发给本人。勾选“附上应用安装说明”，还会一起发送应用链接・口令・添加到主屏幕的方法</li>
+    <li>之后要更改时，按ID旁边的 <span class="btn w">权限</span> → 用✅选择 → <span class="btn">保存</span> → 在确认画面按 <span class="btn">OK</span></li>
   </ul>
-  <p>收到的人从应用最下方的“输入会长・员工ID”输入。屏幕右上角显示分类（教练・职业选手等）即成功。</p>
-  <p class="note">删除ID后，该人的权限会立即失效。请设置不易被猜到的ID。</p>
-  <p>在成员的 <span class="btn w">编辑</span> 里，还可以看到此人的<b>🗳 投票・评分用口令</b>（仅管理员）。忘记的人可以告诉他，或按<span class="btn w">重置</span> 让对方重新设定。</p>
+  <p>列表最上方显示<b>👑 管理员</b>（拥有全部权限・不可更改）。收到的人在应用最下方的“输入会长・员工ID”中输入。</p>
+  <p class="note">删除ID后，此人的权限立即失效。更改权限后，对方下次打开应用时生效。</p>
+  <p>拥有“📝 记录”权限的人，在成员的 <span class="btn w">编辑</span> 中，可以看到此人的<b>🗳 投票・评分用口令</b>。忘记的人可以告诉他，或按<span class="btn w">重置</span> 让对方重新设定。</p>
 </div><img src="guide/g11_staffid.jpg" alt=""></div>
 
 <div class="step"><div>

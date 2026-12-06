@@ -75,7 +75,7 @@ h2.part,.step h3{scroll-margin-top:60px}
 @media print{.totoc{display:none}.toc ol ol{display:none}}
 @media print{.topbar{display:none}}
 </style></head><body>
-<div class="topbar"><a href="./">← Back to app</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=18" target="_blank" rel="noopener">PDF (Japanese)</a></div>
+<div class="topbar"><a href="./">← Back to app</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=19" target="_blank" rel="noopener">PDF (Japanese)</a></div>
 <div class="wrapg">
 
 <div style="display:flex;align-items:center;gap:4mm;margin:0 0 4mm"><img src="guide/logo.png" style="width:14mm;border-radius:3mm"><div><div style="font-size:16pt;font-weight:900;line-height:1.2">MBG App User Guide</div><div style="font-size:9pt;color:#6d6a64">Matsuda Gym · December 2026 edition</div></div></div>
@@ -241,7 +241,7 @@ h2.part,.step h3{scroll-margin-top:60px}
 <div class="step"><div>
   <h3><span class="n">5</span> View score records (president, trainers, boxers)</h3>
   <p>Use <span class="btn w">📊 Score records</span> on the Fights tab or <span class="btn w">📊 Records</span> on the corner sheet to see <b>who gave which round what score</b>, and how many people favored red or blue.</p>
-  <p class="note">Only admins, the president and people with a personal ID (trainers, boxers, etc.) can see records. Anyone can enter scores.</p>
+  <p class="note">Only admins and personal IDs with the "📝 Records" permission can see the records. Anyone can enter scores.</p>
 </div><img src="guide/g14_records.jpg" alt=""></div>
 
 <div class="step"><div>
@@ -341,16 +341,18 @@ h2.part,.step h3{scroll-margin-top:60px}
 <p class="lead">Admins and the president can edit members, fights, the calendar and more, approve requests and create IDs.</p>
 
 <div class="step"><div>
-  <h3><span class="n">1</span> Create personal IDs (same rights as the president)</h3>
-  <p>You can create a <b>custom ID</b> for each trainer, boxer, etc. IDs can be created by <b>admins and the president</b>.</p>
+  <h3><span class="n">1</span> Create personal IDs and set permissions</h3>
+  <p>You can create a <b>custom ID</b> for each person, and <b>choose what they can do with ✅</b>. Admins and people with the "ID management" permission (head coach) can create them.</p>
   <ul>
-    <li>"Requests" tab → "President / staff IDs" → <span class="btn">＋ Create personal ID</span></li>
-    <li>or in a member's <span class="btn w">Edit</span> screen, under "🔑 Personal ID"</li>
+    <li>In the "Requests" tab, "🔑 IDs &amp; permissions" → <span class="btn">＋ Create personal ID</span>, or from the member's <span class="btn w">Edit</span> screen, under "🔑 Personal ID"</li>
     <li>IDs use 4–20 letters and numbers (e.g. SATO2026). <span class="btn w">Auto</span> creates one for you</li>
+    <li>There are 6 permissions: 👥 Members / 📅 Calendar / 🥊 Fights / 📘 Info (rankings, manuals, licenses) / 📝 Records (scorecards, voting passphrases) / 🔑 ID management. Anything without ✅ is view-only</li>
+    <li>After creating, use <span class="btn">Send via LINE</span> to send the ID and what they can do. Tick "Include app install guide" to also send the app link, passcode and how to add it to the home screen</li>
+    <li>To change later, tap <span class="btn w">Permissions</span> → choose with ✅ → <span class="btn">Save</span> → on the confirmation screen tap <span class="btn">OK</span></li>
   </ul>
-  <p>The person enters it from "Enter president / staff ID" at the bottom of the app. If their category (Trainer, Pro boxer, etc.) appears at the top right, it worked.</p>
-  <p class="note">Deleting an ID removes that person's rights immediately. Choose IDs that are hard to guess.</p>
-  <p>On a member's <span class="btn w">Edit</span> screen you can also see their <b>🗳 voting/scoring passphrase</b> (admins only). Tell it to anyone who forgot, or press <span class="btn w">Reset</span> so they can set a new one.</p>
+  <p>At the top of the list, <b>👑 Admin</b> (all permissions, cannot be changed) is shown. The recipient enters the ID via "Enter head coach/staff ID" at the bottom of the app.</p>
+  <p class="note">Deleting an ID removes that person's permissions immediately. When you change permissions, they take effect the next time the person opens the app.</p>
+  <p>People with the "📝 Records" permission can also see, in the member's <span class="btn w">Edit</span> screen, that person's <b>🗳 voting/scoring passphrase</b> too. Tell it to anyone who forgot, or press <span class="btn w">Reset</span> so they can set a new one.</p>
 </div><img src="guide/g11_staffid.jpg" alt=""></div>
 
 <div class="step"><div>

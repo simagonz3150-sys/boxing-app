@@ -337,6 +337,34 @@ PDFを作れませんでした|Could not create the PDF|无法生成PDF|PDF를 �
 ルール|Rules|规则|규칙
 技・用語|Skills & terms|技术・术语|기술・용어
 団体|Bodies|组织|단체
+🔑 IDと権限|🔑 IDs & permissions|🔑 ID与权限|🔑 ID와 권한
+👑 管理者|👑 Admin|👑 管理员|👑 관리자
+あなた（Googleアカウントでログイン）|You (signed in with Google)|您（用Google账号登录）|당신(Google 계정으로 로그인)
+ジムのオーナー（Googleアカウント）|Gym owner (Google account)|拳馆所有者（Google账号）|체육관 오너(Google 계정)
+変更できません|Cannot be changed|不可更改|변경 불가
+👥 所属者|👥 Members|👥 成员|👥 멤버
+📅 カレンダー|📅 Calendar|📅 日历|📅 캘린더
+🥊 試合|🥊 Fights|🥊 比赛|🥊 경기
+📘 情報|📘 Info|📘 信息|📘 정보
+📝 記録|📝 Records|📝 记录|📝 기록
+🔑 ID管理|🔑 ID management|🔑 ID管理|🔑 ID 관리
+🔐 合言葉・リーダーIDの管理|🔐 Passcodes & leader IDs|🔐 口令・领队ID管理|🔐 암호・리더 ID 관리
+権限|Permissions|权限|권한
+権限を変更|Change permissions|更改权限|권한 변경
+🔑 権限を決める|🔑 Set permissions|🔑 设定权限|🔑 권한 정하기
+この内容で保存しますか？|Save these settings?|按此内容保存吗？|이 내용으로 저장할까요?
+権限を保存しました|Permissions saved|权限已保存|권한을 저장했습니다
+権限なし（見るだけ）|No permissions (view only)|无权限（仅查看）|권한 없음(보기만)
+アプリのインストール案内もつける|Include app install guide|附上应用安装说明|앱 설치 안내도 붙이기
+この操作の権限がありません（会長に権限を付けてもらってください）|You don't have permission for this (ask the head coach)|没有此操作的权限（请让会长授予权限）|이 작업 권한이 없습니다(회장에게 권한을 받아 주세요)
+そのほかの入り方|Other ways to sign in|其他进入方式|다른 접속 방법
+登録・編集・削除、登録申請の承認|Add, edit, delete, approve requests|登记・编辑・删除、批准申请|등록・편집・삭제, 신청 승인
+予定・営業時間・会長不在の入力|Events, opening hours, coach absence|日程・营业时间・会长不在|일정・영업시간・회장 부재
+試合予定・セコンド表・サポート・チケット|Fights, corner sheet, support, tickets|比赛日程・助手表・支援・门票|경기 일정・세컨드표・서포트・티켓
+ランキング・手順書・ライセンスの編集|Edit rankings, manuals, licenses|编辑排名・手册・执照|랭킹・매뉴얼・라이선스 편집
+スコアカードの記録・投票用合言葉を見る|View scorecards & voting passphrases|查看评分卡记录・投票口令|스코어카드 기록・투표용 암호 보기
+専用IDの作成・削除・権限の変更|Create/delete IDs, change permissions|创建・删除ID、更改权限|ID 생성・삭제・권한 변경
+新しく作るIDの権限|Permissions for the new ID|新ID的权限|새로 만드는 ID의 권한
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

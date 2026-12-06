@@ -75,7 +75,7 @@ h2.part,.step h3{scroll-margin-top:60px}
 @media print{.totoc{display:none}.toc ol ol{display:none}}
 @media print{.topbar{display:none}}
 </style></head><body>
-<div class="topbar"><a href="./">← アプリに戻る</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=18" target="_blank" rel="noopener">PDFで見る</a></div>
+<div class="topbar"><a href="./">← アプリに戻る</a><span class="grow"></span><a class="pdf" href="manual.pdf?v=19" target="_blank" rel="noopener">PDFで見る</a></div>
 <div class="wrapg">
 
 <div style="display:flex;align-items:center;gap:4mm;margin:0 0 4mm"><img src="guide/logo.png" style="width:14mm;border-radius:3mm"><div><div style="font-size:16pt;font-weight:900;line-height:1.2">MBGアプリ 使い方マニュアル</div><div style="font-size:9pt;color:#6d6a64">松田ジム・2026年12月版</div></div></div>
@@ -241,7 +241,7 @@ h2.part,.step h3{scroll-margin-top:60px}
 <div class="step"><div>
   <h3><span class="n">5</span>スコア記録を見る（会長・トレーナー・選手）</h3>
   <p>試合予定の <span class="btn w">📊 スコア記録</span>、またはセコンド表の <span class="btn w">📊 記録</span> から、<b>誰が・どのラウンドを・何点</b>で採点したかの一覧と、赤・青どちらを支持した人が何人かを見られます。</p>
-  <p class="note">記録を見られるのは管理者・会長・専用ID（トレーナー・選手など）を入れた人だけです。採点の入力は誰でもできます。</p>
+  <p class="note">記録を見られるのは管理者と「📝 記録」の権限がある専用IDの人だけです。採点の入力は誰でもできます。</p>
 </div><img src="guide/g14_records.jpg" alt=""></div>
 
 <div class="step"><div>
@@ -341,16 +341,18 @@ h2.part,.step h3{scroll-margin-top:60px}
 <p class="lead">管理者と会長は、所属者・試合予定・カレンダーなどを編集でき、申請の承認やIDの作成ができます。</p>
 
 <div class="step"><div>
-  <h3><span class="n">1</span>専用IDを作る（会長と同じ権限）</h3>
-  <p>トレーナーや選手など、一人ずつに<b>自由に決めたID</b>を作れます。作れるのは<b>管理者と会長</b>です。</p>
+  <h3><span class="n">1</span>専用IDを作って権限を決める</h3>
+  <p>トレーナーや選手など、一人ずつに<b>自由に決めたID</b>を作り、<b>✅でできることを選べます</b>。作れるのは管理者と「ID管理」の権限がある人（会長）です。</p>
   <ul>
-    <li>「申請」タブの「会長・スタッフID」→ <span class="btn">＋ 専用IDを作る</span></li>
-    <li>または所属者の <span class="btn w">編集</span> の「🔑 この人の専用ID」から</li>
+    <li>「申請」タブの「🔑 IDと権限」→ <span class="btn">＋ 専用IDを作る</span>、または所属者の <span class="btn w">編集</span> の「🔑 この人の専用ID」から</li>
     <li>IDは英字と数字で4〜20文字（例：SATO2026）。<span class="btn w">おまかせ</span> で自動作成もできます</li>
+    <li>権限は6つ：👥 所属者／📅 カレンダー／🥊 試合／📘 情報（ランキング・手順書・ライセンス）／📝 記録（スコアカード・投票用合言葉）／🔑 ID管理。✅がないところは見るだけです</li>
+    <li>作ったあとに出る <span class="btn">LINEで送る</span> で、IDとできることを本人に送れます。「アプリのインストール案内もつける」に✅を付けると、アプリのリンク・合言葉・ホーム画面に追加する方法も一緒に送れます</li>
+    <li>あとから変えるときは、IDの横の <span class="btn w">権限</span> → ✅を選んで <span class="btn">保存</span> → 確認画面で <span class="btn">OK</span></li>
   </ul>
-  <p>受け取った人は、アプリの一番下の「会長・スタッフIDを入力」から入れます。画面右上に分類（トレーナー・プロ選手など）が出れば成功です。</p>
-  <p class="note">IDを削除すると、その人の権限はすぐなくなります。分かりにくいIDにしてください。</p>
-  <p>所属者の <span class="btn w">編集</span> では、その人の<b>🗳 投票・採点用の合言葉</b>も見られます（管理者のみ）。忘れた人には教えるか、<span class="btn w">リセット</span> で決め直してもらえます。</p>
+  <p>一覧のいちばん上には<b>👑 管理者</b>（すべての権限・変更不可）が表示されます。受け取った人は、アプリの一番下の「会長・スタッフIDを入力」から入れます。</p>
+  <p class="note">IDを削除すると、その人の権限はすぐなくなります。権限を変えたときは、相手が次にアプリを開いたときから新しい権限になります。</p>
+  <p>「📝 記録」の権限がある人は、所属者の <span class="btn w">編集</span> で、その人の<b>🗳 投票・採点用の合言葉</b>も見られます。忘れた人には教えるか、<span class="btn w">リセット</span> で決め直してもらえます。</p>
 </div><img src="guide/g11_staffid.jpg" alt=""></div>
 
 <div class="step"><div>
