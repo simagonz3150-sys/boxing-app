@@ -54,6 +54,7 @@
   .needrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed #f0cf9c;font-size:14px}
   .needrow .muted{font-size:12px}
   .needrow b{color:#c0392b}
+  .ovbox{background:#faf9f6;border:1px solid var(--line);border-radius:14px;padding:12px}
   .cpbox{margin:4px 0 12px}
   .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
   .cpchk input{width:20px;height:20px}
@@ -981,7 +982,7 @@ const LT = { sel: new Set(), group: 'all', q: '' };
 const ltPref = () => { try { return Object.assign({ size: 'はがき', sender: true }, JSON.parse(localStorage.getItem('lt_pref') || '{}')); } catch (e) { return { size: 'はがき', sender: true }; } };
 function setLtPref(k, v){ const p = ltPref(); p[k] = v; try { localStorage.setItem('lt_pref', JSON.stringify(p)); } catch (e) {} syncLetter(); }
 function letterCanvas(c){
-  const pref = ltPref(), cv = envelopeCanvas(c, pref.size);
+  const pref = ltPref(), cv = envelopeCanvas(withOv(c), pref.size);
   if (pref.size === 'はがき' && pref.sender && PR.me && PR.me.name && PR.me.addr1) {
     const ctx = cv.getContext('2d'); ctx.globalCompositeOperation = 'multiply';
     ctx.drawImage(backCanvas(PR.me, 'はがき'), 0, 0); ctx.globalCompositeOperation = 'source-over';
@@ -1001,7 +1002,9 @@ function ltList(){
 function ltToggleAll(on){ ltList().filter(c => c.addr1).forEach(c => on ? LT.sel.add(c.id) : LT.sel.delete(c.id)); syncLetter(); }
 function renderLetter(){
   const pref = ltPref(), list = ltList(), gs = groups();
-  const first = S.customers.find(c => LT.sel.has(c.id)) || list.find(c => c.addr1);
+  const selIds = S.customers.filter(c => LT.sel.has(c.id)).sort(byKana).map(c => c.id);
+  if (selIds.length && !selIds.includes(EDIT_ID)) EDIT_ID = selIds[0];
+  const first = S.customers.find(c => c.id === EDIT_ID && LT.sel.has(c.id)) || S.customers.find(c => LT.sel.has(c.id)) || list.find(c => c.addr1);
   const S2 = CARD_SIZES[pref.size];
   openSheet(`
     <h2>年賀状・手紙の宛名を印刷</h2>
@@ -1010,7 +1013,8 @@ function renderLetter(){
       `<button class="chip ${pref.size===k?'on':''}" onclick="setLtPref('size','${k}')">${k}（${CARD_SIZES[k].w/10}×${CARD_SIZES[k].h/10}cm）</button>`).join('')}</div>
       ${pref.size === 'はがき' ? `<label class="cpchk"><input type="checkbox" ${pref.sender?'checked':''} onchange="setLtPref('sender',this.checked)">差出人（自分の住所・名前）を左下に入れる</label>
         ${pref.sender && !(PR.me && PR.me.name && PR.me.addr1) ? '<div class="muted" style="color:var(--accent)">※ 差出人が未登録です。チケット画面の「封筒の宛名を印刷」で登録してください。</div>' : ''}` : ''}</div>
-    ${first ? `<div class="envprev" style="width:${S2.w * .5}mm;height:${S2.h * .5}mm"><img src="${letterCanvas(first).toDataURL('image/jpeg', .8)}" style="width:100%;height:100%;display:block"></div>` : ''}
+    ${first ? `<div class="envprev" style="width:${S2.w * .5}mm;height:${S2.h * .5}mm"><img id="pvImg" src="${letterCanvas(first).toDataURL('image/jpeg', .8)}" style="width:100%;height:100%;display:block"></div>` : ''}
+    ${ovEditorHTML(selIds, 'letter')}
     <div class="actions"><button class="btn" id="ltBtn" onclick="doLetterPrint()" ${LT.sel.size ? '' : 'disabled'}>宛名のPDFを作る（${LT.sel.size}枚）</button></div>
     <div class="sec"><label>送る人を選ぶ（${LT.sel.size}人選択中）</label>
       <input class="search" placeholder="名前・関係性で検索" value="${esc(LT.q)}" oninput="LT.q=this.value;syncLetter(true)">
@@ -1709,7 +1713,9 @@ function renderPrintSheet(){
       <div class="chips">${Object.keys(ENV_SIZES).map(k => `<button class="chip ${envSize()===k?'on':''}" onclick="setEnvPref('size','${k}')">${k}（${ENV_SIZES[k].w/10}×${ENV_SIZES[k].h/10}cm）</button>`).join('')}</div>
       <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:normal">
         <input type="checkbox" ${envBox()?'checked':''} onchange="setEnvPref('box',this.checked)" style="width:20px;height:20px">郵便番号を封筒の赤い枠に合わせて印刷</label></div>
-    ${first ? `<div class="envprev" style="width:${ENV_SIZES[envSize()].w * .42}mm;height:${ENV_SIZES[envSize()].h * .42}mm"><img src="${envelopeCanvas(first.c).toDataURL('image/jpeg', .8)}" style="width:100%;height:100%;display:block"></div>` : ''}
+    ${first ? (() => { const sel = rows.filter(r => PR.sel.has(r.c.id)).map(r => r.c.id); if (!sel.includes(EDIT_ID)) EDIT_ID = sel[0];
+      const pc = S.customers.find(x => x.id === EDIT_ID) || first.c;
+      return `<div class="envprev" style="width:${ENV_SIZES[envSize()].w * .42}mm;height:${ENV_SIZES[envSize()].h * .42}mm"><img id="pvImg" src="${envelopeCanvas(withOv(pc)).toDataURL('image/jpeg', .8)}" style="width:100%;height:100%;display:block"></div>${ovEditorHTML(sel, 'print')}`; })() : ''}
     <div class="sec"><label>印刷する人（${PR.sel.size}人）</label>
       <div class="list" style="margin-top:0">${rows.length ? rows.map(({c,t}) => `
         <label class="row" style="gap:12px">
@@ -1965,7 +1971,22 @@ function payData(){
   return { ev, pref, rows, qty, total, rate, share, hand: pref.mode === 'A' ? total - share : total,
     unpaidQty: unpaidT.reduce((s, t) => s + tQty(t), 0), unpaidAmt: unpaidT.reduce((s, t) => s + tAmt(t), 0) };
 }
+const PAY_FIELDS = [['title','題名'], ['event','興行名'], ['date','日付'], ['venue','会場'], ['note','ひとこと（お渡し金額の下）'], ['stamp','右下の日付'], ['name','名前']];
+const payTxtKey = () => 'pay_txt_' + S.eventId;
+const payTxt = () => { try { return JSON.parse(localStorage.getItem(payTxtKey()) || '{}'); } catch (e) { return {}; } };
+function payDefaults(d, me){
+  const dt = d.ev.date ? new Date(d.ev.date + 'T00:00:00') : null, t = new Date();
+  return { title: 'チケット代金', event: d.ev.title || '', venue: d.ev.venue || '', note: '', name: String((me && me.name) || '').replace(/\s+/g, ' '),
+    date: dt ? `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日（${'日月火水木金土'[dt.getDay()]}）` : '',
+    stamp: `${t.getFullYear()}年${t.getMonth() + 1}月${t.getDate()}日` };
+}
+function setPayTxt(k, v){
+  const o = payTxt(); o[k] = v; try { localStorage.setItem(payTxtKey(), JSON.stringify(o)); } catch (e) {}
+  clearTimeout(setPayTxt.t); setPayTxt.t = setTimeout(() => { const img = $('#pvImg'); if (img) img.src = payCanvas(payData(), PR.me || {}).toDataURL('image/jpeg', .85); }, 250);
+}
+function resetPayTxt(){ try { localStorage.removeItem(payTxtKey()); } catch (e) {} renderPaySheet(); }
 function payCanvas(d, me){
+  const T = Object.assign(payDefaults(d, me), payTxt());
   const S2 = ENV_SIZES[envSize()], W = S2.w, H = S2.h;
   const cv = document.createElement('canvas'); cv.width = W * PXMM; cv.height = H * PXMM;
   const ctx = cv.getContext('2d'), mm = v => v * PXMM, pt = v => v * 0.3528 * PXMM;
@@ -1980,13 +2001,13 @@ function payCanvas(d, me){
   let y = mm(40);
   // 題名
   ctx.font = f(17 * k, true); ctx.textAlign = 'center';
-  ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = `${pt(6 * k)}px`; ctx.fillText('チケット代金', (L + R) / 2 + pt(3 * k), y); ctx.restore();
+  ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = `${pt(6 * k)}px`; ctx.fillText(T.title, (L + R) / 2 + pt(3 * k), y); ctx.restore();
   y += mm(3); line(y, .5);
   // 興行名・日付・会場
   ctx.textAlign = 'left'; y += mm(9);
   const dt = d.ev.date ? new Date(d.ev.date + 'T00:00:00') : null;
   const dstr = dt ? `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日（${'日月火水木金土'[dt.getDay()]}）` : '';
-  [['興行名', d.ev.title || ''], ['日付', dstr], ['会場', d.ev.venue || '']].forEach(([a, b]) => {
+  [['興行名', T.event], ['日付', T.date], ['会場', T.venue]].forEach(([a, b]) => {
     if (!b) return;
     ctx.font = f(9.5 * k); ctx.fillStyle = '#555'; ctx.fillText(a, L, y);
     ctx.fillStyle = '#111';
@@ -2027,11 +2048,11 @@ function payCanvas(d, me){
   y += bh + mm(5);
   ctx.font = f(7.5 * k); ctx.fillStyle = '#444'; ctx.textAlign = 'left';
   if (d.pref.mode === 'B') { ctx.fillText(`選手取り分（${d.rate}%）¥${n(d.share)} は後日精算`, L, y); y += mm(4.5); }
+  if (T.note) { ctx.font = f(9 * k); ctx.fillStyle = '#111'; String(T.note).split('\n').slice(0, 3).forEach(l => { ctx.fillText(l, L, y); y += mm(5); }); }
   // 自分の名前（右下）
   ctx.fillStyle = '#111'; ctx.textAlign = 'right';
-  const today = new Date();
-  ctx.font = f(8 * k); ctx.fillStyle = '#444'; ctx.fillText(`${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日`, R, cv.height - mm(22));
-  ctx.font = f(11 * k); ctx.fillStyle = '#111'; ctx.fillText(String((me && me.name) || '').replace(/\s+/g, ' '), R, cv.height - mm(15));
+  ctx.font = f(8 * k); ctx.fillStyle = '#444'; ctx.fillText(T.stamp, R, cv.height - mm(22));
+  ctx.font = f(11 * k); ctx.fillStyle = '#111'; ctx.fillText(T.name, R, cv.height - mm(15));
   return cv;
 }
 function openPay(){
@@ -2052,7 +2073,13 @@ function renderPaySheet(){
     <div class="sec"><label>封筒のサイズ</label><div class="chips">${Object.keys(ENV_SIZES).map(k =>
       `<button class="chip ${envSize()===k?'on':''}" onclick="setEnvPref('size','${k}');renderPaySheet()">${k}</button>`).join('')}</div></div>
     ${!me.name ? `<div class="muted" style="color:var(--accent)">※ 自分の名前が未登録です。「封筒の宛名を印刷」の差出人欄で登録してください。</div>` : ''}
-    ${d.rows.length ? `<div class="envprev" style="width:${ENV_SIZES[envSize()].w * .5}mm;height:${ENV_SIZES[envSize()].h * .5}mm"><img src="${payCanvas(d, me).toDataURL('image/jpeg', .85)}" style="width:100%;height:100%;display:block"></div>` : '<div class="empty">チケットがまだ入力されていません</div>'}
+    ${d.rows.length ? `<div class="envprev" style="width:${ENV_SIZES[envSize()].w * .5}mm;height:${ENV_SIZES[envSize()].h * .5}mm"><img id="pvImg" src="${payCanvas(d, me).toDataURL('image/jpeg', .85)}" style="width:100%;height:100%;display:block"></div>` : '<div class="empty">チケットがまだ入力されていません</div>'}
+    ${d.rows.length ? (() => { const T = Object.assign(payDefaults(d, me), payTxt());
+      return `<div class="sec ovbox"><label>封筒の文字を編集</label>
+      ${PAY_FIELDS.map(([k, l]) => `<div class="f" style="margin-top:6px"><label class="fl">${l}</label>${k === 'note'
+        ? `<textarea class="inp" style="min-height:60px" placeholder="例：よろしくお願いいたします" oninput="setPayTxt('${k}', this.value)">${esc(T[k])}</textarea>`
+        : `<input class="inp" value="${esc(T[k])}" oninput="setPayTxt('${k}', this.value)">`}</div>`).join('')}
+      <button class="btn ghost" style="padding:9px;margin-top:8px" onclick="resetPayTxt()">元の文字に戻す</button></div>`; })() : ''}
     <div class="actions"><button class="btn" id="payBtn" onclick="doPayPrint()" ${d.rows.length ? '' : 'disabled'}>封筒のPDFを作る</button></div>
     <div class="muted" style="margin-top:8px">印刷のときは用紙を「${envSize()}」、倍率を100%にしてください。</div>`);
 }
@@ -2076,7 +2103,41 @@ async function saveMe(){
 function canvasesToPdf(cvs){
   return buildPdf(cvs.map(cv => ({ w: cv.width, h: cv.height, bytes: b64ToBytes(cv.toDataURL('image/jpeg', 0.92).split(',')[1]) })));
 }
-function envelopePdf(list){ return canvasesToPdf(list.map(envelopeCanvas)); }
+function envelopePdf(list){ return canvasesToPdf(list.map(c => envelopeCanvas(withOv(c)))); }
+/* 宛名の文字を印刷用にだけ直す（顧客ごと・アプリを開いている間だけ）。保存ボタンで顧客情報にも反映 */
+const OV = {};
+const OV_FIELDS = [['name','氏名'], ['company','会社名'], ['zip','郵便番号'], ['addr1','住所'], ['addr2','建物名・部屋番号']];
+const withOv = c => OV[c.id] ? { ...c, ...OV[c.id] } : c;
+let EDIT_ID = null;   // 文字を直している人
+function ovEditorHTML(ids, kind){
+  if (!ids.length) return '';
+  if (!ids.includes(EDIT_ID)) EDIT_ID = ids[0];
+  const c = withOv(S.customers.find(x => x.id === EDIT_ID) || {});
+  return `<div class="sec ovbox"><label>宛名の文字を直す（印刷にだけ反映）</label>
+    <select class="inp" onchange="EDIT_ID=this.value;${kind === 'letter' ? 'syncLetter()' : 'syncPrint()'}">${ids.map(id => { const x = S.customers.find(y => y.id === id) || {};
+      return `<option value="${esc(id)}" ${id === EDIT_ID ? 'selected' : ''}>${esc(x.name)}${OV[id] ? '（直し中）' : ''}</option>`; }).join('')}</select>
+    ${OV_FIELDS.map(([k, l]) => `<div class="f" style="margin-top:6px"><label class="fl">${l}</label>
+      <input class="inp" value="${esc(c[k])}" oninput="setOv('${k}', this.value, '${kind}')"></div>`).join('')}
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn ghost" style="padding:9px" onclick="delete OV[EDIT_ID];${kind === 'letter' ? 'syncLetter()' : 'syncPrint()'}">元に戻す</button>
+      <button class="btn ghost" style="padding:9px" onclick="saveOv('${kind}')">顧客情報にも保存</button>
+    </div></div>`;
+}
+function setOv(k, v, kind){
+  OV[EDIT_ID] = { ...(OV[EDIT_ID] || {}), [k]: v };
+  clearTimeout(setOv.t); setOv.t = setTimeout(() => refreshPreview(kind), 250);   // 入力中は見本だけ描き直す
+}
+function refreshPreview(kind){
+  const img = $('#pvImg'), c = S.customers.find(x => x.id === EDIT_ID);
+  if (img && c) img.src = (kind === 'letter' ? letterCanvas(c) : envelopeCanvas(withOv(c))).toDataURL('image/jpeg', .8);
+}
+function saveOv(kind){
+  const c = S.customers.find(x => x.id === EDIT_ID); if (!c || !OV[EDIT_ID]) return toast('直した所がありません');
+  const obj = { ...c, ...OV[EDIT_ID] }; obj.zip = String(obj.zip || '').replace(/[^\d]/g, '');
+  delete OV[EDIT_ID]; replaceLocal('customers', obj);
+  batch([{ op:'upsert', key:'customers', obj }]).then(() => toast('顧客情報に保存しました')).catch(fail);
+  kind === 'letter' ? syncLetter() : syncPrint();
+}
 async function doPrint(kind){
   const back = kind === 'back';
   const list = printTargets().filter(r => PR.sel.has(r.c.id)).map(r => r.c);
