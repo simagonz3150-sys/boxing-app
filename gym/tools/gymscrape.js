@@ -1,11 +1,11 @@
 /* ボクシングモバイル（boxmob.jp/sp/gym/）から全国ジム・所属プロ選手を集める。
    boxmob.jp のページ上で実行する（同じサイト内なので読める）。結果は window.__GYMDB に入る。
-   使い方： const m = await import('https://simagonz3150-sys.github.io/boxing-app/gym/tools/gymscrape.js?v=2'); m.start(); → m.status() で進み具合 */
+   使い方： const m = await import('https://simagonz3150-sys.github.io/boxing-app/gym/tools/gymscrape.js?v=3'); m.start(); → m.status() で進み具合 */
 const SJIS = new TextDecoder("shift_jis");
 const job = window.__GJOB = window.__GJOB || {phase:"idle", done:0, total:0, err:[], gyms:[], boxers:{}};
 async function getDoc(url, tries=3){
   for(let k=0;k<tries;k++){
-    try{ const r = await fetch(url); if(!r.ok) throw new Error(r.status); const html = SJIS.decode(await r.arrayBuffer()); return new DOMParser().parseFromString(html, "text/html"); }
+    try{ const r = await fetch(url, {credentials:"omit"}); if(!r.ok) throw new Error(r.status); const html = SJIS.decode(await r.arrayBuffer()); return new DOMParser().parseFromString(html, "text/html"); }
     catch(e){ if(k===tries-1) throw e; await new Promise(r=>setTimeout(r, 1500*(k+1))); }
   }
 }
@@ -45,7 +45,7 @@ export async function start(opts={}){
   if(opts.only) { const keep = list.filter(g=>opts.only.includes(g.name)); list.length = 0; list.push(...keep); }
   job.phase = "gyms"; job.total = list.length; job.done = 0;
   const brefs = [];
-  await pool(list, 8, async (g)=>{
+  await pool(list, 12, async (g)=>{
     const d = await getDoc(g.url);
     const body = d.body.innerHTML.replace(/<(script|style)[\s\S]*?<\/\1>/g,"").replace(/<br\s*\/?>/g,"\n").replace(/<\/(dt|dd|div|p|li|tr|h\d)>/g,"\n").replace(/<[^>]+>/g,"\n").replace(/&amp;/g,"&").replace(/&nbsp;/g," ");
     const lines = body.split("\n").map(s=>s.replace(/[\s　]+/g," ").trim()).filter(Boolean);
@@ -66,7 +66,7 @@ export async function start(opts={}){
     job.gyms.push(gym);
   });
   job.phase = "boxers"; job.total = brefs.length; job.done = 0;
-  await pool(brefs, 16, async ({bid, url})=>{
+  await pool(brefs, 12, async ({bid, url})=>{
     const d = await getDoc(url, 2); d.querySelectorAll("script,style,noscript").forEach(x=>x.remove());
     const t = (d.body.textContent||"").replace(/[ \t　]+/g," ");
     const i = t.indexOf("過去の試合結果"); const b = job.boxers[bid];
