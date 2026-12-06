@@ -2241,7 +2241,8 @@ function dayDetailHtml(sel){
         ${x.kind==="スパーリング"?sparHtml(c):((c.memberIds||[]).length?`<div class="tags" style="margin-top:6px">${c.memberIds.map(mchip).join("")}</div>`:"")}
         ${c.memo?`<div class="sub">${esc(c.memo)}</div>`:""}
         ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="cal-edit" data-id="${c.id}">編集</button><button class="btn sm danger" data-act="cal-del" data-id="${c.id}">削除</button></div>`:""}</div>`; }).join("")}</div>`
-    : `<div class="empty" style="margin-top:8px">この日の予定はありません。${state.isAdmin?"<br>上の「＋ 予定を追加」から入れられます。":""}</div>`;
+    : `<div class="empty" style="margin-top:8px">この日の予定はありません。</div>`;
+  if(state.isAdmin) h += `<button type="button" class="btn primary addbar" style="margin-top:10px" data-act="cal-new-day" data-d="${sel}">＋ この日に予定を追加</button>`;
   return h;
 }
 /* スパーリングの人選びでは会長・トレーナーを出さない */
@@ -2894,6 +2895,7 @@ document.addEventListener("click", async e=>{
       openSheet(`<h3>返信</h3><p class="sub" style="margin-top:0">送った人のアプリの「送った要望」に表示されます。</p><label class="f">内容<textarea id="rpTx" rows="5" maxlength="1000" style="font-size:16px">${esc(r.reply||"")}</textarea></label><div class="err" id="rpErr"></div><div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="rpSave">返信する</button></div>`);
       $("#rpSave").addEventListener("click", async ()=>{ try{ await updateDoc(doc(db,"requests",id), {reply: $("#rpTx").value.trim(), status: r.status==="new" ? "doing" : r.status}); closeSheet(); toast("返信しました"); }catch(e){ $("#rpErr").textContent = errMsg(e); } }); break; }
     case "cal-new": calForm({date: state.calDay}); break;
+    case "cal-new-day": { const d = t.dataset.d; state.calDay = d; state.calZoom = ""; render(); calForm({date: d}); break; }
     case "cal-hours": calForm({date: state.calDay}, {hoursOnly:true}); break;
     case "cal-edit": calForm(state.cal.find(x=>x.id===id)||{}); break;
     case "cal-del": confirmSheet("この予定を削除しますか？", "削除", ()=>deleteDoc(doc(db,"calendar",id)).then(()=>toast("削除しました"))); break;
@@ -3054,11 +3056,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=30"></script>
+<script src="i18n.js?v=31"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-11";
+  const APP_VER = "20261206-12";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
