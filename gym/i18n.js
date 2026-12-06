@@ -460,6 +460,10 @@ iPhone：横のボタンと音量の上ボタンを同時に押す／Android：�
 上の「＋ 項目を追加」から作れます。|Create one with "＋ Add item" at the top.|可从上方“＋ 添加项目”创建。|위쪽 "＋ 항목 추가"에서 만들 수 있습니다.
 上の「＋ メンバーを追加」から所属者を選んでください。|Choose members with "＋ Add member" at the top.|请从上方“＋ 添加成员”选择成员。|위쪽 "＋ 멤버 추가"에서 소속자를 고르세요.
 ＋ この日に予定を追加|＋ Add event on this day|＋ 在这一天添加日程|＋ 이 날에 일정 추가
+📖 履歴から選ぶ|📖 Choose from history|📖 从记录中选择|📖 기록에서 고르기
+📖 相手の履歴|📖 Opponent history|📖 对手记录|📖 상대 기록
+🔍 ジム名・選手名で検索|🔍 Search gym or boxer|🔍 按拳馆名・选手名搜索|🔍 체육관・선수 이름으로 검색
+ジムだけ入れる|Gym only|只填拳馆|체육관만 입력
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

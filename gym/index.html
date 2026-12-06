@@ -459,6 +459,17 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 .streams{display:flex;flex-direction:column;gap:6px}
 .stream{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .stream-a{text-decoration:none;background:#1b1915;color:#fff;border-color:#1b1915}
+#histPick{position:fixed;inset:0;z-index:40;background:rgba(27,25,21,.4);display:flex;align-items:flex-end;justify-content:center}
+#histPick .hp-box{background:var(--bg,#f4f1ec);width:100%;max-width:560px;max-height:82vh;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+#histPick .hp-x{border:0;background:#1b1915;color:#fff;width:34px;height:34px;border-radius:50%;font-size:15px}
+#hpQ{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line,#ddd);border-radius:12px;background:#fff}
+.hp-list{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1}
+.hp-g{background:#fff;border-radius:14px;padding:6px;margin-bottom:8px}
+.hp-gym,.hp-name{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;font-size:15px;border-radius:10px}
+.hp-gym{font-weight:900}.hp-gym small{font-weight:400;color:#8a8478;font-size:11.5px;margin-left:4px}
+.hp-name{padding-left:28px;border-top:1px solid #f0ece5}
+.hp-gym:active,.hp-name:active{background:#f4f1ec}
+.hist-btn{margin-top:6px}
 .ph{overflow:hidden;display:block;padding:0;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .mchip .mph{width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;display:block;position:relative}
@@ -2245,6 +2256,40 @@ function dayDetailHtml(sel){
   if(state.isAdmin) h += `<button type="button" class="btn primary addbar" style="margin-top:10px" data-act="cal-new-day" data-d="${sel}">＋ この日に予定を追加</button>`;
   return h;
 }
+
+/* 他のジムの相手：過去のスパーリングから履歴を作る（ジムごと・名前順） */
+function oppHistory(){
+  const map = new Map();
+  const add = (g, n)=>{ g = (g||"").trim(); n = (n||"").trim(); if(!g && !n) return; const k = g || "（ジム未入力）"; if(!map.has(k)) map.set(k, new Set()); if(n) map.get(k).add(n); };
+  state.cal.forEach(c=>(c.spars||[]).forEach(sp=>{ if(sp.kind==="gym") add(sp.gym, sp.name); (sp.opponents||[]).forEach(o=>{ if((o.kind||"gym")==="gym") add(o.gym, o.name); }); }));
+  const coll = new Intl.Collator("ja");
+  return [...map.entries()].sort((a,b)=>coll.compare(a[0],b[0])).map(([gym, ns])=>({gym, names:[...ns].sort(coll.compare)}));
+}
+const hasOppHist = () => state.cal.some(c=>(c.spars||[]).some(sp=>sp.kind==="gym" || (sp.opponents||[]).some(o=>(o.kind||"gym")==="gym" && (o.gym||o.name))));
+function oppPicker(onPick){
+  const list = oppHistory();
+  document.getElementById("histPick")?.remove();
+  const ov = document.createElement("div"); ov.id = "histPick";
+  ov.innerHTML = `<div class="hp-box"><div class="row" style="margin:0 0 8px"><b class="grow" style="font-size:17px">📖 相手の履歴</b><button type="button" class="hp-x" aria-label="閉じる">✕</button></div>
+    <input type="search" id="hpQ" placeholder="🔍 ジム名・選手名で検索" autocomplete="off">
+    <div class="sub" style="margin:6px 0 8px">ジム名を押すと<b>ジムだけ</b>、選手名を押すと<b>ジムと選手</b>が入ります</div>
+    <div id="hpList" class="hp-list"></div></div>`;
+  document.body.appendChild(ov);
+  const norm = t => toHira((t||"").toLowerCase().replace(/\s+/g,""));
+  const draw = ()=>{
+    const q = norm($("#hpQ").value);
+    const rows = list.map(g=>{ const gHit = !q || norm(g.gym).includes(q); const ns = gHit ? g.names : g.names.filter(n=>norm(n).includes(q)); return (gHit||ns.length) ? {gym:g.gym, names:ns} : null; }).filter(Boolean);
+    $("#hpList").innerHTML = rows.length ? rows.map(g=>`<div class="hp-g"><button type="button" class="hp-gym" data-g="${esc(g.gym)}">🏠 ${esc(g.gym)} <small>ジムだけ入れる</small></button>${g.names.map(n=>`<button type="button" class="hp-name" data-g="${esc(g.gym)}" data-n="${esc(n)}">🥊 ${esc(n)}</button>`).join("")}</div>`).join("") : `<div class="empty">見つかりません</div>`;
+  };
+  draw();
+  $("#hpQ").addEventListener("input", draw);
+  ov.addEventListener("click", e=>{
+    if(e.target===ov || e.target.closest(".hp-x")){ ov.remove(); return; }
+    const b = e.target.closest("[data-g]"); if(!b) return;
+    const g = b.dataset.g==="（ジム未入力）" ? "" : b.dataset.g;
+    ov.remove(); onPick(g, b.dataset.n!==undefined ? b.dataset.n : null);
+  });
+}
 /* スパーリングの人選びでは会長・トレーナーを出さない */
 const SPAR_SKIP = ["会長","トレーナー"];
 function memberOptions(sel, placeholder, skipCats){
@@ -2306,12 +2351,12 @@ function calForm(c, opts={}){
       h += `<div class="two"><label class="f">開始時間<input type="time" id="cTime" value="${esc((c.time||"").replace(/[^0-9:]/g,"").slice(0,5))}"></label><label class="f">場所 <small>空欄なら松田ジム</small><input id="cPlace" maxlength="40" value="${esc(c.place)}" placeholder="松田ジム"></label></div>`;
       h += spars.map((sp,i)=>`<div class="spbox"><div class="row" style="margin-bottom:6px"><b class="grow">スパーリングする人 ${spars.length>1?i+1:""}</b>${spars.length>1?`<button type="button" class="btn sm danger" data-spdel="${i}">この人を外す</button>`:""}</div>
         <div class="row" style="margin-bottom:6px"><span class="seg">${[["member","松田ジム"],["gym","他のジム"]].map(([v,l])=>`<button type="button" class="${(sp.kind||"member")===v?"on":""}" data-spk="${i}:${v}">${l}</button>`).join("")}</span></div>
-        ${(sp.kind||"member")==="gym" ? `<div class="row" style="flex-wrap:nowrap;gap:6px"><input data-sp="${i}:gym" value="${esc(sp.gym)}" maxlength="30" placeholder="〇〇ジム" ${inp}><input data-sp="${i}:name" value="${esc(sp.name)}" maxlength="30" placeholder="〇〇 選手" ${inp}></div>`
+        ${(sp.kind||"member")==="gym" ? `<div class="row" style="flex-wrap:nowrap;gap:6px"><input data-sp="${i}:gym" value="${esc(sp.gym)}" maxlength="30" placeholder="〇〇ジム" ${inp}><input data-sp="${i}:name" value="${esc(sp.name)}" maxlength="30" placeholder="〇〇 選手" ${inp}></div>${hasOppHist()?`<button type="button" class="btn sm hist-btn" data-hist="sp:${i}">📖 履歴から選ぶ</button>`:""}`
           : `<select data-sp="${i}:memberId" ${inp}>${memberOptions(sp.memberId,"松田ジムの所属者を選ぶ",SPAR_SKIP)}</select>`}
         <div style="font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px">対戦相手</div>
         ${(sp.opponents||[]).map((o,j)=>`<div class="opbox"><div class="row" style="margin-bottom:6px"><span class="seg">${[["gym","他のジム"],["member","松田ジム"]].map(([v,l])=>`<button type="button" class="${(o.kind||"gym")===v?"on":""}" data-opk="${i}:${j}:${v}">${l}</button>`).join("")}</span><span class="grow"></span><button type="button" class="btn sm danger" data-opdel="${i}:${j}">✕</button></div>
           ${(o.kind||"gym")==="member" ? `<select data-op="${i}:${j}:memberId" ${inp}>${memberOptions(o.memberId,"松田ジムの選手を選ぶ",SPAR_SKIP)}</select>`
-            : `<div class="row" style="flex-wrap:nowrap;gap:6px"><input data-op="${i}:${j}:gym" value="${esc(o.gym)}" maxlength="30" placeholder="〇〇ジム" ${inp}><input data-op="${i}:${j}:name" value="${esc(o.name)}" maxlength="30" placeholder="〇〇 選手" ${inp}></div>`}
+            : `<div class="row" style="flex-wrap:nowrap;gap:6px"><input data-op="${i}:${j}:gym" value="${esc(o.gym)}" maxlength="30" placeholder="〇〇ジム" ${inp}><input data-op="${i}:${j}:name" value="${esc(o.name)}" maxlength="30" placeholder="〇〇 選手" ${inp}></div>${hasOppHist()?`<button type="button" class="btn sm hist-btn" data-hist="op:${i}:${j}">📖 履歴から選ぶ</button>`:""}`}
           <div class="row" style="margin-top:6px;flex-wrap:nowrap;gap:6px"><input data-op="${i}:${j}:rounds" type="number" min="1" max="20" inputmode="numeric" value="${esc(o.rounds)}" placeholder="3" style="width:80px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;font-size:16px;text-align:center"><b>R</b></div></div>`).join("")}
         <button type="button" class="btn sm" data-opadd="${i}">＋ 対戦相手を追加</button></div>`).join("");
       h += `<button type="button" class="btn" id="spAdd" style="width:100%;margin:4px 0 12px">＋ スパーリングする人を追加</button>`;
@@ -2344,6 +2389,8 @@ function calForm(c, opts={}){
     if(t.dataset.opdel){ const [i,j]=t.dataset.opdel.split(":"); spars[i].opponents.splice(Number(j),1); drawType(); return; }
     if(t.dataset.spk){ const [i,v]=t.dataset.spk.split(":"); spars[i].kind=v; drawType(); return; }
     if(t.dataset.opk){ const [i,j,v]=t.dataset.opk.split(":"); spars[i].opponents[j].kind=v; drawType(); return; }
+    if(t.dataset.hist){ const [w,i,j] = t.dataset.hist.split(":"); const tgt = w==="sp" ? spars[i] : spars[i].opponents[j];
+      oppPicker((gym, name)=>{ if(name===null && (tgt.gym||"")!==gym) tgt.name = ""; tgt.gym = gym; if(name!==null) tgt.name = name; drawType(); }); return; }
   });
   drawAbs(); drawHours(); drawType();
   $("#cDate").addEventListener("change", ()=>{ if(hMode!=="open") drawHours(); });
@@ -3056,11 +3103,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=31"></script>
+<script src="i18n.js?v=32"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-12";
+  const APP_VER = "20261206-13";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
