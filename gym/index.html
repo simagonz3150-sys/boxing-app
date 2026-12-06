@@ -454,6 +454,8 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 .langbar .hreq{margin-left:auto;background:none;border:1px solid #e8b04a;color:#ffd27a;padding:4px 10px;font-size:12px}
 .hreq .dot{position:absolute;top:-9px;right:-2px;min-width:17px;padding:0 4px;border-radius:99px;background:var(--accent);color:#fff;font-size:10px;line-height:17px}
 .ev-weigh{margin-top:4px;color:var(--accent)}
+.wg-info{margin:6px 0;font-size:15px;line-height:1.7}
+.wg-info .gmap{margin-top:6px}
 .streams{display:flex;flex-direction:column;gap:6px}
 .stream{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .stream-a{text-decoration:none;background:#1b1915;color:#fff;border-color:#1b1915}
@@ -1310,7 +1312,7 @@ function eventCard(e, past){
       <button class="evbtn" data-act="open-support" data-id="${e.id}">👥 サポート${evSupport(e.id).length?`<em>${evSupport(e.id).length}</em>`:""}</button></div>
     ${e.time?`<div class="sub" style="margin-top:2px">${esc(e.time)} 開始</div>`:""}
     <div class="ev-title">${esc(e.title||"試合")}</div>
-    ${(()=>{ const w = weighOf(e); return w ? `<div class="sub ev-weigh">⚖️ 計量 <b>${esc(fmtDate(w.date).replace(/^\d+年/,""))}</b>${w.time?" "+esc(w.time):""}${w.place?"・"+esc(w.place):""}</div>` : ""; })()}
+    ${(()=>{ const w = weighOf(e); return w ? `<div class="sub ev-weigh">⚖️ 計量 <b>${esc(fmtDate(w.date).replace(/^\d+年/,""))}</b>${w.time?" "+esc(w.time):""}${w.place?`・<a href="${mapUrl(w.place)}" target="_blank" rel="noopener">${esc(w.place)}</a>`:""}${can("events")?` <button class="btn sm" style="padding:2px 8px;font-size:12px" data-act="weigh-edit" data-id="${e.id}">編集</button>`:""}</div>` : ""; })()}
     <div class="ev-vrow">${e.venue?`<div class="sub" style="margin:0"><a class="venue" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.venue)}" target="_blank" rel="noopener">📍 ${esc(e.venue)}<small>地図</small></a></div>`:"<span></span>"}
       ${boutsOf(e).length?`<button class="evbtn corner-btn" data-act="open-corner" data-id="${e.id}">🥊 セコンド表${cornerFilled(e)?`<em>${cornerFilled(e)}/${boutsOf(e).length}</em>`:""}</button>`:""}${state.isAdmin&&boutsOf(e).length?`<button class="evbtn" data-act="open-scores" data-id="${e.id}">📊 スコア記録${scoreCount(e.id)?`<em>${scoreCount(e.id)}</em>`:""}</button>`:""}</div>
     ${e.bouts?`<div class="ev-block"><h4>出場選手</h4>${boutsHtml(e.bouts)}</div>`:""}
@@ -1941,7 +1943,27 @@ const absentOf = date => state.cal.find(c=>c.id==="absent_"+date);
 const absentText = a => a.allDay ? "終日" : `${a.from||""}〜${a.to||""}`;
 /* 計量：試合の前日に自動で入れる（試合の編集で日付・時間・場所の変更、「計量なし」もできる） */
 function prevDay(ds){ const d = new Date(ds+"T00:00:00"); d.setDate(d.getDate()-1); return ymd(d); }
-function weighOf(e){ if(!e?.date || e.weigh?.none) return null; const w = e.weigh||{}; return {date: w.date || prevDay(e.date), time: w.time||"", place: w.place||""}; }
+function weighOf(e){ if(!e?.date || e.weigh?.none) return null; const w = e.weigh||{}; return {date: w.date || prevDay(e.date), time: w.time||"", place: w.place||"", mapQ: w.mapQ||""}; }
+function weighSheet(e){
+  const w = e.weigh||{};
+  openSheet(`<h3>⚖️ 計量</h3><p class="sub" style="margin-top:0">${esc(e.title||"試合")}（${esc(fmtDate(e.date))}）</p>
+    <div class="two"><label class="f">計量日<input type="date" id="wDate" value="${esc(w.date||prevDay(e.date))}"></label><label class="f">時間<input type="time" id="wTime" value="${esc(w.time||"")}"></label></div>
+    <label class="f">場所<input id="wPlace" maxlength="80" value="${esc(w.place||"")}" placeholder="例：一宮総合体育館 会議室"></label>
+    <label class="f">地図に出す場所 <small>違う場所が出るときは住所や正式名に直す</small><input id="wMapQ" maxlength="120" value="${esc(w.mapQ||w.place||"")}"></label>
+    <div id="wMapPv">${mapEmbed(w.mapQ||w.place||"")}</div>
+    <label class="chk" style="margin:4px 0 12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="wNone" ${w.none?"checked":""}> 計量なし（カレンダーに出さない）</label>
+    <div class="err" id="wErr"></div>
+    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="wSave">保存</button></div>`);
+  let synced = !w.mapQ || w.mapQ===w.place, tm;
+  const pv = ()=>{ clearTimeout(tm); tm = setTimeout(()=>{ $("#wMapPv").innerHTML = mapEmbed($("#wMapQ").value); }, 600); };
+  $("#wPlace").addEventListener("input", ()=>{ if(synced){ $("#wMapQ").value = $("#wPlace").value; pv(); } });
+  $("#wMapQ").addEventListener("input", ()=>{ synced = $("#wMapQ").value === $("#wPlace").value; pv(); });
+  $("#wSave").addEventListener("click", async ()=>{
+    const place = $("#wPlace").value.trim(), mq = $("#wMapQ").value.trim();
+    const weigh = {date: $("#wDate").value===prevDay(e.date) ? "" : $("#wDate").value, time: $("#wTime").value, place, mapQ: mq && mq!==place ? mq : "", none: $("#wNone").checked};
+    try{ await updateDoc(doc(db,"events",e.id), {weigh}); closeSheet(); toast("保存しました"); }catch(err){ $("#wErr").textContent = errMsg(err); }
+  });
+}
 /* 配信： [{name, url, note}] */
 const streamsOf = e => (e.streams||[]).filter(x=>x && (x.name||x.url));
 function streamsHtml(e, small){
@@ -2193,10 +2215,11 @@ function dayDetailHtml(sel){
         ${boutsOf(e).length?`<div class="sub">${boutsOf(e).map(b=>esc((b.label?b.label+" ":"")+b.fighter)).join("<br>")}</div>`:""}
         ${streamsOf(e).length?`<div class="sub">📺 ${streamsOf(e).map(x=>x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name||"配信")}</a>`:esc(x.name)).join("・")}</div>`:""}
         <div class="admin-actions" style="justify-content:flex-start"><button class="btn sm" data-act="cal-goevent">試合予定で見る</button></div></div>`; }
-      if(x.kind==="計量"){ const e=x.ev, w=x.w; return `<div class="card cal-item" style="border-left:5px dashed var(--accent)"><div class="ci-type" style="color:var(--accent)">⚖️ 計量${w.time?`<span class="ci-time">${esc(w.time)}</span>`:""}</div><div style="font-weight:900">${esc(e.title||"試合")}（${esc(fmtDate(e.date))}）の計量</div>${w.place?`<div class="sub">📍 ${esc(w.place)}</div>`:""}
+      if(x.kind==="計量"){ const e=x.ev, w=x.w; return `<div class="card cal-item" style="border-left:5px dashed var(--accent)"><div class="ci-type" style="color:var(--accent)">⚖️ 計量${w.time?`<span class="ci-time">${esc(w.time)}</span>`:""}</div><div style="font-weight:900">${esc(e.title||"試合")}（${esc(fmtDate(e.date))}）の計量</div>
+        <div class="wg-info">${w.time?`<div>🕐 <b>${esc(w.time)}</b></div>`:""}${w.place?`<div>📍 <a href="${mapUrl(w.place)}" target="_blank" rel="noopener">${esc(w.place)}</a></div>${mapEmbed(w.mapQ||w.place)}`:""}${!w.time&&!w.place?`<div class="sub" style="margin:0">計量の時間・場所はまだ入っていません</div>`:""}</div>
         ${boutsOf(e).length?`<div class="sub">${boutsOf(e).map(b=>esc(b.fighter)).join("<br>")}</div>`:""}
-        <div class="sub" style="font-size:12px">試合の前日に自動で入っています。日付・時間・場所は試合予定の「編集」で変えられます</div>
-        <div class="admin-actions" style="justify-content:flex-start"><button class="btn sm" data-act="cal-day" data-d="${e.date}">試合の日を見る</button></div></div>`; }
+        <div class="sub" style="font-size:12px">試合の前日に自動で入っています。</div>
+        <div class="admin-actions" style="justify-content:flex-start;flex-wrap:wrap">${can("events")?`<button class="btn sm primary" data-act="weigh-edit" data-id="${e.id}">${w.time||w.place?"✏️ 計量を編集":"✏️ 計量の時間・場所を入れる"}</button>`:""}<button class="btn sm" data-act="cal-day" data-d="${e.date}">試合の日を見る</button></div></div>`; }
       const c = x.c, t = CAL_TYPES[x.kind]||CAL_TYPES["その他"];
       if(x.kind==="締切") return `<div class="card cal-item" style="border-left:5px dashed #1f7a4d"><div class="ci-type" style="color:#1f7a4d">📮 出欠の回答期限</div><div style="font-weight:900">${esc(c.title||c.label||"イベント")}（${esc(fmtDate(c.date))}）</div>${rsvpSummary(c)}<div class="admin-actions" style="justify-content:flex-start"><button class="btn sm" data-act="cal-day" data-d="${c.date}">イベントの日を見る</button></div></div>`;
       if(x.kind!=="スパーリング") return calEventCard(c);
@@ -2756,7 +2779,7 @@ function eventForm(e){
     });
     const data = { date:$("#eDate").value, time:$("#eTime").value, title:$("#eTitle").value.trim(), venue:$("#eVenue").value.trim(),
       bouts:$("#eBouts").value.trim(), assignments, memo:$("#eMemo").value.trim(),
-      weigh: {date:$("#eWDate").value, time:$("#eWTime").value, place:$("#eWPlace").value.trim(), none:$("#eWNone").checked},
+      weigh: {date:$("#eWDate").value, time:$("#eWTime").value, place:$("#eWPlace").value.trim(), mapQ: ($("#eWPlace").value.trim()===(e.weigh?.place||"")) ? (e.weigh?.mapQ||"") : "", none:$("#eWNone").checked},
       streams: $("#eStreams").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{ const p = l.split(/[｜|]/).map(x=>x.trim()); let name=p[0]||"", url=p[1]||"", note=p.slice(2).join(" ");
         if(/^https?:\/\//.test(name) && !url){ url=name; name=""; } if(url && !/^https?:\/\//.test(url)){ note=[url,note].filter(Boolean).join(" "); url=""; } return {name, url, note}; }) };
     if(!data.date){ $("#eErr").textContent="日付を入れてください"; return; }
@@ -2862,6 +2885,7 @@ document.addEventListener("click", async e=>{
     case "cal-hours": calForm({date: state.calDay}, {hoursOnly:true}); break;
     case "cal-edit": calForm(state.cal.find(x=>x.id===id)||{}); break;
     case "cal-del": confirmSheet("この予定を削除しますか？", "削除", ()=>deleteDoc(doc(db,"calendar",id)).then(()=>toast("削除しました"))); break;
+    case "weigh-edit": { const e = state.events.find(x=>x.id===id); if(e) weighSheet(e); break; }
     case "cal-goevent": state.tab="events"; state.evView = (state.calDay < todayStr()) ? "past" : "up"; render(); window.scrollTo(0,0); break;
     case "ask-claude": {
       const msg = "ランキング・試合を更新する";
@@ -3018,11 +3042,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=28"></script>
+<script src="i18n.js?v=29"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-9";
+  const APP_VER = "20261206-10";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

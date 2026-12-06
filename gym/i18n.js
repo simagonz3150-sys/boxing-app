@@ -450,6 +450,11 @@ iPhone：横のボタンと音量の上ボタンを同時に押す／Android：�
 試合の前日に自動で入っています。日付・時間・場所は試合予定の「編集」で変えられます|Added automatically for the day before the fight. Change the date, time or place with "Edit" in Fights.|已自动设为比赛前一天。日期・时间・地点可在比赛日程的“编辑”中修改|시합 전날로 자동 입력되었습니다. 날짜・시간・장소는 시합 일정의 '편집'에서 바꿀 수 있습니다
 試合の日を見る|View fight day|查看比赛当天|시합 날 보기
 配信を見る|Watch stream|观看直播|중계 보기
+✏️ 計量を編集|✏️ Edit weigh-in|✏️ 编辑过磅|✏️ 계체 편집
+✏️ 計量の時間・場所を入れる|✏️ Add weigh-in time & place|✏️ 填写过磅时间・地点|✏️ 계체 시간・장소 입력
+計量の時間・場所はまだ入っていません|Weigh-in time and place not set yet|还没有填写过磅时间・地点|계체 시간・장소가 아직 없습니다
+試合の前日に自動で入っています。|Added automatically for the day before the fight.|已自动设为比赛前一天。|시합 전날로 자동 입력되었습니다.
+例：一宮総合体育館 会議室|e.g. Ichinomiya Gym meeting room|例：一宫综合体育馆 会议室|예: 이치노미야 종합체육관 회의실
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
