@@ -50,7 +50,7 @@ MBGアプリ|MBG App|MBG应用|MBG 앱
 予定を追加|Add event|添加日程|일정 추가
 予定を編集|Edit event|编辑日程|일정 편집
 この日の予定はありません。|No events this day.|这一天没有日程。|이 날은 일정이 없습니다.
-右下の「＋ 予定を追加」から入れられます。|Use "＋ Add event" at the bottom right.|可从右下角“＋ 添加日程”添加。|오른쪽 아래 "＋ 일정 추가"에서 입력하세요.
+上の「＋ 予定を追加」から入れられます。|Use "＋ Add event" at the top.|可从上方“＋ 添加日程”添加。|위쪽 "＋ 일정 추가"에서 입력하세요.
 プロ|Pro|职业|프로
 スパー|Spar|对练|스파
 予定|Plan|日程|일정
@@ -455,6 +455,10 @@ iPhone：横のボタンと音量の上ボタンを同時に押す／Android：�
 計量の時間・場所はまだ入っていません|Weigh-in time and place not set yet|还没有填写过磅时间・地点|계체 시간・장소가 아직 없습니다
 試合の前日に自動で入っています。|Added automatically for the day before the fight.|已自动设为比赛前一天。|시합 전날로 자동 입력되었습니다.
 例：一宮総合体育館 会議室|e.g. Ichinomiya Gym meeting room|例：一宫综合体育馆 会议室|예: 이치노미야 종합체육관 회의실
+上の「＋ 登録する」から登録できます。|You can register with "＋ Register" at the top.|可从上方“＋ 注册”注册。|위쪽 "＋ 등록하기"에서 등록할 수 있습니다.
+上の「＋ 出欠を取るイベント」から作れます。|Create one with "＋ Event with RSVP" at the top.|可从上方“＋ 收集出席的活动”创建。|위쪽 "＋ 출결 이벤트"에서 만들 수 있습니다.
+上の「＋ 項目を追加」から作れます。|Create one with "＋ Add item" at the top.|可从上方“＋ 添加项目”创建。|위쪽 "＋ 항목 추가"에서 만들 수 있습니다.
+上の「＋ メンバーを追加」から所属者を選んでください。|Choose members with "＋ Add member" at the top.|请从上方“＋ 添加成员”选择成员。|위쪽 "＋ 멤버 추가"에서 소속자를 고르세요.
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

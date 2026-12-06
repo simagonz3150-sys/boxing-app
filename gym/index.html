@@ -524,6 +524,7 @@ html[lang="en"] .hguide,html[lang="ko"] .hguide,html[lang="zh-CN"] .hguide{paddi
 .mbody .mimg .ph{height:120px;border-radius:10px;background:#efece6;display:grid;place-items:center;color:var(--muted);font-size:12px}
 .mbody .none{color:var(--muted);font-size:13px}
 /* fab */
+.addbar{display:block;width:100%;margin:0 0 14px;padding:13px 16px;font-size:15px;border-radius:14px}
 .fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 6px 20px rgba(0,0,0,.2);border-radius:99px;padding:14px 20px;font-size:15px}
 footer{text-align:center;padding:10px 0 30px}
 footer button{background:none;border:0;color:var(--muted);font-size:12px;text-decoration:underline;cursor:pointer}
@@ -946,8 +947,19 @@ function render(){
     v.innerHTML = viewSupport();
     if(state.isAdmin||state.isLeader){ fab.hidden=false; fab.textContent="＋ メンバーを追加"; fab.dataset.act="support-new"; }
   }
+  placeAddButton(v, fab);
   drawCalZoom();
   applyPerms(document);
+}
+/* 追加ボタンは画面に浮かせず、ページの上（見出しの下）に置く：スクロールしても内容に重ならない */
+function placeAddButton(v, fab){
+  if(fab.hidden) return;
+  fab.hidden = true;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "btn primary addbar"; b.textContent = fab.textContent; b.dataset.act = fab.dataset.act;
+  let head = [...v.children].slice(0,3).find(x=>x.matches("h2.sec") || (x.matches(".row") && x.querySelector(":scope > h2.sec")));
+  if(head && head.nextElementSibling?.matches("p.lead")) head = head.nextElementSibling;
+  if(head) head.after(b); else v.prepend(b);
 }
 function drawCalZoom(){
   let el = document.getElementById("calZoom");
@@ -1291,7 +1303,7 @@ function viewMembers(){
     return `<button class="chip ${c===f?"on":""}" data-act="filter" data-cat="${esc(c)}">${esc(c)}<span>${n}</span></button>`; }).join("")}</div>`;
   if(false) h += `<div class="card" style="margin-bottom:12px"><b>ボクシングモバイルの選手を取り込む</b><div class="sub">松田ジム所属のプロ${seedLeft().length}人（${esc(seedLeft().map(s=>s.sei).join("・"))}）を、階級・生年月日・戦績・ランキング付きで登録します。登録済みの選手は最新の内容に更新します（顔写真はそのまま）。</div><div class="admin-actions"><button class="btn primary sm" data-act="seed-import">取り込む</button></div></div>`;
   if(state.loadError) return h + `<div class="empty">${esc(state.loadError)}</div>`;
-  if(!shown.length) return h + `<div class="empty">${f==="すべて"?"まだ登録がありません。<br>右下の「＋ 登録する」から登録できます。":esc(f)+"の登録はまだありません。"}</div>`;
+  if(!shown.length) return h + `<div class="empty">${f==="すべて"?"まだ登録がありません。<br>上の「＋ 登録する」から登録できます。":esc(f)+"の登録はまだありません。"}</div>`;
   if(f==="プロ選手") h += `<div class="group-h gh-row"><span></span><button class="btn sm lic-btn" data-act="open-license">🪪 ライセンス発行・更新</button></div>`;
   if(f!=="すべて") return h + `<div class="list">${shown.map(memberCard).join("")}</div>`;
   const groups = {};
@@ -1669,7 +1681,7 @@ function viewSupport(){
     <p class="lead" style="margin-top:8px">${list.length}人${can?"・「選ぶ」から人を割り当てます":""}</p>`;
   if(!state.ready.support) return h + `<div class="loading">読み込み中…</div>`;
   if(!list.length){
-    h += `<div class="empty">まだサポートメンバーがいません。${can?"<br>右下の「＋ メンバーを追加」から所属者を選んでください。":""}</div>`;
+    h += `<div class="empty">まだサポートメンバーがいません。${can?"<br>上の「＋ メンバーを追加」から所属者を選んでください。":""}</div>`;
   } else {
     const asg = (state.assign||{})[state.supportEventId] || {};
     const leaders = new Set(asg["common|リーダー"]||[]);
@@ -2072,7 +2084,7 @@ function viewRsvp(){
   const up = evs.filter(c=>(c.date||"")>=today).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
   const past = evs.filter(c=>(c.date||"")<today).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   let h = `<h2 class="sec">📮 イベントの出欠</h2><p class="lead">忘年会などの出欠をここでまとめて確認・回答できます。</p>`;
-  if(!up.length) h += `<div class="empty">出欠を取っているイベントはありません。${can("calendar")?"<br>右下の「＋ 出欠を取るイベント」から作れます。":""}</div>`;
+  if(!up.length) h += `<div class="empty">出欠を取っているイベントはありません。${can("calendar")?"<br>上の「＋ 出欠を取るイベント」から作れます。":""}</div>`;
   h += up.map(c=>`<div class="rsvp-date">${esc(fmtDate(c.date))}${c.deadline?`<span>回答期限 ${esc(fmtDate(c.deadline))}</span>`:""}</div>${calEventCard(c)}`).join("");
   if(past.length) h += `<details class="rsvp-past"><summary>終わったイベント（${past.length}）</summary>${past.map(c=>`<div class="rsvp-date">${esc(fmtDate(c.date))}</div>${calEventCard(c)}`).join("")}</details>`;
   return h;
@@ -2229,7 +2241,7 @@ function dayDetailHtml(sel){
         ${x.kind==="スパーリング"?sparHtml(c):((c.memberIds||[]).length?`<div class="tags" style="margin-top:6px">${c.memberIds.map(mchip).join("")}</div>`:"")}
         ${c.memo?`<div class="sub">${esc(c.memo)}</div>`:""}
         ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="cal-edit" data-id="${c.id}">編集</button><button class="btn sm danger" data-act="cal-del" data-id="${c.id}">削除</button></div>`:""}</div>`; }).join("")}</div>`
-    : `<div class="empty" style="margin-top:8px">この日の予定はありません。${state.isAdmin?"<br>右下の「＋ 予定を追加」から入れられます。":""}</div>`;
+    : `<div class="empty" style="margin-top:8px">この日の予定はありません。${state.isAdmin?"<br>上の「＋ 予定を追加」から入れられます。":""}</div>`;
   return h;
 }
 /* スパーリングの人選びでは会長・トレーナーを出さない */
@@ -2433,7 +2445,7 @@ function viewManual(){
   const L = manualList(), id = curManualId(), M = L.find(x=>x.id===id) || L[0], secs = manualSecs(id);
   let h = `<div class="mtabs">${L.map(x=>`<button class="${x.id===id?"on":""}" data-act="manual-pick" data-k="${esc(x.id)}">${esc(x.title)}</button>`).join("")}${can("info")?`<button class="madd" data-act="manual-list-new">＋ 増やす</button>`:""}</div>`;
   h += `<div class="row" style="align-items:flex-end"><div class="grow"><h2 class="sec" style="margin-top:6px">${esc(M.title)}の手順書</h2>${M.lead?`<p class="lead">${esc(M.lead)}</p>`:""}</div>${can("info")?`<button class="btn sm" data-act="manual-list-edit" data-k="${esc(id)}">名前</button>`:""}</div>`;
-  if(!secs.length) return h + `<div class="empty">まだ項目がありません。${can("info")?"<br>右下の「＋ 項目を追加」から作れます。":""}</div>`;
+  if(!secs.length) return h + `<div class="empty">まだ項目がありません。${can("info")?"<br>上の「＋ 項目を追加」から作れます。":""}</div>`;
   h += `<div class="mjump">${secs.map((s,i)=>`<a href="#msec${i}" data-act="mjump" data-i="${i}"><b>${i+1}</b>${esc(s.title)}</a>`).join("")}</div><div class="list manual">`;
   h += secs.map((s,i)=>`<div class="card" id="msec${i}"><div class="mhead"><span class="no">${i+1}</span><h3>${esc(s.title)}</h3></div><div class="mbody">${manualBody(s.body)}</div>
     ${state.isAdmin?`<div class="admin-actions" style="padding:0 12px 12px;margin-top:0">${i>0?`<button class="btn sm" data-act="manual-up" data-i="${i}">↑</button>`:""}<button class="btn sm" data-act="manual-edit" data-i="${i}">編集</button><button class="btn sm danger" data-act="manual-del" data-i="${i}">削除</button></div>`:""}</div>`).join("");
@@ -2502,7 +2514,7 @@ ${APP_URL}start-en.html
 [How to register]
 1. Open the link, enter the passcode and tap "開く" (Open)
 2. Tap "English" at the top to switch the language
-3. Tap "Members" → "＋ Register" at the bottom right
+3. Tap "Members" → "＋ Register" at the top
 4. Choose "外国の方 / Foreign" above the name, then enter your photo, name (as in your passport), nickname, category, etc. and tap "Send"
 
 * Your entry appears after the president or a trainer checks it
@@ -2521,7 +2533,7 @@ ${APP_URL}start-zh.html
 【注册方法】
 1. 打开链接，输入口令，点击“開く”（打开）
 2. 点击上方的“中文”切换语言
-3. 点击“成员”→ 右下角“＋ 注册”
+3. 点击“成员”→ 上方的“＋ 注册”
 4. 在姓名上方选择“外国の方 / Foreign”，填写照片・姓名（与护照相同）・昵称・分类等，点击“提交”
 
 ※ 会长或教练确认后才会显示在列表中
@@ -2540,7 +2552,7 @@ ${APP_URL}start-ko.html
 [등록 방법]
 1. 링크를 열고 암호를 입력한 뒤 "開く"(열기)를 누르기
 2. 위쪽의 "한국어"를 눌러 언어 바꾸기
-3. "소속" → 오른쪽 아래 "＋ 등록" 누르기
+3. "소속" → 위쪽 "＋ 등록" 누르기
 4. 이름 위에서 "外国の方 / Foreign"을 고르고 사진・이름(여권과 같이)・닉네임・분류 등을 입력한 뒤 "보내기"
 
 ※ 회장 또는 트레이너가 확인한 뒤 목록에 올라갑니다
@@ -2558,7 +2570,7 @@ ${APP_URL}start.html
 
 【登録のしかた】
 1. リンクを開いて合言葉を入れ「開く」
-2. 上の「所属者」→ 右下の「＋ 登録する」
+2. 上の「所属者」→ 上の「＋ 登録する」
 3. 顔写真・名前・分類などを入れて「送信する」
 
 ※会長・トレーナーが確認してから一覧に載ります
@@ -3042,11 +3054,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=29"></script>
+<script src="i18n.js?v=30"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-10";
+  const APP_VER = "20261206-11";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
