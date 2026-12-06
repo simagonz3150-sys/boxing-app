@@ -197,6 +197,7 @@
   .mine .k{font-size:11px;font-weight:600}
   .mine .v{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
   .mine .sub{font-size:11px;text-align:right;line-height:1.6;font-variant-numeric:tabular-nums}
+  .mine.gym{background:#e8f0fb;color:#1f4f99}
   .mine-tag{background:var(--accent-soft) !important;color:var(--accent) !important;font-weight:600}
   .hrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
   .hrow>div{flex:1}
@@ -601,6 +602,10 @@ function viewTickets(){
     <div class="mine">
       <div><div class="k">自分の取り分（${shareOf(ev)}%）</div><div class="v">${yen(cut(amt, ev))}</div></div>
       <div class="sub">入金済の分 ${yen(cut(paid, ev))}<br>未入金の分 ${yen(cut(amt - paid, ev))}</div>
+    </div>
+    <div class="mine gym">
+      <div><div class="k">ジムに支払う代金（${100 - shareOf(ev)}%）</div><div class="v">${yen(amt - cut(amt, ev))}</div></div>
+      <div class="sub">入金済の分 ${yen(paid - cut(paid, ev))}<br>未入金の分 ${yen((amt - paid) - cut(amt - paid, ev))}</div>
     </div>
     ${stockSummaryHTML(S.eventId)}
     <button class="btn ghost" style="margin-top:12px" onclick="openPrint()">✉️ 封筒の宛名を印刷</button>
