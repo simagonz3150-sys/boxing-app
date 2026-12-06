@@ -623,8 +623,8 @@ function names(){
 const run = () => { queued = false; guides(); names(); walk(document.body, L); document.documentElement.lang = L==="ja"?"ja":L; };
 const mo = new MutationObserver(() => { if(L!=="ja" && !queued){ queued = true; requestAnimationFrame(run); } });
 function start(){ mo.observe(document.body, {childList:true, subtree:true, characterData:true}); if(L!=="ja") run(); mark(); }
-const mark = () => document.querySelectorAll(".langbar button").forEach(b=>b.classList.toggle("on", b.dataset.lang===L));
-document.addEventListener("click", e => { const b = e.target.closest(".langbar button"); if(!b) return; const lang = b.dataset.lang; if(lang===L) return;
+const mark = () => document.querySelectorAll(".langbar button[data-lang]").forEach(b=>b.classList.toggle("on", b.dataset.lang===L));
+document.addEventListener("click", e => { const b = e.target.closest(".langbar button[data-lang]"); if(!b) return; const lang = b.dataset.lang; if(lang===L) return;
   L = COL[lang] ? lang : "ja"; try{ localStorage.setItem("mbgLang", L); }catch(e){}
   mark(); run(); window.dispatchEvent(new Event("mbglang")); });
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
