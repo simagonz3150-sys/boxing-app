@@ -471,6 +471,10 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 .hp-name{padding-left:28px;border-top:1px solid #f0ece5}
 .hp-gym:active,.hp-name:active{background:#f4f1ec}
 .hist-btn{margin-top:6px}
+.langbar .hreload,.hreload{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid #555;background:none;color:#fff;font-size:17px;line-height:1;padding:0;margin-left:auto;display:inline-flex;align-items:center;justify-content:center}
+.langbar .hreload.spin{animation:hspin .8s linear infinite}
+@keyframes hspin{to{transform:rotate(360deg)}}
+.langbar .hreload + .hreq{margin-left:6px}
 .ph{overflow:hidden;display:block;padding:0;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .mchip .mph{width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;display:block;position:relative}
@@ -505,7 +509,7 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:16px 2px 8px}
 /* manual */
 .hguide{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:#fff;text-decoration:none;border:1px solid #555;border-radius:99px;padding:4px 9px}
-@media (max-width:400px){.brand .bmei{display:none}}
+@media (max-width:400px){.brand .bmei{display:none}.langbar{gap:3px}.langbar button{padding:4px 7px}.langbar .hreload{width:28px;height:28px;font-size:15px}.langbar .hreload + .hreq{margin-left:4px}.langbar .hreq{padding:4px 6px}}
 @media (max-width:440px){.langbar{gap:4px}.langbar button{padding:4px 8px}.langbar .hreq{padding:4px 7px}.brand{gap:5px}.brand h1{font-size:17px}.brand .badge{padding:2px 6px;font-size:10px}.hguide,button.hguide{padding:4px 7px;font-size:11px}}
 @media (max-width:360px){.langbar button{padding:3px 6px;font-size:11px}.langbar .hreq{padding:3px 6px;font-size:11px}.brand h1{font-size:16px}.hguide,button.hguide{padding:3px 5px;font-size:10.5px}.blogo{width:26px;height:26px}}
 html[lang="en"] .brand h1,html[lang="ko"] .brand h1{font-size:17px}
@@ -575,7 +579,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 <header class="top">
   <div class="wrap">
     <div class="brand"><img class="blogo" src="apple-touch-icon.png?v=1" alt=""><h1>松田ジム</h1><span class="badge" id="adminBadge" hidden>管理者</span><span class="grow"></span><a class="hguide" href="guide.html?v=3">📘 使い方</a><a class="hguide kids" href="guide-kids.html?v=3">🔰 こども</a></div>
-    <div class="langbar notranslate" translate="no"><span class="lg-ic">🌐</span><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="zh-CN">中文</button><button type="button" data-lang="ko">한국어</button><button type="button" class="hguide hreq" data-tab="req" hidden>💌 要望<span class="dot" id="hReqDot" hidden></span></button></div>
+    <div class="langbar notranslate" translate="no"><span class="lg-ic">🌐</span><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="zh-CN">中文</button><button type="button" data-lang="ko">한국어</button><button type="button" class="hreload" id="hReload" aria-label="読み込み直す" title="読み込み直す">↻</button><button type="button" class="hguide hreq" data-tab="req" hidden>💌 要望<span class="dot" id="hReqDot" hidden></span></button></div>
     <nav class="tabs" id="tabs"></nav>
   </div>
 </header>
@@ -587,7 +591,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, getDoc, serverTimestamp, writeBatch, deleteField, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, onSnapshot, addDoc, setDoc, updateDoc, deleteDoc, getDoc, serverTimestamp, writeBatch, deleteField, getDocs, query, where, disableNetwork, enableNetwork } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
@@ -734,6 +738,20 @@ function lostAccess(e){
   if((e?.code||"").includes("permission") && !state.isAdmin){ stopData(); state.access="gate"; render(); }
   else { state.loadError = errMsg(e); render(); }
 }
+/* ↻ 読み込み直し：通信をつなぎ直して、データの受け取りを最初からやり直す（保存データには触らない） */
+async function reloadData(){
+  const b = document.getElementById("hReload"); if(b?.classList.contains("spin")) return;
+  b?.classList.add("spin"); toast("読み込み直しています…");
+  try{
+    stopData();
+    try{ await disableNetwork(db); }catch(_){}
+    try{ await enableNetwork(db); }catch(_){}
+    if(auth.currentUser) startData();
+    await new Promise(r=>setTimeout(r, 1500));
+    render(); toast("読み込み直しました");
+  }catch(e){ toast("読み込めないのでアプリを開き直します"); setTimeout(()=>location.reload(), 800); }
+  finally{ b?.classList.remove("spin"); }
+}
 function stopData(){ dataUnsubs.forEach(u=>{ try{u();}catch(_){} }); dataUnsubs=[]; dataStarted=false; }
 function startData(){
   if(dataStarted) return; dataStarted = true;
@@ -772,6 +790,7 @@ function startData(){
   dataUnsubs.push(onSnapshot(doc(db,"meta","ranking"), d=>{ state.ranking = d.exists() ? d.data() : null; render(); }, ()=>{}));
 
 }
+document.getElementById("hReload")?.addEventListener("click", reloadData);
 onAuthStateChanged(auth, async user=>{
   state.isOwner = !!user && user.uid === ADMIN_UID;
   if(user && !state.isOwner && !user.isAnonymous){ signOut(auth); toast("このアカウントは管理者ではありません"); }
@@ -3115,11 +3134,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=34"></script>
+<script src="i18n.js?v=35"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261206-16";
+  const APP_VER = "20261207-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

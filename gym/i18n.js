@@ -464,6 +464,9 @@ iPhone：横のボタンと音量の上ボタンを同時に押す／Android：�
 📖 相手の履歴|📖 Opponent history|📖 对手记录|📖 상대 기록
 🔍 ジム名・選手名で検索|🔍 Search gym or boxer|🔍 按拳馆名・选手名搜索|🔍 체육관・선수 이름으로 검색
 ジムだけ入れる|Gym only|只填拳馆|체육관만 입력
+読み込み直しています…|Reloading…|正在重新载入…|다시 불러오는 중…
+読み込み直しました|Reloaded|已重新载入|다시 불러왔습니다
+読み込めないのでアプリを開き直します|Couldn't load, reopening the app|无法载入，重新打开应用|불러올 수 없어 앱을 다시 엽니다
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
