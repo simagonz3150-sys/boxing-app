@@ -54,6 +54,10 @@
   .needrow{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed #f0cf9c;font-size:14px}
   .needrow .muted{font-size:12px}
   .needrow b{color:#c0392b}
+  .payedit{display:grid;gap:12px;margin-top:10px}
+  .payedit .envprev{margin:0 auto}
+  @media (min-width:700px){ .payedit{grid-template-columns:minmax(220px,300px) 1fr;align-items:start} .pvwrap{position:sticky;top:0} .payedit .envprev{height:min(560px,70vh);width:auto} }
+  @media (max-width:699px){ .pvwrap{position:sticky;top:-1px;z-index:5;background:#fff;padding:6px 0;box-shadow:0 6px 8px -8px rgba(0,0,0,.3)} .payedit .envprev{height:40vh;width:auto} }
   .ovbox{background:#faf9f6;border:1px solid var(--line);border-radius:14px;padding:12px}
   .cpbox{margin:4px 0 12px}
   .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
@@ -2012,9 +2016,12 @@ function payCanvas(d, me){
     ctx.font = f(9.5 * k); ctx.fillStyle = '#555'; ctx.fillText(a, L, y);
     ctx.fillStyle = '#111';
     // 長いときは折り返す（最大2行）
-    const maxW = cw - mm(13 * k), chars = Array.from(String(b)), lines = [''];
-    chars.forEach(ch => { if (ctx.measureText(lines[lines.length - 1] + ch).width > maxW) lines.push(''); lines[lines.length - 1] += ch; });
-    lines.slice(0, 2).forEach((t, i) => { ctx.fillText(i === 1 && lines.length > 2 ? t.slice(0, -1) + '…' : t, L + mm(13 * k), y); y += mm(5 * k); });
+    // 入力した改行の位置で改行し、それでも長い行は自動で折り返す（最大3行）
+    const maxW = cw - mm(13 * k), lines = [];
+    String(b).split('\n').forEach(part => { let cur = '';
+      Array.from(part).forEach(ch => { if (cur && ctx.measureText(cur + ch).width > maxW) { lines.push(cur); cur = ''; } cur += ch; });
+      lines.push(cur); });
+    lines.slice(0, 3).forEach((t, i) => { ctx.fillText(i === 2 && lines.length > 3 ? t.slice(0, -1) + '…' : t, L + mm(13 * k), y); y += mm(5 * k); });
     y += mm(1 * k);
   });
   // 内訳
@@ -2073,13 +2080,14 @@ function renderPaySheet(){
     <div class="sec"><label>封筒のサイズ</label><div class="chips">${Object.keys(ENV_SIZES).map(k =>
       `<button class="chip ${envSize()===k?'on':''}" onclick="setEnvPref('size','${k}');renderPaySheet()">${k}</button>`).join('')}</div></div>
     ${!me.name ? `<div class="muted" style="color:var(--accent)">※ 自分の名前が未登録です。「封筒の宛名を印刷」の差出人欄で登録してください。</div>` : ''}
-    ${d.rows.length ? `<div class="envprev" style="width:${ENV_SIZES[envSize()].w * .5}mm;height:${ENV_SIZES[envSize()].h * .5}mm"><img id="pvImg" src="${payCanvas(d, me).toDataURL('image/jpeg', .85)}" style="width:100%;height:100%;display:block"></div>` : '<div class="empty">チケットがまだ入力されていません</div>'}
+    <div class="payedit">${d.rows.length ? `<div class="pvwrap"><div class="envprev" style="aspect-ratio:${ENV_SIZES[envSize()].w}/${ENV_SIZES[envSize()].h}"><img id="pvImg" src="${payCanvas(d, me).toDataURL('image/jpeg', .85)}" style="width:100%;height:100%;display:block"></div></div>` : '<div class="empty">チケットがまだ入力されていません</div>'}
     ${d.rows.length ? (() => { const T = Object.assign(payDefaults(d, me), payTxt());
       return `<div class="sec ovbox"><label>封筒の文字を編集</label>
-      ${PAY_FIELDS.map(([k, l]) => `<div class="f" style="margin-top:6px"><label class="fl">${l}</label>${k === 'note'
-        ? `<textarea class="inp" style="min-height:60px" placeholder="例：よろしくお願いいたします" oninput="setPayTxt('${k}', this.value)">${esc(T[k])}</textarea>`
+      <div class="muted" style="font-size:12px">興行名・日付・会場・ひとことは、改行（Enter／改行キー）した位置で行が分かれます。</div>
+      ${PAY_FIELDS.map(([k, l]) => `<div class="f" style="margin-top:6px"><label class="fl">${l}</label>${['event','date','venue','note'].includes(k)
+        ? `<textarea class="inp" rows="2" style="min-height:52px;line-height:1.5" ${k === 'note' ? 'placeholder="例：よろしくお願いいたします"' : ''} oninput="setPayTxt('${k}', this.value)">${esc(T[k])}</textarea>`
         : `<input class="inp" value="${esc(T[k])}" oninput="setPayTxt('${k}', this.value)">`}</div>`).join('')}
-      <button class="btn ghost" style="padding:9px;margin-top:8px" onclick="resetPayTxt()">元の文字に戻す</button></div>`; })() : ''}
+      <button class="btn ghost" style="padding:9px;margin-top:8px" onclick="resetPayTxt()">元の文字に戻す</button></div>`; })() : ''}</div>
     <div class="actions"><button class="btn" id="payBtn" onclick="doPayPrint()" ${d.rows.length ? '' : 'disabled'}>封筒のPDFを作る</button></div>
     <div class="muted" style="margin-top:8px">印刷のときは用紙を「${envSize()}」、倍率を100%にしてください。</div>`);
 }
