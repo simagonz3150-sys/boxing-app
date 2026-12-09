@@ -476,6 +476,35 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 このIDに所属者がひも付いていません。会長に聞いてください|This ID isn't linked to a member. Please ask the head coach.|此ID未关联成员。请询问会长。|이 ID에 소속자가 연결되어 있지 않습니다. 회장에게 물어보세요.
 一般の人のIDは、|A general person's ID|一般人员的ID|일반인 ID는
 だけができます。|only allows this.|仅能进行此操作。|만 할 수 있습니다.
+📤 予定を送る|📤 Send schedule|📤 发送日程|📤 일정 보내기
+📤 この日の予定を送る|📤 Send this day's schedule|📤 发送当天日程|📤 이 날 일정 보내기
+1日|1 day|1天|1일
+1週間|1 week|1周|1주
+2週間|2 weeks|2周|2주
+1ヶ月|1 month|1个月|1개월
+いつから|Starting|从何时开始|언제부터
+📷 予定表の画像もつける|📷 Attach schedule image|📷 附上日程图片|📷 일정표 이미지 첨부
+文字が読める程度の軽い画像を一緒に送ります|Sends a light image that's easy to read|一起发送可看清文字的轻量图片|글자를 읽을 수 있는 가벼운 이미지를 함께 보냅니다
+🕐 営業時間・休みも入れる|🕐 Include hours and closed days|🕐 包含营业时间・休息日|🕐 영업시간・휴무도 넣기
+その日の営業時間や休みも文章に入れます|Adds each day's hours or closure to the text|在文字中加入当天营业时间或休息|그날의 영업시간이나 휴무도 문장에 넣습니다
+✏️ 文章の雛形を変える|✏️ Edit message template|✏️ 修改文字模板|✏️ 문장 틀 바꾸기
+最初の雛形に戻す|Reset template|恢复初始模板|처음 틀로 되돌리기
+送る文章|Message|发送的文字|보낼 문장
+このまま直してもOK|You can edit it|可以直接修改|그대로 고쳐도 됩니다
+📤 送る（画像つき）|📤 Send (with image)|📤 发送（附图片）|📤 보내기(이미지 포함)
+↕ 並び替え|↕ Sort|↕ 排序|↕ 정렬
+おすすめ（級→階級）|Default (class → weight)|推荐（级别→重量级）|추천(급→체급)
+あいうえお順|By name (kana)|按假名顺序|가나다순(일본어)
+年齢（若い順）|Age (youngest first)|年龄（从小到大）|나이(어린 순)
+年齢（年上順）|Age (oldest first)|年龄（从大到小）|나이(많은 순)
+階級（軽い順）|Weight (lightest first)|重量级（从轻到重）|체급(가벼운 순)
+級（A→B→C）|Class (A→B→C)|级别（A→B→C）|급(A→B→C)
+★ いつもの並び|★ Default order|★ 默认顺序|★ 기본 순서
+☆ いつもの並びにする|☆ Make default|☆ 设为默认|☆ 기본 순서로
+この並びを、いつもの並びにしました|Saved as the default order|已设为默认顺序|기본 순서로 저장했습니다
+予定を追加するときは、日付を押して下の|To add an event, tap a date and then|添加日程时，点击日期后按下方的|일정을 추가하려면 날짜를 누르고 아래의
+「＋ この日に予定を追加」|"＋ Add event on this day"|“＋ 在这一天添加日程”|"＋ 이 날에 일정 추가"
+を押します。|.|。|를 누릅니다.
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
