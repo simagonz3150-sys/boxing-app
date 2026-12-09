@@ -2322,7 +2322,7 @@ function imgItems(date){
   const out = [], push = (k, t, s, e, sub, dur)=>{ if(s!==null && (e===null || e<=s)) e = s + dur; out.push({k, t, s, e, sub}); };
   const h = effHours(date);
   const sunBase = h.base && new Date(date+"T00:00:00").getDay()===0;   // 毎週の日曜（定休日）は出さない
-  if(h.closed && !sunBase) push("休み", h.note && h.note!=="休み" ? `休み（${h.note}）` : "休み", null, null, "");
+  if(h.closed && !sunBase){ push("休み", "ジム休み", null, null, h.note && h.note!=="休み" ? h.note : ""); out[out.length-1].gym = true; }
   else if(h.holiday) push("祝日プロのみ", "祝日プロのみ", null, null, "");
   const ab = absentOf(date); if(ab) push("会長不在", "会長不在", ab.allDay ? null : tmin(ab.from), ab.allDay ? null : tmin(ab.to), ab.note||"", 120);
   dayItems(date).forEach(x=>{
@@ -2357,16 +2357,26 @@ function drawTimeGrid(x, Y0, W, dates, H0, H1){
   dates.forEach((ds,i)=>{ const dt = new Date(ds+"T00:00:00"), dw = dt.getDay(), cx = gutter + cw*i + cw/2, isT = ds===today;
     x.fillStyle = isT ? "#d22d2d" : dw===0 ? "#c62828" : dw===6 ? "#2a6fdb" : "#6b6459"; x.font = `bold 15px ${IMG_F}`; x.fillText(IMG_WD[dw] + (big?`曜日`:""), cx, Y0+18);
     if(isT){ x.fillStyle = "#d22d2d"; x.beginPath(); x.arc(cx, Y0+44, 19, 0, Math.PI*2); x.fill(); x.fillStyle = "#fff"; } else x.fillStyle = dw===0 ? "#c62828" : dw===6 ? "#2a6fdb" : "#1b1915";
-    x.font = `bold 24px ${IMG_F}`; x.fillText(dt.getDate(), cx, Y0+53); });
-  const ay = Y0+72, allRows = Math.max(0, ...items.map(l=>l.filter(it=>it.s===null).length));
+    x.font = `bold 24px ${IMG_F}`; x.fillText(dt.getDate(), cx, Y0+53);
+    if(items[i].some(it=>it.gym)){ x.fillStyle = "#6f695f"; irr(x, cx+(big?26:14), Y0+28, 26, 22, 6); x.fill(); x.fillStyle = "#fff"; x.font = `bold 13px ${IMG_F}`; x.fillText("休", cx+(big?39:27), Y0+44); } });
+  const ay = Y0+72, allRows = Math.max(0, ...items.map(l=>l.filter(it=>it.s===null && !it.gym).length));
   x.textAlign = "left";
-  items.forEach((l,i)=>l.filter(it=>it.s===null).forEach((it,j)=>{ const bx = gutter+cw*i+2, by = ay+j*26; x.fillStyle = IMG_COL[it.k]||"#1f7a4d"; irr(x,bx,by,cw-4,23,5); x.fill(); x.fillStyle = "#fff"; x.font = `bold 13px ${IMG_F}`; x.fillText(ifit(x,(IMG_EMO[it.k]||"")+it.t,cw-14), bx+5, by+16); }));
+  items.forEach((l,i)=>l.filter(it=>it.s===null && !it.gym).forEach((it,j)=>{ const bx = gutter+cw*i+2, by = ay+j*26; x.fillStyle = IMG_COL[it.k]||"#1f7a4d"; irr(x,bx,by,cw-4,23,5); x.fill(); x.fillStyle = "#fff"; x.font = `bold 13px ${IMG_F}`; x.fillText(ifit(x,(IMG_EMO[it.k]||"")+it.t,cw-14), bx+5, by+16); }));
   const gy = ay + allRows*26 + (allRows?8:0), gh = (H1-H0)*rowH;
   x.fillStyle = "#fff"; irr(x,gutter,gy,W-gutter-8,gh,10); x.fill();
   dates.forEach((ds,i)=>{ if(new Date(ds+"T00:00:00").getDay()===0){ x.fillStyle = "#f6eeee"; x.fillRect(gutter+cw*i, gy, cw, gh); } });
   x.fillStyle = "#d22d2d"; x.fillRect(0, gy-1, W, 2);
   for(let h=H0; h<=H1; h++){ const y = gy+(h-H0)*rowH; x.fillStyle = "#ebe6de"; x.fillRect(gutter, y, W-gutter-8, 1); if(h<H1){ x.fillStyle = "#8a8478"; x.font = `bold 12px ${IMG_F}`; x.textAlign = "right"; x.fillText(`${h}:00`, gutter-8, y+5); x.textAlign = "left"; } }
   x.fillStyle = "#ebe6de"; dates.forEach((_,i)=>x.fillRect(gutter+cw*i, gy, 1, gh));
+  /* ジム休みの日：列ぜんぶを灰色の斜線にして、大きく「ジム休み」 */
+  items.forEach((l,i)=>{ const g = l.find(it=>it.gym); if(!g) return; const X = gutter+cw*i+1, Wc = cw-2;
+    x.save(); x.beginPath(); x.rect(X, gy, Wc, gh); x.clip(); x.fillStyle = "#e4e0d8"; x.fillRect(X, gy, Wc, gh);
+    x.strokeStyle = "rgba(143,137,126,.35)"; x.lineWidth = 6; for(let k=-gh; k<Wc+gh; k+=22){ x.beginPath(); x.moveTo(X+k, gy); x.lineTo(X+k-gh, gy+gh); x.stroke(); } x.restore();
+    const bw2 = Math.min(Wc-8, big ? 300 : Wc-8), bh2 = big ? 124 : 84, bx2 = X+(Wc-bw2)/2, by2 = gy+rowH*1.2;
+    x.fillStyle = "#6f695f"; irr(x,bx2,by2,bw2,bh2,12); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center";
+    x.font = `bold ${big?34:22}px ${IMG_F}`; x.fillText("🚪", bx2+bw2/2, by2+(big?40:30)); x.font = `bold ${big?26:15}px ${IMG_F}`; x.fillText(big?"ジム休み":"休み", bx2+bw2/2, by2+(big?78:52));
+    if(g.sub){ x.font = `${big?15:11}px ${IMG_F}`; iwrap(x, g.sub, bw2-10, big?1:2).forEach((t,k)=>x.fillText(t, bx2+bw2/2, by2+(big?104:68)+k*13)); }
+    x.textAlign = "left"; });
   items.forEach((l,i)=>{ const ts = l.filter(it=>it.s!==null);
     ts.forEach((it,j)=>{ const s = Math.max(it.s, H0*60), e = Math.max(s+30, Math.min(it.e, H1*60));
       const bw = (cw-4)/ts.length, bx = gutter+cw*i+2+bw*j, by = gy+(s-H0*60)/60*rowH+1, bh = Math.max(24, (e-s)/60*rowH-2);
@@ -2390,9 +2400,13 @@ function drawMonthGrid(x, top, W, ym){
     const isT = ds===today; if(isT){ x.fillStyle = "#d22d2d"; x.beginPath(); x.arc(X+cw/2,Yy+18,14,0,Math.PI*2); x.fill(); }
     x.fillStyle = isT ? "#fff" : out ? "#c9c2b8" : c===0 ? "#c62828" : c===6 ? "#2a6fdb" : "#1b1915"; x.font = `bold 15px ${IMG_F}`; x.fillText(d.getDate(), X+cw/2, Yy+23);
     if(out) continue;
-    const its = imgItems(ds);
+    let its = imgItems(ds);
+    if(its.some(it=>it.gym)){ x.fillStyle = "#e4e0d8"; x.fillRect(X+1, Yy+1, cw-1, ch-1); x.save(); x.beginPath(); x.rect(X+1,Yy+1,cw-1,ch-1); x.clip(); x.strokeStyle = "rgba(143,137,126,.3)"; x.lineWidth = 5; for(let k=-ch; k<cw+ch; k+=18){ x.beginPath(); x.moveTo(X+k,Yy); x.lineTo(X+k-ch,Yy+ch); x.stroke(); } x.restore();
+      x.fillStyle = isT ? "#d22d2d" : out ? "#c9c2b8" : "#1b1915"; x.font = `bold 15px ${IMG_F}`; x.textAlign = "center"; if(isT){ x.fillStyle = "#d22d2d"; x.beginPath(); x.arc(X+cw/2,Yy+18,14,0,Math.PI*2); x.fill(); x.fillStyle = "#fff"; } x.fillText(d.getDate(), X+cw/2, Yy+23);
+      x.fillStyle = "#6f695f"; irr(x, X+cw/2-30, Yy+ch-40, 60, 28, 8); x.fill(); x.fillStyle = "#fff"; x.font = `bold 15px ${IMG_F}`; x.fillText("🚪休み", X+cw/2, Yy+ch-21);
+      its = its.filter(it=>!it.gym); }
     x.textAlign = "left";
-    its.slice(0,3).forEach((it,i)=>{ const yy = Yy+38+i*25; x.fillStyle = IMG_COL[it.k]||"#1f7a4d"; irr(x,X+3,yy,cw-6,22,5); x.fill(); x.fillStyle = "#fff"; x.font = `bold 12px ${IMG_F}`; x.fillText(ifit(x,(IMG_EMO[it.k]||"")+it.t,cw-12), X+6, yy+16); });
+    its.slice(0, its.length<(imgItems(ds).length) ? 2 : 3).forEach((it,i)=>{ const yy = Yy+38+i*25; x.fillStyle = IMG_COL[it.k]||"#1f7a4d"; irr(x,X+3,yy,cw-6,22,5); x.fill(); x.fillStyle = "#fff"; x.font = `bold 12px ${IMG_F}`; x.fillText(ifit(x,(IMG_EMO[it.k]||"")+it.t,cw-12), X+6, yy+16); });
     x.textAlign = "center";
     if(its.length>3){ x.fillStyle = "#6b6459"; x.font = `12px ${IMG_F}`; x.fillText(`他${its.length-3}件`, X+cw/2, Yy+ch-6); }
   }
@@ -3390,7 +3404,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261209-2";
+  const APP_VER = "20261209-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
