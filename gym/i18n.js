@@ -505,6 +505,7 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 予定を追加するときは、日付を押して下の|To add an event, tap a date and then|添加日程时，点击日期后按下方的|일정을 추가하려면 날짜를 누르고 아래의
 「＋ この日に予定を追加」|"＋ Add event on this day"|“＋ 在这一天添加日程”|"＋ 이 날에 일정 추가"
 を押します。|.|。|를 누릅니다.
+予定を追加するときも、日付をダブルタップして|To add an event, double-tap a date and tap|添加日程时也双击日期，然后按|일정을 추가할 때도 날짜를 더블 탭하고
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

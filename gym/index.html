@@ -480,7 +480,8 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 .idst.ok{color:#2f7a5a;border-color:#2f7a5a;background:#effaf4}
 .idst.wait{color:#b7791f;border-color:#e0a83b;background:#fff8e6}
 .idst.none{color:#8a8478;border-color:#d6d0c6;background:#f6f3ee}
-.share-bar{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:12px 0 4px}
+.share-bar{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:14px 0 4px}
+.cal-below{margin-top:6px}
 .share-bar .sb-l{font-weight:900;font-size:14px;white-space:nowrap;margin-right:auto}
 .share-bar button{border:1.5px solid #06c755;background:#fff;color:#0a8a3e;font:inherit;font-weight:900;font-size:13px;border-radius:99px;padding:7px 10px;white-space:nowrap}
 .share-bar button:active{background:#e8faef}
@@ -525,7 +526,7 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 details.more summary{cursor:pointer;color:var(--muted);font-size:13px;margin:16px 2px 8px}
 /* manual */
 .hguide{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:#fff;text-decoration:none;border:1px solid #555;border-radius:99px;padding:4px 9px}
-@media (max-width:400px){.brand .bmei{display:none}.langbar{gap:3px}.langbar button{padding:4px 7px}.langbar .hreload{width:28px;height:28px;font-size:15px}.langbar .hreload + .hreq{margin-left:4px}.langbar .hreq{padding:4px 6px}}
+@media (max-width:400px){.brand .bmei{display:none}.langbar .lg-ic{display:none}.langbar{flex-wrap:nowrap}.langbar{gap:3px}.langbar button{padding:4px 7px}.langbar .hreload{width:28px;height:28px;font-size:15px}.langbar .hreload + .hreq{margin-left:4px}.langbar .hreq{padding:4px 6px}}
 @media (max-width:440px){.langbar{gap:4px}.langbar button{padding:4px 8px}.langbar .hreq{padding:4px 7px}.brand{gap:5px}.brand h1{font-size:17px}.brand .badge{padding:2px 6px;font-size:10px}.hguide,button.hguide{padding:4px 7px;font-size:11px}}
 @media (max-width:360px){.langbar button{padding:3px 6px;font-size:11px}.langbar .hreq{padding:3px 6px;font-size:11px}.brand h1{font-size:16px}.hguide,button.hguide{padding:3px 5px;font-size:10.5px}.blogo{width:26px;height:26px}}
 html[lang="en"] .brand h1,html[lang="ko"] .brand h1{font-size:17px}
@@ -2485,14 +2486,7 @@ function viewCalendar(){
   if(!state.calDay) state.calDay = today;
   const [y,mo] = state.calMonth.split("-").map(Number);
   const first = new Date(y, mo-1, 1), start = new Date(y, mo-1, 1 - first.getDay());
-  let h = `<div class="row" style="margin-top:22px"><button class="btn sm" data-act="cal-move" data-d="-1">◀</button><h2 class="sec" style="margin:0;flex:1;text-align:center">${y}年${mo}月</h2><button class="btn sm" data-act="cal-move" data-d="1">▶</button></div>${canShareCal()?`<div class="share-bar"><span class="sb-l">📤 予定を送る</span>${SHARE_RANGES.map(([n,l])=>`<button type="button" data-act="share-cal" data-n="${n}">${l}</button>`).join("")}</div>`:""}
-    <div class="row" style="justify-content:center;margin:8px 0 10px;gap:4px 10px;font-size:11px;color:var(--muted)">
-      ${CAL_FILTERS.map(([k,col])=>`<button type="button" class="cflt ${calShow(k)?"on":""}" data-act="cal-flt" data-k="${k}" style="--c:${col}"><i class="cbox">${calShow(k)?"✓":""}</i>${k}</button>`).join("")}
-      ${CAL_FILTERS.some(([k])=>!calShow(k))?`<button type="button" class="cflt all" data-act="cal-flt" data-k="*">全部表示</button>`:""}
-</div>
-    <div class="cal-hint">💡 日付を<b>ダブルタップ</b>すると、その日の予定を大きく表示します。${state.isAdmin?"予定を追加するときは、日付を押して下の<b>「＋ この日に予定を追加」</b>を押します。":""}</div>
-    <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b class="notranslate" translate="no">${(HRS_L[curLang()]||["平日"])[0]}</b><span>17:00〜21:00</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,"土"])[1]}</b><span>16:00〜 一斉練習</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,"日"])[2]}</b><span>定休日</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,0,"祝日"])[3]}</b><span>プロのみ（練習希望者要相談）<small class="bh-x">※日曜と重なる日は休み</small></span></div>
-      ${state.calMonth!==today.slice(0,7)?`<button class="btn sm" data-act="cal-today" style="padding:2px 8px;margin-left:6px">今日</button>`:""}</div>
+  let h = `<div class="row" style="margin-top:14px"><button class="btn sm" data-act="cal-move" data-d="-1">◀</button><h2 class="sec" style="margin:0;flex:1;text-align:center">${y}年${mo}月</h2>${state.calMonth!==today.slice(0,7)?`<button class="btn sm" data-act="cal-today" style="padding:4px 10px;margin-right:6px">今日</button>`:""}<button class="btn sm" data-act="cal-move" data-d="1">▶</button></div>
     <div class="cal">${(WD_L[curLang()]||WD).map((w,i)=>`<div class="cw notranslate ${i===0?"sun":i===6?"sat":""}" translate="no">${w}</div>`).join("")}`;
   for(let i=0;i<42;i++){
     const d = new Date(start); d.setDate(start.getDate()+i); const ds = ymd(d);
@@ -2510,7 +2504,14 @@ function viewCalendar(){
       <span class="cn notranslate" translate="no">${d.getDate()}</span>${tags.slice(0,3).join("")}${tags.length>3?`<span class="cmore">+${tags.length-3}</span>`:""}</button>`;
   }
   h += `</div>`;
-  h += dayDetailHtml(state.calDay);
+  h += `<div class="cal-below">${canShareCal()?`<div class="share-bar"><span class="sb-l">📤 予定を送る</span>${SHARE_RANGES.map(([n,l])=>`<button type="button" data-act="share-cal" data-n="${n}">${l}</button>`).join("")}</div>`:""}
+    <div class="row" style="justify-content:center;margin:8px 0 10px;gap:4px 10px;font-size:11px;color:var(--muted)">
+      ${CAL_FILTERS.map(([k,col])=>`<button type="button" class="cflt ${calShow(k)?"on":""}" data-act="cal-flt" data-k="${k}" style="--c:${col}"><i class="cbox">${calShow(k)?"✓":""}</i>${k}</button>`).join("")}
+      ${CAL_FILTERS.some(([k])=>!calShow(k))?`<button type="button" class="cflt all" data-act="cal-flt" data-k="*">全部表示</button>`:""}
+</div>
+    <div class="cal-hint">💡 日付を<b>ダブルタップ</b>すると、その日の予定を大きく表示します。${state.isAdmin?"予定を追加するときも、日付をダブルタップして<b>「＋ この日に予定を追加」</b>を押します。":""}</div>
+    <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b class="notranslate" translate="no">${(HRS_L[curLang()]||["平日"])[0]}</b><span>17:00〜21:00</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,"土"])[1]}</b><span>16:00〜 一斉練習</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,"日"])[2]}</b><span>定休日</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,0,"祝日"])[3]}</b><span>プロのみ（練習希望者要相談）<small class="bh-x">※日曜と重なる日は休み</small></span></div></div>
+    </div>`;   // カレンダーを一番上に。その日の予定はダブルタップで見る
   return h;
 }
 /* 選んだ日の予定（カレンダーの下と、ダブルタップの大きい表示で共通） */
@@ -3400,11 +3401,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=38"></script>
+<script src="i18n.js?v=39"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261209-3";
+  const APP_VER = "20261209-4";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
