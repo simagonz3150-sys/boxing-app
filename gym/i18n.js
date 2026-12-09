@@ -506,6 +506,9 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 「＋ この日に予定を追加」|"＋ Add event on this day"|“＋ 在这一天添加日程”|"＋ 이 날에 일정 추가"
 を押します。|.|。|를 누릅니다.
 予定を追加するときも、日付をダブルタップして|To add an event, double-tap a date and tap|添加日程时也双击日期，然后按|일정을 추가할 때도 날짜를 더블 탭하고
+💬 LINEで送る|💬 Send by LINE|💬 用LINE发送|💬 LINE으로 보내기
+持ち物・集合時間など|What to bring, meeting time, etc.|携带物品・集合时间等|준비물・집합 시간 등
+例：13:30にホテルのロビー集合。パスポートサイズの写真を持参|e.g. Meet in the hotel lobby at 13:30. Bring a passport-size photo|例：13:30在酒店大堂集合。携带护照尺寸照片|예: 13:30 호텔 로비 집합. 여권 사진 지참
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

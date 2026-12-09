@@ -492,6 +492,9 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 .msort select{font:inherit;font-size:14px;padding:7px 8px;border:1px solid var(--line);border-radius:10px;background:#fff;flex:1;min-width:150px}
 .msort .btn.on{opacity:.75}
 .tag.clsA{background:#b8860b;color:#fff}.tag.clsB{background:#5b6b7a;color:#fff}.tag.clsC{background:#8a6a4f;color:#fff}
+.line-row{margin-top:8px}
+.line-btn{background:#06c755!important;border-color:#06c755!important;color:#fff!important;font-weight:900}
+.wg-memo{margin-top:6px;background:#fff8e6;border-radius:10px;padding:8px 10px;font-size:14px;white-space:pre-wrap}
 .ph{overflow:hidden;display:block;padding:0;position:relative}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .mchip .mph{width:22px;height:22px;border-radius:50%;overflow:hidden;flex:none;display:block;position:relative}
@@ -2051,7 +2054,7 @@ const absentOf = date => state.cal.find(c=>c.id==="absent_"+date);
 const absentText = a => a.allDay ? "終日" : `${a.from||""}〜${a.to||""}`;
 /* 計量：試合の前日に自動で入れる（試合の編集で日付・時間・場所の変更、「計量なし」もできる） */
 function prevDay(ds){ const d = new Date(ds+"T00:00:00"); d.setDate(d.getDate()-1); return ymd(d); }
-function weighOf(e){ if(!e?.date || e.weigh?.none) return null; const w = e.weigh||{}; return {date: w.date || prevDay(e.date), time: w.time||"", place: w.place||"", mapQ: w.mapQ||""}; }
+function weighOf(e){ if(!e?.date || e.weigh?.none) return null; const w = e.weigh||{}; return {date: w.date || prevDay(e.date), time: w.time||"", place: w.place||"", mapQ: w.mapQ||"", memo: w.memo||""}; }
 function weighSheet(e){
   const w = e.weigh||{};
   openSheet(`<h3>⚖️ 計量</h3><p class="sub" style="margin-top:0">${esc(e.title||"試合")}（${esc(fmtDate(e.date))}）</p>
@@ -2059,6 +2062,7 @@ function weighSheet(e){
     <label class="f">場所<input id="wPlace" maxlength="80" value="${esc(w.place||"")}" placeholder="例：一宮総合体育館 会議室"></label>
     <label class="f">地図に出す場所 <small>違う場所が出るときは住所や正式名に直す</small><input id="wMapQ" maxlength="120" value="${esc(w.mapQ||w.place||"")}"></label>
     <div id="wMapPv">${mapEmbed(w.mapQ||w.place||"")}</div>
+    <label class="f">メモ <small>持ち物・集合時間など</small><textarea id="wMemo" rows="3" maxlength="500" style="font-size:16px" placeholder="例：13:30にホテルのロビー集合。パスポートサイズの写真を持参">${esc(w.memo||"")}</textarea></label>
     <label class="chk" style="margin:4px 0 12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="wNone" ${w.none?"checked":""}> 計量なし（カレンダーに出さない）</label>
     <div class="err" id="wErr"></div>
     <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="wSave">保存</button></div>`);
@@ -2068,7 +2072,7 @@ function weighSheet(e){
   $("#wMapQ").addEventListener("input", ()=>{ synced = $("#wMapQ").value === $("#wPlace").value; pv(); });
   $("#wSave").addEventListener("click", async ()=>{
     const place = $("#wPlace").value.trim(), mq = $("#wMapQ").value.trim();
-    const weigh = {date: $("#wDate").value===prevDay(e.date) ? "" : $("#wDate").value, time: $("#wTime").value, place, mapQ: mq && mq!==place ? mq : "", none: $("#wNone").checked};
+    const weigh = {date: $("#wDate").value===prevDay(e.date) ? "" : $("#wDate").value, time: $("#wTime").value, place, mapQ: mq && mq!==place ? mq : "", memo: $("#wMemo").value.trim(), none: $("#wNone").checked};
     try{ await updateDoc(doc(db,"events",e.id), {weigh}); closeSheet(); toast("保存しました"); }catch(err){ $("#wErr").textContent = errMsg(err); }
   });
 }
@@ -2524,13 +2528,13 @@ function dayDetailHtml(sel){
   const abs = calShow("会長不在") && absentOf(sel);
   if(abs) h += `<div class="card absent"><span class="ci-type" style="margin:0;color:#8a4fc7">👤 会長不在</span><span class="grow"><b>${esc(absentText(abs))}</b>${abs.note?`<div class="sub" style="margin:0">${esc(abs.note)}</div>`:""}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}</div>`;
   const list = items.filter(x=>x.kind!=="休み" && calShow(x.kind==="計量"?"試合":x.kind==="試合"||x.kind==="スパーリング"?x.kind:"イベント"));
-  h += list.length ? `<div class="list" style="margin-top:8px">${list.map(x=>{
+  h += list.length ? `<div class="list" style="margin-top:8px">${list.map((x,ii)=>addLineBtn((()=>{
       if(x.kind==="試合"){ const e=x.ev; return `<div class="card cal-item" style="border-left:5px solid var(--accent)"><div class="ci-type" style="color:var(--accent)">🥊 試合</div><div style="font-weight:900">${esc(e.title||"試合")}</div><div class="sub">${e.time?esc(e.time)+" 開始・":""}${esc(e.venue||"")}</div>
         ${boutsOf(e).length?`<div class="sub">${boutsOf(e).map(b=>esc((b.label?b.label+" ":"")+b.fighter)).join("<br>")}</div>`:""}
         ${streamsOf(e).length?`<div class="sub">📺 ${streamsOf(e).map(x=>x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name||"配信")}</a>`:esc(x.name)).join("・")}</div>`:""}
         <div class="admin-actions" style="justify-content:flex-start"><button class="btn sm" data-act="cal-goevent">試合予定で見る</button></div></div>`; }
       if(x.kind==="計量"){ const e=x.ev, w=x.w; return `<div class="card cal-item" style="border-left:5px dashed var(--accent)"><div class="ci-type" style="color:var(--accent)">⚖️ 計量${w.time?`<span class="ci-time">${esc(w.time)}</span>`:""}</div><div style="font-weight:900">${esc(e.title||"試合")}（${esc(fmtDate(e.date))}）の計量</div>
-        <div class="wg-info">${w.time?`<div>🕐 <b>${esc(w.time)}</b></div>`:""}${w.place?`<div>📍 <a href="${mapUrl(w.place)}" target="_blank" rel="noopener">${esc(w.place)}</a></div>${mapEmbed(w.mapQ||w.place)}`:""}${!w.time&&!w.place?`<div class="sub" style="margin:0">計量の時間・場所はまだ入っていません</div>`:""}</div>
+        <div class="wg-info">${w.time?`<div>🕐 <b>${esc(w.time)}</b></div>`:""}${w.place?`<div>📍 <a href="${mapUrl(w.place)}" target="_blank" rel="noopener">${esc(w.place)}</a></div>${mapEmbed(w.mapQ||w.place)}`:""}${w.memo?`<div class="wg-memo">📝 ${esc(w.memo)}</div>`:""}${!w.time&&!w.place?`<div class="sub" style="margin:0">計量の時間・場所はまだ入っていません</div>`:""}</div>
         ${boutsOf(e).length?`<div class="sub">${boutsOf(e).map(b=>esc(b.fighter)).join("<br>")}</div>`:""}
         <div class="sub" style="font-size:12px">試合の前日に自動で入っています。</div>
         <div class="admin-actions" style="justify-content:flex-start;flex-wrap:wrap">${can("events")?`<button class="btn sm primary" data-act="weigh-edit" data-id="${e.id}">${w.time||w.place?"✏️ 計量を編集":"✏️ 計量の時間・場所を入れる"}</button>`:""}<button class="btn sm" data-act="cal-day" data-d="${e.date}">試合の日を見る</button></div></div>`; }
@@ -2542,13 +2546,35 @@ function dayDetailHtml(sel){
         ${x.kind==="スパーリング"?`<div class="sub" style="margin:0">📍 ${esc(c.place||"松田ジム")}</div>`:""}
         ${x.kind==="スパーリング"?sparHtml(c):((c.memberIds||[]).length?`<div class="tags" style="margin-top:6px">${c.memberIds.map(mchip).join("")}</div>`:"")}
         ${c.memo?`<div class="sub">${esc(c.memo)}</div>`:""}
-        ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="cal-edit" data-id="${c.id}">編集</button><button class="btn sm danger" data-act="cal-del" data-id="${c.id}">削除</button></div>`:""}</div>`; }).join("")}</div>`
+        ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="cal-edit" data-id="${c.id}">編集</button><button class="btn sm danger" data-act="cal-del" data-id="${c.id}">削除</button></div>`:""}</div>`; })(), sel, ii)).join("")}</div>`
     : `<div class="empty" style="margin-top:8px">この日の予定はありません。</div>`;
   if(state.isAdmin) h += `<button type="button" class="btn primary addbar" style="margin-top:10px" data-act="cal-new-day" data-d="${sel}">＋ この日に予定を追加</button>`;
   if(canShareCal()) h += `<button type="button" class="btn addbar share-day" data-act="share-cal" data-n="1" data-d="${sel}">📤 この日の予定を送る</button>`;
   return h;
 }
 
+
+/* 1つの予定をLINEで送る（会長・トレーナー・プロ選手） */
+function addLineBtn(html, date, i){
+  if(!canShareCal()) return html;
+  const btn = `<div class="line-row"><button type="button" class="btn sm line-btn" data-act="item-line" data-d="${date}" data-i="${i}">💬 LINEで送る</button></div>`;
+  return html.replace(/<\/div>\s*$/, btn + "</div>");
+}
+function itemShareText(date, x){
+  const L = [`【松田ジム】${mdW(date)}`], mp = q => q ? mapUrl(q) : "";
+  const place = (p, q) => { if(!p) return; L.push(`📍 ${p}`); L.push(`🗺 ${mp(q||p)}`); };
+  if(x.kind==="試合"){ const e = x.ev; L.push(`🥊 試合：${e.title||"試合"}`); if(e.time) L.push(`🕐 ${e.time} 開始`); place(e.venue, e.mapQ);
+    boutsOf(e).forEach(b=>L.push(`・${(b.label?b.label+" ":"")+b.fighter}`)); streamsOf(e).forEach(s=>L.push(`📺 ${s.name||"配信"}${s.note?"（"+s.note+"）":""}${s.url?" "+s.url:""}`)); }
+  else if(x.kind==="計量"){ const e = x.ev, w = x.w; L.push(`⚖️ 計量（${e.title||"試合"} ${mdW(e.date)}）`); if(w.time) L.push(`🕐 ${w.time}`); place(w.place, w.mapQ);
+    if(w.memo) L.push(`📝 ${w.memo}`); const f = boutsOf(e).map(b=>b.fighter).filter(Boolean); if(f.length) L.push(`👊 ${f.join("、")}`); }
+  else if(x.kind==="締切"){ const c = x.c; L.push(`📮 出欠の回答期限：${c.title||c.label||"イベント"}（${mdW(c.date)}）`); L.push("アプリの「出欠」から回答してください。"); }
+  else { const c = x.c;
+    if(x.kind==="スパーリング"){ L.push(`🥊 スパーリング${c.title?"："+c.title:""}`); if(c.time) L.push(`🕐 ${c.time} 開始`); place(c.place||"松田ジム", c.mapQ);
+      (c.spars||[]).forEach(sp=>{ const a = spName(sp); const os = (sp.opponents||[]).map(o=>`${spName(o)}${o.rounds?"("+o.rounds+"R)":""}`).filter(Boolean); if(a) L.push(`・${a}${os.length?" vs "+os.join("・"):""}`); }); }
+    else { L.push(`📌 ${c.label||c.title||c.type||"予定"}${c.label&&c.title&&c.title!==c.label?"："+c.title:""}`); if(c.time) L.push(`🕐 ${c.time}`); place(c.place, c.mapQ); }
+    if(c.memo) L.push(`📝 ${c.memo}`); }
+  return L.join("\n");
+}
 /* 他のジムの相手：過去のスパーリングから履歴を作る（ジムごと・名前順） */
 function oppHistory(){
   const map = new Map();
@@ -3135,7 +3161,7 @@ function eventForm(e){
     });
     const data = { date:$("#eDate").value, time:$("#eTime").value, title:$("#eTitle").value.trim(), venue:$("#eVenue").value.trim(),
       bouts:$("#eBouts").value.trim(), assignments, memo:$("#eMemo").value.trim(),
-      weigh: {date:$("#eWDate").value, time:$("#eWTime").value, place:$("#eWPlace").value.trim(), mapQ: ($("#eWPlace").value.trim()===(e.weigh?.place||"")) ? (e.weigh?.mapQ||"") : "", none:$("#eWNone").checked},
+      weigh: {memo: e.weigh?.memo||"", date:$("#eWDate").value, time:$("#eWTime").value, place:$("#eWPlace").value.trim(), mapQ: ($("#eWPlace").value.trim()===(e.weigh?.place||"")) ? (e.weigh?.mapQ||"") : "", none:$("#eWNone").checked},
       streams: $("#eStreams").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{ const p = l.split(/[｜|]/).map(x=>x.trim()); let name=p[0]||"", url=p[1]||"", note=p.slice(2).join(" ");
         if(/^https?:\/\//.test(name) && !url){ url=name; name=""; } if(url && !/^https?:\/\//.test(url)){ note=[url,note].filter(Boolean).join(" "); url=""; } return {name, url, note}; }) };
     if(!data.date){ $("#eErr").textContent="日付を入れてください"; return; }
@@ -3239,6 +3265,8 @@ document.addEventListener("click", async e=>{
       $("#rpSave").addEventListener("click", async ()=>{ try{ await updateDoc(doc(db,"requests",id), {reply: $("#rpTx").value.trim(), status: r.status==="new" ? "doing" : r.status}); closeSheet(); toast("返信しました"); }catch(e){ $("#rpErr").textContent = errMsg(e); } }); break; }
     case "cal-new": calForm({date: state.calDay}); break;
     case "msort-def": try{ localStorage.setItem("mbgMemberSort", state.memberSort); }catch(_){} toast("この並びを、いつもの並びにしました"); render(); break;
+    case "item-line": { const d = t.dataset.d, list = dayItems(d).filter(x=>x.kind!=="休み" && calShow(x.kind==="計量"?"試合":x.kind==="試合"||x.kind==="スパーリング"?x.kind:"イベント")); const x = list[Number(t.dataset.i)];
+      if(x) window.open("https://line.me/R/share?text=" + encodeURIComponent(itemShareText(d, x)), "_blank"); break; }
     case "share-cal": { const d = t.dataset.d || state.calDay || todayStr(); if(state.calZoom){ state.calZoom = ""; render(); } shareSheet(d, Number(t.dataset.n)||7); break; }
     case "cal-new-day": { const d = t.dataset.d; state.calDay = d; state.calZoom = ""; render(); calForm({date: d}); break; }
     case "cal-hours": calForm({date: state.calDay}, {hoursOnly:true}); break;
@@ -3401,11 +3429,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=39"></script>
+<script src="i18n.js?v=40"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261209-4";
+  const APP_VER = "20261209-5";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
