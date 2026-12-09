@@ -2288,6 +2288,7 @@ function dayLines(date, withHours){
   if(withHours){ const h = effHours(date);
     if(h.closed) L.push(`🚪 休み${h.note && h.note!=="休み" ? "（"+h.note+"）" : ""}`);
     else { const r = (h.ranges||[]).filter(r=>r.from||r.to).map(r=>`${r.from||""}〜${r.to||""}`).join("・"); if(r || h.note) L.push(`🕐 ${[r, h.note].filter(Boolean).join(" ")}`); } }
+  { const ab = absentOf(date); if(ab) L.push(`👤 会長不在 ${absentText(ab)}${ab.note?"（"+ab.note+"）":""}`); }
   dayItems(date).forEach(x=>{
     if(x.kind==="試合"){ const e = x.ev; L.push(`🥊 試合 ${[e.time?e.time+"開始":"", (e.title||"試合") + (e.venue?"（"+e.venue+"）":"")].filter(Boolean).join(" ")}`); return; }
     if(x.kind==="計量"){ L.push(`⚖️ 計量 ${[x.w.time, x.w.place, "（"+(x.ev.title||"試合")+"）"].filter(Boolean).join(" ")}`); return; }
@@ -2309,22 +2310,115 @@ function shareData(start, days, withHours){
   return {out, span, body};
 }
 function shareText(tpl, sd){ return tpl.replace(/\{期間\}/g, sd.span).replace(/\{予定\}/g, sd.body).replace(/\{今日\}/g, mdW(todayStr())); }
-/* 予定表の画像（文字が読めればよいので軽め） */
-async function shareImage(sd, title){
-  const W = 720, pad = 28, lh = 30, font = '"Hiragino Sans","Noto Sans JP",sans-serif';
-  const rows = []; sd.out.forEach(o=>{ rows.push({h:true, t:mdW(o.d), d:o.d}); o.L.forEach(t=>rows.push({t})); });
-  if(!rows.length) rows.push({t:"（予定はありません）"});
-  const c = document.createElement("canvas"), x = c.getContext("2d");
-  x.font = `20px ${font}`;
-  const wrap = t => { const out = []; let line = ""; for(const ch of t){ if(x.measureText(line+ch).width > W-pad*2-20){ out.push(line); line = "　"+ch; } else line += ch; } out.push(line); return out; };
-  const lines = []; rows.forEach(r=>{ if(r.h) lines.push(r); else wrap(r.t).forEach(t=>lines.push({t})); });
-  const H = 120 + lines.reduce((s,r)=>s + (r.h ? lh+16 : lh), 0) + 30;
-  c.width = W; c.height = H; x.fillStyle = "#f4f1ec"; x.fillRect(0,0,W,H);
-  x.fillStyle = "#141414"; x.fillRect(0,0,W,86); x.fillStyle = "#fff"; x.font = `bold 28px ${font}`; x.fillText("松田ジム　予定表", pad, 44); x.font = `18px ${font}`; x.fillStyle = "#ffd27a"; x.fillText(title, pad, 72);
-  let y = 120;
-  lines.forEach(r=>{ if(r.h){ y += 10; const d = new Date(r.d+"T00:00:00").getDay(); x.fillStyle = d===0 ? "#c62828" : d===6 ? "#2a6fdb" : "#1b1915"; x.fillRect(pad, y-22, 6, 28); x.font = `bold 22px ${font}`; x.fillText(r.t, pad+16, y); y += lh+6; }
-    else { x.fillStyle = "#1b1915"; x.font = `20px ${font}`; x.fillText(r.t, pad+16, y); y += lh; } });
-  return await new Promise(res=>c.toBlob(b=>res(b), "image/jpeg", 0.72));
+/* 予定表の画像（松田ジム風。1日〜2週間は時間つき、1ヶ月は月の表） */
+const IMG_COL = {試合:"#c62828",計量:"#e8590c",スパーリング:"#2a6fdb",イベント:"#1f7a4d",休み:"#8f897e",会長不在:"#8a4fc7",祝日プロのみ:"#d98b1a",締切:"#2f9e6b"};
+const IMG_EMO = {試合:"🥊",計量:"⚖️",スパーリング:"🤜",イベント:"🎉",休み:"🚪",会長不在:"👤",祝日プロのみ:"🎌",締切:"⏰"};
+const IMG_F = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Apple Color Emoji","Noto Color Emoji",sans-serif';
+const tmin = t => { const m = (t||"").match(/(\d{1,2}):(\d{2})/); return m ? (+m[1])*60 + (+m[2]) : null; };
+const tEnd = t => { const m = (t||"").match(/[〜~\-]\s*(\d{1,2}):(\d{2})/); return m ? (+m[1])*60 + (+m[2]) : null; };
+const mm2 = n => `${Math.floor(n/60)}:${String(n%60).padStart(2,"0")}`;
+/* 1日分を画像用の予定に（k:種類 t:名前 s/e:開始・終了の分 sub:補足） */
+function imgItems(date){
+  const out = [], push = (k, t, s, e, sub, dur)=>{ if(s!==null && (e===null || e<=s)) e = s + dur; out.push({k, t, s, e, sub}); };
+  const h = effHours(date);
+  const sunBase = h.base && new Date(date+"T00:00:00").getDay()===0;   // 毎週の日曜（定休日）は出さない
+  if(h.closed && !sunBase) push("休み", h.note && h.note!=="休み" ? `休み（${h.note}）` : "休み", null, null, "");
+  else if(h.holiday) push("祝日プロのみ", "祝日プロのみ", null, null, "");
+  const ab = absentOf(date); if(ab) push("会長不在", "会長不在", ab.allDay ? null : tmin(ab.from), ab.allDay ? null : tmin(ab.to), ab.note||"", 120);
+  dayItems(date).forEach(x=>{
+    if(x.kind==="試合"){ const e = x.ev; push("試合", e.title||"試合", tmin(e.time), null, e.venue||"", 240); return; }
+    if(x.kind==="計量"){ push("計量", "計量", tmin(x.w.time), null, x.w.place||"", 60); return; }
+    if(x.kind==="締切"){ push("締切", `〆${x.c.label||x.c.title||"イベント"}の出欠`, null, null, ""); return; }
+    const c = x.c, t = c.type||"その他";
+    if(t==="スパーリング"){ const ps = (c.spars||[]).map(sp=>{ const a = spName(sp); const os = (sp.opponents||[]).map(o=>`${spName(o)}${o.rounds?"("+o.rounds+"R)":""}`).filter(Boolean); return a ? a + (os.length ? " vs " + os.join("・") : "") : ""; }).filter(Boolean);
+      push("スパーリング", "スパーリング", tmin(c.time), tEnd(c.time), ps.join(" / "), 90); return; }
+    const k = t==="休み" ? "休み" : t==="祝日プロのみ" ? "祝日プロのみ" : "イベント";
+    push(k, c.label || c.title || t, tmin(c.time), tEnd(c.time), [c.label && c.title && c.title!==c.label ? c.title : "", c.place && c.place!=="松田ジム" ? c.place : ""].filter(Boolean).join(" "), 120);
+  });
+  return out;
+}
+let _logo = null;
+const loadLogo = () => _logo || (_logo = new Promise(res=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = ()=>res(null); i.src = "icon-192.png"; }));
+function irr(x,X,Y,W,H,r){ x.beginPath(); x.moveTo(X+r,Y); x.arcTo(X+W,Y,X+W,Y+H,r); x.arcTo(X+W,Y+H,X,Y+H,r); x.arcTo(X,Y+H,X,Y,r); x.arcTo(X,Y,X+W,Y,r); x.closePath(); }
+function ifit(x,t,w){ if(x.measureText(t).width<=w) return t; while(t.length && x.measureText(t+"…").width>w) t = t.slice(0,-1); return t+"…"; }
+function iwrap(x,t,w,max){ const out = []; let line = ""; for(const ch of t){ if(x.measureText(line+ch).width>w){ out.push(line); line = ch; if(out.length>=max) return out; } else line += ch; } if(line) out.push(line); return out.slice(0,max); }
+function imgHeader(x, W, logo, title, sub){
+  x.fillStyle = "#141414"; x.fillRect(0,0,W,100); x.fillStyle = "#d22d2d"; x.fillRect(0,100,W,5);
+  if(logo){ x.save(); irr(x,22,18,64,64,14); x.clip(); x.drawImage(logo,22,18,64,64); x.restore(); }
+  x.textAlign = "left"; x.fillStyle = "#fff"; x.font = `bold 30px ${IMG_F}`; x.fillText(title, logo?102:24, 50);
+  x.fillStyle = "#ffd27a"; x.font = `bold 19px ${IMG_F}`; x.fillText(sub, logo?102:24, 80);
+}
+function imgFooter(x, W, y){ x.fillStyle = "#8a8478"; x.font = `13px ${IMG_F}`; x.textAlign = "right"; x.fillText("MBGアプリ", W-14, y); x.textAlign = "left"; }
+const IMG_WD = ["日","月","火","水","木","金","土"];
+function drawTimeGrid(x, Y0, W, dates, H0, H1){
+  const today = todayStr(), gutter = 56, cw = (W-gutter-8)/dates.length, rowH = dates.length===1 ? 52 : 46, big = dates.length===1;
+  const items = dates.map(imgItems);
+  x.textAlign = "center";
+  dates.forEach((ds,i)=>{ const dt = new Date(ds+"T00:00:00"), dw = dt.getDay(), cx = gutter + cw*i + cw/2, isT = ds===today;
+    x.fillStyle = isT ? "#d22d2d" : dw===0 ? "#c62828" : dw===6 ? "#2a6fdb" : "#6b6459"; x.font = `bold 15px ${IMG_F}`; x.fillText(IMG_WD[dw] + (big?`曜日`:""), cx, Y0+18);
+    if(isT){ x.fillStyle = "#d22d2d"; x.beginPath(); x.arc(cx, Y0+44, 19, 0, Math.PI*2); x.fill(); x.fillStyle = "#fff"; } else x.fillStyle = dw===0 ? "#c62828" : dw===6 ? "#2a6fdb" : "#1b1915";
+    x.font = `bold 24px ${IMG_F}`; x.fillText(dt.getDate(), cx, Y0+53); });
+  const ay = Y0+72, allRows = Math.max(0, ...items.map(l=>l.filter(it=>it.s===null).length));
+  x.textAlign = "left";
+  items.forEach((l,i)=>l.filter(it=>it.s===null).forEach((it,j)=>{ const bx = gutter+cw*i+2, by = ay+j*26; x.fillStyle = IMG_COL[it.k]||"#1f7a4d"; irr(x,bx,by,cw-4,23,5); x.fill(); x.fillStyle = "#fff"; x.font = `bold 13px ${IMG_F}`; x.fillText(ifit(x,(IMG_EMO[it.k]||"")+it.t,cw-14), bx+5, by+16); }));
+  const gy = ay + allRows*26 + (allRows?8:0), gh = (H1-H0)*rowH;
+  x.fillStyle = "#fff"; irr(x,gutter,gy,W-gutter-8,gh,10); x.fill();
+  dates.forEach((ds,i)=>{ if(new Date(ds+"T00:00:00").getDay()===0){ x.fillStyle = "#f6eeee"; x.fillRect(gutter+cw*i, gy, cw, gh); } });
+  x.fillStyle = "#d22d2d"; x.fillRect(0, gy-1, W, 2);
+  for(let h=H0; h<=H1; h++){ const y = gy+(h-H0)*rowH; x.fillStyle = "#ebe6de"; x.fillRect(gutter, y, W-gutter-8, 1); if(h<H1){ x.fillStyle = "#8a8478"; x.font = `bold 12px ${IMG_F}`; x.textAlign = "right"; x.fillText(`${h}:00`, gutter-8, y+5); x.textAlign = "left"; } }
+  x.fillStyle = "#ebe6de"; dates.forEach((_,i)=>x.fillRect(gutter+cw*i, gy, 1, gh));
+  items.forEach((l,i)=>{ const ts = l.filter(it=>it.s!==null);
+    ts.forEach((it,j)=>{ const s = Math.max(it.s, H0*60), e = Math.max(s+30, Math.min(it.e, H1*60));
+      const bw = (cw-4)/ts.length, bx = gutter+cw*i+2+bw*j, by = gy+(s-H0*60)/60*rowH+1, bh = Math.max(24, (e-s)/60*rowH-2);
+      x.fillStyle = IMG_COL[it.k]||"#1f7a4d"; irr(x,bx,by,bw-2,bh,6); x.fill(); x.fillStyle = "#fff";
+      const pad = 5, tw = bw-2-pad*2, lh = big?22:16, maxL = Math.max(1, Math.floor((bh-6)/lh));
+      x.font = `bold ${big?18:13}px ${IMG_F}`; const lines = iwrap(x, (IMG_EMO[it.k]||"")+it.t, tw, 2).map(t=>[t,true]);
+      x.font = `${big?15:11}px ${IMG_F}`; iwrap(x, [`${mm2(it.s)}〜${mm2(it.e)}`, it.sub].filter(Boolean).join(big?"　":" "), tw, 4).forEach(t=>lines.push([t,false]));
+      let ly = by + (big?22:16); lines.slice(0,maxL).forEach(([t,b])=>{ x.font = b ? `bold ${big?18:13}px ${IMG_F}` : `${big?15:11}px ${IMG_F}`; x.fillText(t, bx+pad, ly); ly += lh; });
+    }); });
+  return gy + gh;
+}
+function drawMonthGrid(x, top, W, ym){
+  const today = todayStr(), [Y,M] = ym.split("-").map(Number), first = new Date(Y,M-1,1), start = new Date(Y,M-1,1-first.getDay());
+  const rows = Math.ceil((first.getDay()+new Date(Y,M,0).getDate())/7), cw = (W-16)/7, ch = 118;
+  x.fillStyle = "#1b1915"; x.font = `bold 22px ${IMG_F}`; x.textAlign = "left"; x.fillText(`${Y}年${M}月`, 14, top-34);
+  x.fillStyle = "#fff"; irr(x,8,top-24,W-16,rows*ch+24,12); x.fill();
+  x.textAlign = "center"; IMG_WD.forEach((w,i)=>{ x.fillStyle = i===0 ? "#c62828" : i===6 ? "#2a6fdb" : "#6b6459"; x.font = `bold 15px ${IMG_F}`; x.fillText(w, 8+cw*i+cw/2, top-6); });
+  for(let r=0;r<rows;r++) for(let c=0;c<7;c++){ const d = new Date(start); d.setDate(start.getDate()+r*7+c); const ds = ymd(d), X = 8+cw*c, Yy = top+r*ch, out = d.getMonth()!==M-1;
+    if(c===0){ x.fillStyle = "#fbf3f3"; x.fillRect(X,Yy,cw,ch); }
+    x.fillStyle = "#ebe6de"; x.fillRect(X,Yy,cw,1); if(c) x.fillRect(X,Yy,1,ch);
+    const isT = ds===today; if(isT){ x.fillStyle = "#d22d2d"; x.beginPath(); x.arc(X+cw/2,Yy+18,14,0,Math.PI*2); x.fill(); }
+    x.fillStyle = isT ? "#fff" : out ? "#c9c2b8" : c===0 ? "#c62828" : c===6 ? "#2a6fdb" : "#1b1915"; x.font = `bold 15px ${IMG_F}`; x.fillText(d.getDate(), X+cw/2, Yy+23);
+    if(out) continue;
+    const its = imgItems(ds);
+    x.textAlign = "left";
+    its.slice(0,3).forEach((it,i)=>{ const yy = Yy+38+i*25; x.fillStyle = IMG_COL[it.k]||"#1f7a4d"; irr(x,X+3,yy,cw-6,22,5); x.fill(); x.fillStyle = "#fff"; x.font = `bold 12px ${IMG_F}`; x.fillText(ifit(x,(IMG_EMO[it.k]||"")+it.t,cw-12), X+6, yy+16); });
+    x.textAlign = "center";
+    if(its.length>3){ x.fillStyle = "#6b6459"; x.font = `12px ${IMG_F}`; x.fillText(`他${its.length-3}件`, X+cw/2, Yy+ch-6); }
+  }
+  x.textAlign = "left";
+  return top + rows*ch;
+}
+async function shareImage(start, days, span){
+  const W = 720, logo = await loadLogo(), c = document.createElement("canvas"), x = c.getContext("2d");
+  c.width = W; c.height = 4000; x.fillStyle = "#f4f1ec"; x.fillRect(0,0,W,c.height);
+  let y;
+  if(days >= 28){
+    const months = []; for(let i=0;i<days;i++){ const ym = ymdAdd(start,i).slice(0,7); if(!months.includes(ym)) months.push(ym); }
+    const est = 130 + months.length*(6*118+90); c.height = est; x.fillStyle = "#f4f1ec"; x.fillRect(0,0,W,est);
+    imgHeader(x, W, logo, "松田ジム　予定表", span);
+    y = 150; months.forEach(ym=>{ y = drawMonthGrid(x, y+44, W, ym) + 30; });
+  }else{
+    const dates = Array.from({length:days}, (_,i)=>ymdAdd(start,i));
+    let H0 = 8, H1 = 22; dates.forEach(d=>imgItems(d).forEach(it=>{ if(it.s!==null){ H0 = Math.min(H0, Math.floor(it.s/60)); H1 = Math.max(H1, Math.ceil(it.e/60)); } })); H1 = Math.min(H1, 24);
+    const weeks = []; for(let i=0;i<dates.length;i+=7) weeks.push(dates.slice(i,i+7));
+    const est = 130 + weeks.length*(72+4*26+(H1-H0)*(days===1?52:46)+60); c.height = est; x.fillStyle = "#f4f1ec"; x.fillRect(0,0,W,est);
+    imgHeader(x, W, logo, "松田ジム　予定表", span + "の予定");
+    y = 122; weeks.forEach(w=>{ y = drawTimeGrid(x, y, W, w, H0, H1) + 30; });
+  }
+  imgFooter(x, W, y-8);
+  const img = x.getImageData(0,0,W,Math.ceil(y)); c.height = Math.ceil(y); x.putImageData(img,0,0);
+  return await new Promise(res=>c.toBlob(b=>res(b), "image/jpeg", 0.75));
 }
 function shareSheet(start, days){
   start = start || state.calDay || todayStr(); days = days || 7;
@@ -2361,7 +2455,7 @@ function shareSheet(start, days){
     if(!withImg){ window.open("https://line.me/R/share?text=" + encodeURIComponent(text), "_blank"); return; }
     $("#shSend").disabled = true;
     try{
-      const sd = shareData(start, days, withHours); const blob = await shareImage(sd, sd.span);
+      const sd = shareData(start, days, withHours); const blob = await shareImage(start, days, sd.span);
       const file = new File([blob], `matsuda_yotei_${start}.jpg`, {type:"image/jpeg"});
       if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], text}); }
       else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
@@ -3296,7 +3390,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261209-1";
+  const APP_VER = "20261209-2";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
