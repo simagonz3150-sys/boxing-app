@@ -2386,7 +2386,7 @@ function createSeatMap(root, opts = {}){
     <p class="sm-hint">「く12」「西 あ 15」「特別席 3」や、登録した名前で探せます。見つかった席が光ります。</p>
     <div class="sm-res"></div>
     <div class="sm-zoom"><button type="button" class="sm-all">🔍 全体</button><button type="button" class="sm-zo">－</button><button type="button" class="sm-zi">＋</button></div>
-    <div class="sm-w"><div class="sm-in"><svg viewBox="-460 -460 920 920"></svg></div></div>
+    <div class="sm-w"><div class="sm-in"><svg viewBox="-505 -505 1010 1010"></svg></div></div>
     <div class="sm-leg">${Object.values(L.classes).map(([n,c])=>`<span><i style="background:${c}"></i>${esc(n)}</span>`).join("")}<span>● 名前を登録した席</span></div>
     <div class="sm-list"></div><div class="sm-pop"></div>`;
   const $ = s => root.querySelector(s), svg = $("svg"), W = $(".sm-w"), IN = $(".sm-in"), POP = $(".sm-pop");
@@ -2408,7 +2408,8 @@ function createSeatMap(root, opts = {}){
         seats.push({id, label:`${sd.k} ${kn}列 ${n}番`, sp:false, side:sd.k, row:kn, n, g, el: el("rect",{x:xOf(n)+.5,y,width:SW-1,height:SH-1,class:"seat",fill:col(c),"data-id":id},g)}); } }); });
   });
   const pos = {0:[0,425],180:[0,-425],90:[-425,0],270:[425,0]};
-  L.sides.forEach(sd=>{ const [x,y] = pos[sd.rot]||[0,0]; el("rect",{x:x-34,y:y-28,width:68,height:56,rx:14,fill:"#1b1915"}); el("text",{x,y:y+15,"text-anchor":"middle","font-size":44,"font-weight":900,fill:"#fff"}).textContent = sd.k; });
+  L.sides.forEach(sd=>{ const [x,y] = pos[sd.rot]||[0,0]; const lg = el("g",{class:"sm-side","data-side":sd.k,style:"cursor:pointer"});
+    el("rect",{x:x-40,y:y-32,width:80,height:64,rx:16,fill:"#1b1915"},lg); el("text",{x,y:y+16,"text-anchor":"middle","font-size":46,"font-weight":900,fill:"#fff"},lg).textContent = sd.k; });
   const byId = Object.fromEntries(seats.map(s=>[s.id, s]));
   /* --- 名前の印と一覧 --- */
   function drawNames(){
@@ -2464,6 +2465,13 @@ function createSeatMap(root, opts = {}){
   svg.addEventListener("click", e=>{ const id = e.target.getAttribute && e.target.getAttribute("data-id"); if(!id) return; const s = byId[id]; openPop(s); if(names[id]) focus(s); });
   $(".sm-list").addEventListener("click", e=>{ const b = e.target.closest("[data-go]"); if(!b) return; const s = byId[b.dataset.go]; $(".sm-q").value = names[s.id]; search(names[s.id]); openPop(s); focus(s); });
   $(".sm-q").addEventListener("input", e=>search(e.target.value));
+  /* 方角を押すと、その方角の席を拡大して真ん中に表示 */
+  svg.addEventListener("click", e=>{ const g = e.target.closest(".sm-side"); if(!g) return;
+    const list = seats.filter(x=>x.side===g.dataset.side && !x.sp); if(!list.length) return;
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; list.forEach(x=>{ const r = x.el.getBoundingClientRect(); x0=Math.min(x0,r.left); y0=Math.min(y0,r.top); x1=Math.max(x1,r.right); y1=Math.max(y1,r.bottom); });
+    const cx = (x0+x1)/2, cy = (y0+y1)/2;
+    const near = list.reduce((b,x)=>{ const r = x.el.getBoundingClientRect(), d = (r.left+r.width/2-cx)**2 + (r.top+r.height/2-cy)**2; return !b || d<b.d ? {x, d} : b; }, null).x;
+    POP.style.display = "none"; setZ(2.3); focus(near); });
   const reset = ()=>{ $(".sm-q").value = ""; search(""); POP.style.display = "none"; root.querySelectorAll(".sel").forEach(e=>e.classList.remove("sel")); showAll(); };
   $(".sm-clr").addEventListener("click", reset);
   $(".sm-res").addEventListener("click", e=>{
