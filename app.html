@@ -60,6 +60,12 @@
   @media (max-width:699px){ .pvwrap{position:sticky;top:-1px;z-index:5;background:#fff;padding:6px 0;box-shadow:0 6px 8px -8px rgba(0,0,0,.3)} .payedit .envprev{height:40vh;width:auto} }
   .mini-g{flex:none;border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:99px;padding:8px 12px;font-size:13px;font-weight:700}
   .mini-g.done{background:#e3f3e8;color:#1e6b3a;border-color:transparent}
+  .smfull{position:fixed;inset:0;z-index:1000;background:#f4f2ee;margin:0 !important;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px);display:flex;flex-direction:column;overflow:hidden}
+  .smfull .sm-hint,.smfull .sm-list,.smfull .sm-leg{display:none !important}
+  .smfull .sm-bar{padding-right:150px}
+  .smfull .sm-w{flex:1;max-height:none !important;min-height:0}
+  .smfull .sm-in svg[style*="100%"]{max-width:calc(100dvh - 150px);margin:0 auto;display:block}
+  #smFullX{position:fixed;z-index:1001;top:calc(env(safe-area-inset-top) + 8px);right:10px;height:40px;padding:0 14px;border-radius:12px;border:0;background:#1b1915;color:#fff;font-weight:800;font-size:14px}
   .ovbox{background:#faf9f6;border:1px solid var(--line);border-radius:14px;padding:12px}
   .cpbox{margin:4px 0 12px}
   .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
@@ -2242,6 +2248,7 @@ function openSeatMap(){
   openSheet(`<h2>💺 座席表 <span class="muted" style="font-weight:400;font-size:13px">${esc(window.SeatMapKit.LAYOUTS[lay].name)}</span></h2>
     <div class="muted" style="font-size:12px;line-height:1.6">自分のチケットの座席は名前つきで表示されます（変更はチケットの入力画面から）。<br>それ以外の席も、席をタップ（または検索）して名前を登録できます。</div>
     <div class="sec"><label>座席挨拶</label><div class="chips" id="smG">${smGreetChips()}</div></div>
+    <button class="btn ghost" style="margin-top:8px;background:#fff;border:1px solid var(--line)" onclick="smFull(true)">⛶ 座席表を全画面で見る</button>
     <div id="smapBox" style="margin-top:8px"></div>
     <div class="sec"><label>座席挨拶をしたら押す</label><div id="smPeople">${smPeopleHTML()}</div></div>
     ${unknown.length ? `<div class="muted" style="font-size:12px;margin-top:8px;color:var(--accent)">※ 座席表で見つからなかった番号：${unknown.map(esc).join('、')}</div>` : ''}`);
@@ -2265,6 +2272,16 @@ function smRefresh(){
   SM.setNames(seatNames(S.eventId, SMG).names);
   $('#smG').innerHTML = smGreetChips(); $('#smPeople').innerHTML = smPeopleHTML();
 }
+function smFull(on){
+  const box = $('#smapBox'); if (!box) return;
+  box.classList.toggle('smfull', on);
+  on ? box.setAttribute('data-smap-scroll', '') : box.removeAttribute('data-smap-scroll');
+  let x = $('#smFullX');
+  if (on && !x) { x = document.createElement('button'); x.id = 'smFullX'; x.textContent = '✕ 全画面を閉じる'; x.onclick = () => smFull(false); document.body.appendChild(x); }
+  if (!on && x) x.remove();
+  document.body.style.overflow = on ? 'hidden' : '';
+  const all = box.querySelector('.sm-all'); if (all) all.click();   // 全体表示から始める
+}
 function setSmGreet(k){ SMG = k; smRefresh(); }
 function smGreet(kind, key){
   if (kind === 'ticket') toggleFlag(key, 'seatGreet');
@@ -2273,7 +2290,7 @@ function smGreet(kind, key){
   smRefresh();
 }
 function openSheet(html){ $('#sheet').removeAttribute('data-smap-scroll'); $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#ov').classList.add('open'); $('#sheet').scrollTop = 0; }
-function closeSheet(){ $('#ov').classList.remove('open'); if (S.tab === 'sponsors') render(); }
+function closeSheet(){ if ($('#smFullX')) smFull(false); $('#ov').classList.remove('open'); if (S.tab === 'sponsors') render(); }
 $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeSheet(); });
 function armDelete(btn, fn){
   if (btn.classList.contains('armed')) return fn();
