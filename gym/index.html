@@ -788,7 +788,7 @@ function startData(){
   dataUnsubs.push(onSnapshot(collection(db,"rsvp"), snap=>{ state.rsvp = snap.docs.map(d=>({id:d.id,...d.data()})); if(state.tab==="calendar"||state.tab==="rsvp") render(); }, ()=>{}));
   dataUnsubs.push(onSnapshot(collection(db,"events"), snap=>{
     state.events = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.time||"").localeCompare(b.time||""));
-    state.ready.events = true; render();
+    state.ready.events = true; render(); refreshSeats();
   }, e=>{ state.ready.events = true; render(); }));
   dataUnsubs.push(onSnapshot(collection(db,"support"), snap=>{
     const cfg = snap.docs.find(d=>d.id==="_config")?.data() || {};
@@ -1420,7 +1420,7 @@ function eventCard(e, past){
     <div class="ev-year">${esc((e.date||"").slice(0,4))}年${past?`<span class="endtag">終了</span>`:""}</div>
     <div class="ev-date"><b>${esc(fmtDate(e.date).replace(/^\d+年/,""))}</b><span class="grow"></span>
       <button class="evbtn" data-act="open-tickets" data-id="${e.id}">🎫 チケット${ticketCount(e)?`<em>${ticketCount(e)}</em>`:""}</button>
-      <button class="evbtn" data-act="open-support" data-id="${e.id}">👥 サポート${evSupport(e.id).length?`<em>${evSupport(e.id).length}</em>`:""}</button></div>
+      <button class="evbtn" data-act="open-support" data-id="${e.id}">👥 サポート${evSupport(e.id).length?`<em>${evSupport(e.id).length}</em>`:""}</button>${seatLayoutOf(e)?`<button class="evbtn" data-act="open-seats" data-id="${e.id}">💺 座席表</button>`:""}</div>
     ${e.time?`<div class="sub" style="margin-top:2px">${esc(e.time)} 開始</div>`:""}
     <div class="ev-title">${esc(e.title||"試合")}</div>
     ${(()=>{ const w = weighOf(e); return w ? `<div class="sub ev-weigh">⚖️ 計量 <b>${esc(fmtDate(w.date).replace(/^\d+年/,""))}</b>${w.time?" "+esc(w.time):""}${w.place?`・<a href="${mapUrl(w.place)}" target="_blank" rel="noopener">${esc(w.place)}</a>`:""}${can("events")?` <button class="btn sm" style="padding:2px 8px;font-size:12px" data-act="weigh-edit" data-id="${e.id}">編集</button>`:""}</div>` : ""; })()}
@@ -2554,6 +2554,24 @@ function dayDetailHtml(sel){
 }
 
 
+
+/* ===== 座席表（seatmap.js を使う。名前は試合のデータ（events の seatNames）に保存して共有） ===== */
+const SEAT_LAYOUTS = [["ichinomiya","一宮総合体育館"]];
+/* 座席表：試合の編集で選んだもの。まだ選んでいなければ会場名から自動で */
+const seatLayoutOf = e => e.seatLayout !== undefined ? e.seatLayout : (/一宮総合体育館/.test(e.venue||"") ? "ichinomiya" : "");
+let seatSM = null, seatEv = "";
+async function openSeats(e){
+  openSheet(`<h3>💺 座席表</h3><p class="sub" style="margin-top:0">${esc(e.title||"試合")}（${esc(fmtDate(e.date))}）</p><div id="smBox"><div class="loading">読み込み中…</div></div>`);
+  $("#sheet").setAttribute("data-smap-scroll","");
+  try{
+    const m = await import("./seatmap.js?v=1");
+    seatEv = e.id;
+    seatSM = m.createSeatMap($("#smBox"), { layout: seatLayoutOf(e), names: e.seatNames||{}, canEdit: can("events"),
+      onChange: (sid, name)=>{ setDoc(doc(db,"events",e.id), {seatNames: {[sid]: name ? name : deleteField()}}, {merge:true}).catch(err=>toast(errMsg(err))); } });
+  }catch(err){ $("#smBox").innerHTML = `<div class="err">${esc(errMsg(err))}</div>`; }
+}
+/* ほかの人が登録したら、開いている座席表にも反映 */
+function refreshSeats(){ if(!seatSM || !$("#smBox")){ seatSM = null; return; } const e = state.events.find(x=>x.id===seatEv); if(e) seatSM.setNames(e.seatNames||{}); }
 /* 1つの予定をLINEで送る（会長・トレーナー・プロ選手） */
 function addLineBtn(html, date, i){
   if(!canShareCal()) return html;
@@ -3005,7 +3023,7 @@ function viewPending(){
 
 /* ---------- sheets ---------- */
 function openSheet(html){ $("#sheet").innerHTML = `<div class="sheet-top"><button class="sheet-x" data-act="close">← 戻る</button></div>` + html; $("#sheetBg").classList.add("show"); $("#sheet").scrollTop = 0; applyPerms($("#sheet")); }
-function closeSheet(){ $("#sheetBg").classList.remove("show"); $("#sheet").innerHTML=""; }
+function closeSheet(){ $("#sheetBg").classList.remove("show"); $("#sheet").innerHTML=""; $("#sheet").removeAttribute("data-smap-scroll"); seatSM = null; }
 $("#sheetBg").addEventListener("click", e=>{ if(e.target.id==="sheetBg") closeSheet(); });
 
 const opt = (list, val) => `<option value="">選んでください</option>` + list.map(x=>`<option ${x===val?"selected":""}>${esc(x)}</option>`).join("");
@@ -3152,6 +3170,7 @@ function eventForm(e){
     <label class="chk" style="margin:-4px 0 12px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="eWNone" ${e.weigh?.none?"checked":""}> 計量なし（カレンダーに出さない）</label>
     <label class="f">📺 配信 <small>1行に1つ。「配信サイト名｜URL｜日時など」</small><textarea id="eStreams" placeholder="BOXING RAISE｜https://boxingraise.com/…｜後日配信">${esc(streamsOf(e).map(x=>[x.name||"",x.url||"",x.note||""].join("｜").replace(/｜+$/,"")).join("\n"))}</textarea></label>
     <label class="f">サポート担当 <small>「役割：名前」を1行ずつ</small><textarea id="eAssign" placeholder="チーフセコンド：○○&#10;セコンド：○○&#10;カットマン：○○&#10;計量付き添い：○○">${esc(assignText)}</textarea></label>
+    <label class="f">💺 座席表 <small>会場の座席表を付けると、席の検索や誰がどこに座るかの登録ができます</small><select id="eSeat"><option value="">なし</option>${SEAT_LAYOUTS.map(([k,n])=>`<option value="${k}" ${seatLayoutOf(e)===k?"selected":""}>${esc(n)}</option>`).join("")}</select></label>
     <label class="f">メモ <small>集合時間・持ち物など</small><textarea id="eMemo">${esc(e.memo)}</textarea></label>
     <div class="err" id="eErr"></div>
     <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="eSave">保存</button></div>`);
@@ -3160,7 +3179,7 @@ function eventForm(e){
       const m = l.match(/^(.+?)[：:]\s*(.*)$/); return m ? {role:m[1].trim(), name:m[2].trim()} : {role:"担当", name:l};
     });
     const data = { date:$("#eDate").value, time:$("#eTime").value, title:$("#eTitle").value.trim(), venue:$("#eVenue").value.trim(),
-      bouts:$("#eBouts").value.trim(), assignments, memo:$("#eMemo").value.trim(),
+      bouts:$("#eBouts").value.trim(), assignments, memo:$("#eMemo").value.trim(), seatLayout:$("#eSeat").value,
       weigh: {memo: e.weigh?.memo||"", date:$("#eWDate").value, time:$("#eWTime").value, place:$("#eWPlace").value.trim(), mapQ: ($("#eWPlace").value.trim()===(e.weigh?.place||"")) ? (e.weigh?.mapQ||"") : "", none:$("#eWNone").checked},
       streams: $("#eStreams").value.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{ const p = l.split(/[｜|]/).map(x=>x.trim()); let name=p[0]||"", url=p[1]||"", note=p.slice(2).join(" ");
         if(/^https?:\/\//.test(name) && !url){ url=name; name=""; } if(url && !/^https?:\/\//.test(url)){ note=[url,note].filter(Boolean).join(" "); url=""; } return {name, url, note}; }) };
@@ -3265,6 +3284,7 @@ document.addEventListener("click", async e=>{
       $("#rpSave").addEventListener("click", async ()=>{ try{ await updateDoc(doc(db,"requests",id), {reply: $("#rpTx").value.trim(), status: r.status==="new" ? "doing" : r.status}); closeSheet(); toast("返信しました"); }catch(e){ $("#rpErr").textContent = errMsg(e); } }); break; }
     case "cal-new": calForm({date: state.calDay}); break;
     case "msort-def": try{ localStorage.setItem("mbgMemberSort", state.memberSort); }catch(_){} toast("この並びを、いつもの並びにしました"); render(); break;
+    case "open-seats": { const e = state.events.find(x=>x.id===id); if(e) openSeats(e); break; }
     case "item-line": { const d = t.dataset.d, list = dayItems(d).filter(x=>x.kind!=="休み" && calShow(x.kind==="計量"?"試合":x.kind==="試合"||x.kind==="スパーリング"?x.kind:"イベント")); const x = list[Number(t.dataset.i)];
       if(x) window.open("https://line.me/R/share?text=" + encodeURIComponent(itemShareText(d, x)), "_blank"); break; }
     case "share-cal": { const d = t.dataset.d || state.calDay || todayStr(); if(state.calZoom){ state.calZoom = ""; render(); } shareSheet(d, Number(t.dataset.n)||7); break; }
@@ -3429,11 +3449,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=40"></script>
+<script src="i18n.js?v=41"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261209-5";
+  const APP_VER = "20261212-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

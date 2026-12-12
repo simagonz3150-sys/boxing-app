@@ -509,6 +509,9 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 💬 LINEで送る|💬 Send by LINE|💬 用LINE发送|💬 LINE으로 보내기
 持ち物・集合時間など|What to bring, meeting time, etc.|携带物品・集合时间等|준비물・집합 시간 등
 例：13:30にホテルのロビー集合。パスポートサイズの写真を持参|e.g. Meet in the hotel lobby at 13:30. Bring a passport-size photo|例：13:30在酒店大堂集合。携带护照尺寸照片|예: 13:30 호텔 로비 집합. 여권 사진 지참
+💺 座席表|💺 Seats|💺 座位表|💺 좌석표
+会場の座席表を付けると、席の検索や誰がどこに座るかの登録ができます|Add the venue's seating chart to search seats and register who sits where|附上会场座位表，可以搜索座位并登记谁坐哪里|경기장 좌석표를 붙이면 좌석 검색과 누가 어디 앉는지 등록할 수 있습니다
+一宮総合体育館|Ichinomiya Gymnasium|一宫综合体育馆|이치노미야 종합체육관
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
