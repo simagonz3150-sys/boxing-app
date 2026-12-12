@@ -525,13 +525,14 @@ const FILTERS = [
   ['挨拶まだ', '挨拶', t => tQty(t) > 0 && t.greet !== '済', 'まだ'],
   ['報告まだ', '郵送報告', t => tQty(t) > 0 && t.report !== '済', 'まだ'],
   ['お礼まだ', 'お礼', t => tQty(t) > 0 && t.thanks !== '済', 'まだ'],
+  ['座席挨拶まだ', '座席挨拶', t => tQty(t) > 0 && t.seatGreet !== '済', 'まだ'],
 ];
 // 入力されている座席番号の数（「、」やカンマ区切り）
 const seatNoCount = t => t.items.reduce((n, i) => n + String(i.no || '').split(/[、,，\s]+/).filter(Boolean).length, 0);
 const DELIVERY = ['郵送','手渡し','当日受付'];
 const SHIP = ['未達','配送済'];
-const FLAGS = [['greet','挨拶'], ['report','郵送報告'], ['thanks','お礼']];   // 済ませたら '済'
-const blankTicket = cid => ({ eventId:S.eventId, customerId:cid, guide:'未案内', attend:'確認中', paid:'未入金', delivery:'', ship:'未達', greet:'', report:'', thanks:'', items:[], memo:'' });
+const FLAGS = [['greet','挨拶'], ['seatGreet','座席挨拶'], ['report','郵送報告'], ['thanks','お礼']];   // 済ませたら '済'
+const blankTicket = cid => ({ eventId:S.eventId, customerId:cid, guide:'未案内', attend:'確認中', paid:'未入金', delivery:'', ship:'未達', greet:'', seatGreet:'', report:'', thanks:'', items:[], memo:'' });
 
 /* シートの行 → 画面用（古い形式「状況」1項目・席種1種類のデータもここで読み替える） */
 function normTicket(t){
@@ -549,7 +550,7 @@ function normTicket(t){
   }
   if (guide === '未案内') { attend = '確認中'; paid = '未入金'; }
   return { ...t, guide, attend: attend || '確認中', paid: paid || '未入金', delivery: t.delivery || '', ship: t.ship === '配送済' ? '配送済' : '未達',
-    greet: t.greet === '済' ? '済' : '', report: t.report === '済' ? '済' : '', thanks: t.thanks === '済' ? '済' : '', items };
+    greet: t.greet === '済' ? '済' : '', seatGreet: t.seatGreet === '済' ? '済' : '', report: t.report === '済' ? '済' : '', thanks: t.thanks === '済' ? '済' : '', items };
 }
 /* 画面用 → シートの行（スプレッドシートでも読みやすいように、合計や座席番号もまとめて書く） */
 function serTicket(t){
@@ -2195,46 +2196,68 @@ function seatIdOf(no){
 }
 const splitNos = s => String(s || '').split(/[、,，\n]+/).map(x => x.trim()).filter(Boolean);
 function seatNames(eid, greet){
-  const names = {}, unknown = [], people = [];
+  // greet: '' = 全員（手元の未割当も表示）、'all' = 全員、'todo' = 座席挨拶まだ、'done' = 座席挨拶済み
+  const names = {}, unknown = [], people = [], ticketSeat = {};
+  const pass = done => !(greet === 'done' && !done || greet === 'todo' && done);
   S.tickets.filter(t => t.eventId === eid).forEach(t => {
     const c = S.customers.find(x => x.id === t.customerId); if (!c) return;
-    const done = t.greet === '済', ids = [];
-    if (greet === 'done' && !done || greet === 'todo' && done) return;   // 挨拶の絞り込み
+    const done = t.seatGreet === '済', nos = [];
     t.items.forEach(i => splitNos(i.no).forEach(no => { const id = seatIdOf(no);
-      if (id) { ids.push(no); const nm = (done ? '✓' : '') + c.name; names[id] = names[id] ? names[id] + '・' + nm : nm; } else unknown.push(`${c.name}：${no}`); }));
-    if (ids.length) people.push({ c, done, nos: ids });
+      if (!id) { unknown.push(`${c.name}：${no}`); return; }
+      ticketSeat[id] = true; nos.push(no);
+      if (pass(done)) { const nm = (done ? '✓' : '') + c.name; names[id] = names[id] ? names[id] + '・' + nm : nm; } }));
+    if (nos.length && pass(done)) people.push({ kind: 'ticket', key: c.id, name: c.name, done, nos });
   });
-  if (greet) return { names, unknown, people };
-  // 手元にあって、まだ誰にも割り振っていない席
-  stockOf(eid).filter(k => !k.customerId && k.no).forEach(k => { const id = seatIdOf(k.no); if (id && !names[id]) names[id] = '手元（未割当）'; });
-  return { names, unknown, people };
+  // 自分のチケット以外で登録した席
+  (S.seatnames || []).filter(x => x.eventId === eid && x.seatId && !ticketSeat[x.seatId]).forEach(x => {
+    const done = x.seatGreet === '済'; if (!pass(done)) return;
+    names[x.seatId] = (done ? '✓' : '') + x.name;
+    people.push({ kind: 'other', key: x.id, name: x.name, done, nos: [seatLabel(x.seatId)] });
+  });
+  if (!greet) stockOf(eid).filter(k => !k.customerId && k.no).forEach(k => { const id = seatIdOf(k.no); if (id && !names[id]) names[id] = '手元（未割当）'; });
+  return { names, unknown, people, ticketSeat };
 }
-let SM = null, SMG = '';   // 座席表の部品と、挨拶の絞り込み（'' / 'todo' / 'done'）
+const seatLabel = id => { const p = String(id).split('-'); return p[0] === '特別' ? `特別席 ${p[1]} ${p[2]}番` : `${p[0]}${p[1]}${p[2]}番`; };
+let SM = null, SMG = '';   // 座席表の部品と、座席挨拶の絞り込み（'' / 'todo' / 'done'）
+// 座席表で名前を登録・変更・削除したとき（自分のチケットの席はチケット画面で変える）
+function onSeatEdit(seatId, name){
+  const eid = S.eventId, { ticketSeat } = seatNames(eid, 'all');
+  if (ticketSeat[seatId]) { toast('自分のチケットの席は、チケットの入力画面で変更してください'); return setTimeout(smRefresh, 50); }
+  name = String(name || '').replace(/^✓/, '').trim();
+  if (name === '手元（未割当）') return;
+  const id = eid + '_' + seatId, cur = (S.seatnames || []).find(x => x.id === id);
+  S.seatnames = S.seatnames || [];
+  if (!name) { S.seatnames = S.seatnames.filter(x => x.id !== id); batch([{ op:'remove', key:'seatnames', id }]).catch(fail); }
+  else { const obj = { id, eventId: eid, seatId, name, seatGreet: cur ? cur.seatGreet || '' : '' };
+    S.seatnames = S.seatnames.filter(x => x.id !== id).concat([obj]); batch([{ op:'upsert', key:'seatnames', obj }]).catch(fail); }
+  setTimeout(smRefresh, 50);
+}
 function openSeatMap(){
+  if (!S.seatnames && IS_GAS) { S.seatnames = []; getAll(['seatnames']).then(d => { S.seatnames = d.seatnames || []; if ($('#smapBox')) smRefresh(); }).catch(() => {}); }
   const ev = S.events.find(e => e.id === S.eventId) || {}, lay = layoutFor(ev);
   if (!lay || !window.SeatMapKit) {
     return openSheet(`<h2>💺 座席表</h2><div class="empty">「${esc(ev.venue || ev.title || 'この試合')}」の座席表はまだ入っていません。<br>座席表をもらったら送ってください。追加します。</div>`);
   }
   const { names, unknown } = seatNames(S.eventId, SMG);
   openSheet(`<h2>💺 座席表 <span class="muted" style="font-weight:400;font-size:13px">${esc(window.SeatMapKit.LAYOUTS[lay].name)}</span></h2>
-    <div class="muted" style="font-size:12px;line-height:1.6">チケットに入力した座席番号を、名前つきで表示しています。名前や「く12」で検索できます。<br>座席の登録・変更は、これまでどおりチケットの入力画面から行ってください。</div>
-    <div class="sec"><label>挨拶</label><div class="chips" id="smG">${smGreetChips()}</div></div>
+    <div class="muted" style="font-size:12px;line-height:1.6">自分のチケットの座席は名前つきで表示されます（変更はチケットの入力画面から）。<br>それ以外の席も、席をタップ（または検索）して名前を登録できます。</div>
+    <div class="sec"><label>座席挨拶</label><div class="chips" id="smG">${smGreetChips()}</div></div>
     <div id="smapBox" style="margin-top:8px"></div>
-    <div class="sec"><label>挨拶したら押す</label><div id="smPeople">${smPeopleHTML()}</div></div>
+    <div class="sec"><label>座席挨拶をしたら押す</label><div id="smPeople">${smPeopleHTML()}</div></div>
     ${unknown.length ? `<div class="muted" style="font-size:12px;margin-top:8px;color:var(--accent)">※ 座席表で見つからなかった番号：${unknown.map(esc).join('、')}</div>` : ''}`);
   $('#sheet').setAttribute('data-smap-scroll', '');
-  SM = window.SeatMapKit.createSeatMap($('#smapBox'), { layout: lay, names, canEdit: false });
+  SM = window.SeatMapKit.createSeatMap($('#smapBox'), { layout: lay, names, canEdit: true, onChange: onSeatEdit });
 }
 function smGreetChips(){
   const all = seatNames(S.eventId, 'all').people, done = all.filter(p => p.done).length;
-  return [['', `全員 ${all.length}`], ['todo', `挨拶まだ ${all.length - done}`], ['done', `挨拶済み ${done}`]].map(([k, l]) =>
+  return [['', `全員 ${all.length}`], ['todo', `座席挨拶まだ ${all.length - done}`], ['done', `座席挨拶済み ${done}`]].map(([k, l]) =>
     `<button class="chip ${SMG === k ? 'on' : ''}" onclick="setSmGreet('${k}')">${l}</button>`).join('');
 }
 function smPeopleHTML(){
-  const ps = seatNames(S.eventId, SMG || 'all').people.sort((a, b) => jaCmp(a.nos[0], b.nos[0]));
+  const ps = seatNames(S.eventId, SMG || 'all').people.sort((a, b) => jaCmp(a.nos[0], b.nos[0]) || jaCmp(a.name, b.name));
   return ps.length ? `<div class="list" style="margin-top:0">${ps.map(p => `<div class="row" style="gap:10px">
-      <div class="row-main"><div class="nm" style="font-size:14px">${esc(p.c.name)}</div><div class="meta"><span>${p.nos.map(esc).join('、')}</span></div></div>
-      <button class="mini-g ${p.done ? 'done' : ''}" onclick="smGreet('${esc(p.c.id)}')">${p.done ? '✓ 挨拶済み' : '挨拶まだ'}</button></div>`).join('')}</div>`
+      <div class="row-main"><div class="nm" style="font-size:14px">${esc(p.name)}${p.kind === 'other' ? '<span class="tag" style="margin-left:6px">チケット外</span>' : ''}</div><div class="meta"><span>${p.nos.map(esc).join('、')}</span></div></div>
+      <button class="mini-g ${p.done ? 'done' : ''}" onclick="smGreet('${p.kind}','${esc(p.key)}')">${p.done ? '✓ 座席挨拶済み' : '座席挨拶まだ'}</button></div>`).join('')}</div>`
     : '<div class="empty">該当する人はいません</div>';
 }
 function smRefresh(){
@@ -2243,7 +2266,12 @@ function smRefresh(){
   $('#smG').innerHTML = smGreetChips(); $('#smPeople').innerHTML = smPeopleHTML();
 }
 function setSmGreet(k){ SMG = k; smRefresh(); }
-function smGreet(cid){ toggleFlag(cid, 'greet'); smRefresh(); }
+function smGreet(kind, key){
+  if (kind === 'ticket') toggleFlag(key, 'seatGreet');
+  else { const x = (S.seatnames || []).find(y => y.id === key); if (!x) return;
+    x.seatGreet = x.seatGreet === '済' ? '' : '済'; batch([{ op:'upsert', key:'seatnames', obj: { id: x.id, seatGreet: x.seatGreet } }]).catch(fail); }
+  smRefresh();
+}
 function openSheet(html){ $('#sheet').removeAttribute('data-smap-scroll'); $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#ov').classList.add('open'); $('#sheet').scrollTop = 0; }
 function closeSheet(){ $('#ov').classList.remove('open'); if (S.tab === 'sponsors') render(); }
 $('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeSheet(); });
