@@ -49,8 +49,12 @@ const CSS = `
 .smap .sm-bar .sm-clr{background:var(--ink);color:#fff;border-color:var(--ink)}
 .smap .sm-hint{font-size:12px;color:#6b6459;margin:0 2px 6px}
 .smap .sm-res{font-size:13px;font-weight:800;margin:0 2px 6px;min-height:18px}
+.smap .sm-hits{display:flex;flex-direction:column;gap:5px;margin-top:6px}
+.smap .sm-hit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;text-align:left;border:1.5px solid #ff2d55;background:#fff5f7;border-radius:12px;padding:9px 11px;font:inherit;font-size:14px;font-weight:800;color:var(--ink)}
+.smap .sm-hit b{font-weight:900}.smap .sm-hit span{margin-left:auto;background:#d22d2d;color:#fff;border-radius:99px;padding:3px 10px;font-size:12px}
+.smap .sm-back{display:block;width:100%;margin-top:6px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px;font:inherit;font-size:14px;font-weight:900;color:var(--ink)}
 .smap .sm-zoom{display:flex;gap:6px;justify-content:flex-end;margin:0 0 6px}
-.smap .sm-w{background:#fff;border-radius:16px;padding:6px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:auto;-webkit-overflow-scrolling:touch;max-height:72vh}
+.smap .sm-w{background:#fff;border-radius:16px;padding:6px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:auto;-webkit-overflow-scrolling:touch;max-height:62vh}
 .smap svg{width:100%;height:auto;display:block}
 .smap .seat{stroke:#5c574e;stroke-width:.6;cursor:pointer}
 .smap .seat.named{stroke:var(--ink);stroke-width:1.4}
@@ -87,7 +91,7 @@ export function createSeatMap(root, opts = {}){
   const xOf = n => rawX(n) - mid;
   const RING = 80, SPY = RING+12, START = RING+95;
   root.classList.add("smap");
-  root.innerHTML = `<div class="sm-bar"><input class="sm-q" placeholder="🔍 席（例：東 く12）や名前で検索" autocomplete="off"><button type="button" class="sm-clr">消す</button></div>
+  root.innerHTML = `<div class="sm-bar"><input class="sm-q" placeholder="🔍 席（例：東 く12）や名前で検索" autocomplete="off"><button type="button" class="sm-clr">✕ 消す</button></div>
     <p class="sm-hint">「く12」「西 あ 15」「特別席 3」や、登録した名前で探せます。見つかった席が光ります。</p>
     <div class="sm-res"></div>
     <div class="sm-zoom"><button type="button" class="sm-all">🔍 全体</button><button type="button" class="sm-zo">－</button><button type="button" class="sm-zi">＋</button></div>
@@ -128,8 +132,10 @@ export function createSeatMap(root, opts = {}){
   const showAll = () => { setZ(1); W.scrollTo({left:0, top:0}); };
   function focus(s){ if(Z<2.5) setZ(2.5);
     setTimeout(()=>{ let wr = W.getBoundingClientRect(); const scroller = root.closest("[data-smap-scroll]") || null;
-      if(!scroller && (wr.top<0 || wr.top>140)) window.scrollTo({top: scrollY + wr.top - 60});
-      if(scroller){ scroller.scrollTop += wr.top - scroller.getBoundingClientRect().top - 10; }
+      // 検索欄・結果（登録ボタン・戻るボタン）が見えたままになるよう、座席表のいちばん上を画面の上にそろえる
+      const rt = root.getBoundingClientRect().top;
+      if(scroller){ const bar = [...scroller.children].find(c=>getComputedStyle(c).position==="sticky"); scroller.scrollTop += rt - scroller.getBoundingClientRect().top - (bar ? bar.offsetHeight : 0) - 6; }
+      else if(rt<0 || rt>140) window.scrollTo({top: scrollY + rt - 10});
       wr = W.getBoundingClientRect(); const r = s.el.getBoundingClientRect();
       const cx = r.left-wr.left+W.scrollLeft+r.width/2, cy = r.top-wr.top+W.scrollTop+r.height/2;
       const pt = POP.style.display==="block" ? POP.getBoundingClientRect().top : innerHeight;
@@ -144,7 +150,10 @@ export function createSeatMap(root, opts = {}){
     if(m && (m[1]||m[2]||m[3]||m[4])) hits = seats.filter(s=>(m[1] ? s.sp : (m[3] ? !s.sp : true)) && (!m[2]||s.side===m[2]) && (!m[3]||s.row===m[3]) && (!m[4]||s.n===+m[4]));
     hits = [...new Set([...hits, ...seats.filter(s=>names[s.id] && norm(names[s.id]).includes(q))])];
     hits.forEach(s=>s.el.classList.add("hit"));
-    res.textContent = hits.length ? `✨ ${hits.length}席 見つかりました${hits.length<=3 ? "：" + hits.map(s=>s.label + (names[s.id] ? "（"+names[s.id]+"）" : "")).join("、") : ""}` : "見つかりません";
+    res.innerHTML = hits.length ? `✨ ${hits.length}席 見つかりました`
+      + (hits.length<=6 ? `<div class="sm-hits">${hits.map(s=>`<button type="button" class="sm-hit" data-open="${esc(s.id)}">💺 ${esc(s.label)}${names[s.id] ? `<b>👤 ${esc(names[s.id])}</b>` : ""}<span>${canEdit ? (names[s.id] ? "✏️ 変更" : "✏️ 名前を登録") : "見る"}</span></button>`).join("")}</div>` : `<div class="sm-hint" style="margin:4px 0 0">もう少しくわしく入れると、ここから名前を登録できます（例：東 く12）</div>`)
+      + `<button type="button" class="sm-back">↩ 検索をやめて全体に戻る</button>`
+      : `見つかりません<button type="button" class="sm-back">↩ 全体に戻る</button>`;
     if(hits.length===1) focus(hits[0]);
     return hits.map(s=>s.id);
   }
@@ -164,7 +173,12 @@ export function createSeatMap(root, opts = {}){
   svg.addEventListener("click", e=>{ const id = e.target.getAttribute && e.target.getAttribute("data-id"); if(!id) return; const s = byId[id]; openPop(s); if(names[id]) focus(s); });
   $(".sm-list").addEventListener("click", e=>{ const b = e.target.closest("[data-go]"); if(!b) return; const s = byId[b.dataset.go]; $(".sm-q").value = names[s.id]; search(names[s.id]); openPop(s); focus(s); });
   $(".sm-q").addEventListener("input", e=>search(e.target.value));
-  $(".sm-clr").addEventListener("click", ()=>{ $(".sm-q").value = ""; search(""); });
+  const reset = ()=>{ $(".sm-q").value = ""; search(""); POP.style.display = "none"; root.querySelectorAll(".sel").forEach(e=>e.classList.remove("sel")); showAll(); };
+  $(".sm-clr").addEventListener("click", reset);
+  $(".sm-res").addEventListener("click", e=>{
+    if(e.target.closest(".sm-back")){ reset(); return; }
+    const b = e.target.closest("[data-open]"); if(!b) return; const s = byId[b.dataset.open]; openPop(s); focus(s);
+    setTimeout(()=>POP.querySelector(".sm-pn")?.focus(), 400); });
   $(".sm-zi").addEventListener("click", ()=>setZ(Z+0.75)); $(".sm-zo").addEventListener("click", ()=>setZ(Z-0.75));
   $(".sm-all").addEventListener("click", ()=>{ showAll(); POP.style.display = "none"; root.querySelectorAll(".sel").forEach(e=>e.classList.remove("sel")); });
   drawNames();

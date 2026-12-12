@@ -512,6 +512,10 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 💺 座席表|💺 Seats|💺 座位表|💺 좌석표
 会場の座席表を付けると、席の検索や誰がどこに座るかの登録ができます|Add the venue's seating chart to search seats and register who sits where|附上会场座位表，可以搜索座位并登记谁坐哪里|경기장 좌석표를 붙이면 좌석 검색과 누가 어디 앉는지 등록할 수 있습니다
 一宮総合体育館|Ichinomiya Gymnasium|一宫综合体育馆|이치노미야 종합체육관
+✕ 消す|✕ Clear|✕ 清除|✕ 지우기
+↩ 検索をやめて全体に戻る|↩ Stop search and show all|↩ 停止搜索并返回全图|↩ 검색을 그만두고 전체로 돌아가기
+✏️ 名前を登録|✏️ Register name|✏️ 登记姓名|✏️ 이름 등록
+✏️ 変更|✏️ Change|✏️ 修改|✏️ 변경
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
