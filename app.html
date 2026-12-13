@@ -66,6 +66,13 @@
   .smfull .sm-w{flex:1;max-height:none !important;min-height:0}
   .smfull .sm-in svg[style*="100%"]{max-width:calc(100dvh - 150px);margin:0 auto;display:block}
   #smFullX{position:fixed;z-index:1001;top:calc(env(safe-area-inset-top) + 8px);right:10px;height:40px;padding:0 14px;border-radius:12px;border:0;background:#1b1915;color:#fff;font-weight:800;font-size:14px}
+  #smapBox rect.seat.g-todo{stroke:#e0302b;stroke-width:2.2}
+  #smapBox rect.seat.g-done{fill:#2fa65a !important;stroke:#17713a;stroke-width:1.6}
+  .sm-gbtn{display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;border:0;background:#e0302b;color:#fff;font-weight:800;font-size:15px}
+  .sm-gbtn.done{background:#e3f3e8;color:#1e6b3a}
+  #smPanel{display:none}
+  .smfull #smPanel{display:block;flex:none;max-height:34dvh;overflow:auto;margin-top:8px;background:#fff;border-radius:14px;padding:8px 10px}
+  .smfull #smPanel .row{padding:8px 4px}
   .ovbox{background:#faf9f6;border:1px solid var(--line);border-radius:14px;padding:12px}
   .cpbox{margin:4px 0 12px}
   .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
@@ -2203,25 +2210,25 @@ function seatIdOf(no){
 const splitNos = s => String(s || '').split(/[、,，\n]+/).map(x => x.trim()).filter(Boolean);
 function seatNames(eid, greet){
   // greet: '' = 全員（手元の未割当も表示）、'all' = 全員、'todo' = 座席挨拶まだ、'done' = 座席挨拶済み
-  const names = {}, unknown = [], people = [], ticketSeat = {};
+  const names = {}, unknown = [], people = [], ticketSeat = {}, owner = {};
   const pass = done => !(greet === 'done' && !done || greet === 'todo' && done);
   S.tickets.filter(t => t.eventId === eid).forEach(t => {
     const c = S.customers.find(x => x.id === t.customerId); if (!c) return;
-    const done = t.seatGreet === '済', nos = [];
+    const done = t.seatGreet === '済', nos = [], sids = [];
     t.items.forEach(i => splitNos(i.no).forEach(no => { const id = seatIdOf(no);
       if (!id) { unknown.push(`${c.name}：${no}`); return; }
-      ticketSeat[id] = true; nos.push(no);
-      if (pass(done)) { const nm = (done ? '✓' : '') + c.name; names[id] = names[id] ? names[id] + '・' + nm : nm; } }));
-    if (nos.length && pass(done)) people.push({ kind: 'ticket', key: c.id, name: c.name, done, nos });
+      ticketSeat[id] = true; nos.push(no); sids.push(id); owner[id] = { kind: 'ticket', key: c.id, name: c.name, done };
+      if (pass(done)) { const nm = c.name; names[id] = names[id] ? names[id] + '・' + nm : nm; } }));
+    if (nos.length && pass(done)) people.push({ kind: 'ticket', key: c.id, name: c.name, done, nos, sids });
   });
   // 自分のチケット以外で登録した席
   (S.seatnames || []).filter(x => x.eventId === eid && x.seatId && !ticketSeat[x.seatId]).forEach(x => {
-    const done = x.seatGreet === '済'; if (!pass(done)) return;
-    names[x.seatId] = (done ? '✓' : '') + x.name;
-    people.push({ kind: 'other', key: x.id, name: x.name, done, nos: [seatLabel(x.seatId)] });
+    const done = x.seatGreet === '済'; owner[x.seatId] = { kind: 'other', key: x.id, name: x.name, done }; if (!pass(done)) return;
+    names[x.seatId] = x.name;
+    people.push({ kind: 'other', key: x.id, name: x.name, done, nos: [seatLabel(x.seatId)], sids: [x.seatId] });
   });
   if (!greet) stockOf(eid).filter(k => !k.customerId && k.no).forEach(k => { const id = seatIdOf(k.no); if (id && !names[id]) names[id] = '手元（未割当）'; });
-  return { names, unknown, people, ticketSeat };
+  return { names, unknown, people, ticketSeat, owner };
 }
 const seatLabel = id => { const p = String(id).split('-'); return p[0] === '特別' ? `特別席 ${p[1]} ${p[2]}番` : `${p[0]}${p[1]}${p[2]}番`; };
 let SM = null, SMG = '';   // 座席表の部品と、座席挨拶の絞り込み（'' / 'todo' / 'done'）
@@ -2254,6 +2261,12 @@ function openSeatMap(){
     ${unknown.length ? `<div class="muted" style="font-size:12px;margin-top:8px;color:var(--accent)">※ 座席表で見つからなかった番号：${unknown.map(esc).join('、')}</div>` : ''}`);
   $('#sheet').setAttribute('data-smap-scroll', '');
   SM = window.SeatMapKit.createSeatMap($('#smapBox'), { layout: lay, names, canEdit: true, onChange: onSeatEdit });
+  smDecorate();
+  $('#smapBox').addEventListener('click', e => {
+    const r = e.target.closest('rect.seat'), li = e.target.closest('[data-go],[data-open]');
+    if (r) SM_LAST = r.dataset.id; else if (li) SM_LAST = li.dataset.go || li.dataset.open; else return;
+    setTimeout(smPopBtn, 60);
+  });
 }
 function smGreetChips(){
   const all = seatNames(S.eventId, 'all').people, done = all.filter(p => p.done).length;
@@ -2263,7 +2276,7 @@ function smGreetChips(){
 function smPeopleHTML(){
   const ps = seatNames(S.eventId, SMG || 'all').people.sort((a, b) => jaCmp(a.nos[0], b.nos[0]) || jaCmp(a.name, b.name));
   return ps.length ? `<div class="list" style="margin-top:0">${ps.map(p => `<div class="row" style="gap:10px">
-      <div class="row-main"><div class="nm" style="font-size:14px">${esc(p.name)}${p.kind === 'other' ? '<span class="tag" style="margin-left:6px">チケット外</span>' : ''}</div><div class="meta"><span>${p.nos.map(esc).join('、')}</span></div></div>
+      <div class="row-main" onclick="smGo('${esc(p.sids[0])}')" style="cursor:pointer"><div class="nm" style="font-size:14px">${esc(p.name)}${p.kind === 'other' ? '<span class="tag" style="margin-left:6px">チケット外</span>' : ''}</div><div class="meta"><span>📍 ${p.nos.map(esc).join('、')}</span></div></div>
       <button class="mini-g ${p.done ? 'done' : ''}" onclick="smGreet('${p.kind}','${esc(p.key)}')">${p.done ? '✓ 座席挨拶済み' : '座席挨拶まだ'}</button></div>`).join('')}</div>`
     : '<div class="empty">該当する人はいません</div>';
 }
@@ -2271,6 +2284,33 @@ function smRefresh(){
   if (!SM) return;
   SM.setNames(seatNames(S.eventId, SMG).names);
   $('#smG').innerHTML = smGreetChips(); $('#smPeople').innerHTML = smPeopleHTML();
+  const pn = $('#smPanel'); if (pn) pn.innerHTML = smPanelHTML();
+  smDecorate();
+}
+// 座席挨拶まだ＝赤い枠、済み＝緑で塗る
+function smDecorate(){
+  const own = seatNames(S.eventId, 'all').owner;
+  document.querySelectorAll('#smapBox rect.seat').forEach(r => { const o = own[r.dataset.id];
+    r.classList.toggle('g-todo', !!o && !o.done); r.classList.toggle('g-done', !!o && o.done); });
+}
+// 名前を押す → 座席表のその席へ（席が光って真ん中に来る）
+function smGo(sid){
+  const b = document.querySelector(`#smapBox .sm-li[data-go="${sid}"]`);
+  if (b) { SM_LAST = sid; b.click(); setTimeout(smPopBtn, 60); }
+}
+let SM_LAST = '';
+// 席の吹き出しに「座席挨拶済みにする」ボタンを足す
+function smPopBtn(){
+  const pop = document.querySelector('#smapBox .sm-pop'); if (!pop || pop.style.display !== 'block' || !SM_LAST) return;
+  const o = seatNames(S.eventId, 'all').owner[SM_LAST]; if (!o) return;
+  pop.querySelectorAll('.sm-gbtn').forEach(x => x.remove());
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'sm-gbtn' + (o.done ? ' done' : '');
+  b.textContent = o.done ? '✓ 座席挨拶済み（押すと戻す）' : '👋 座席挨拶済みにする';
+  b.onclick = () => { smGreet(o.kind, o.key); setTimeout(smPopBtn, 60); };
+  pop.insertBefore(b, pop.firstChild.nextSibling);
+}
+function smPanelHTML(){
+  return `<div class="chips" style="padding-top:0">${smGreetChips()}</div><div class="smp-list">${smPeopleHTML()}</div>`;
 }
 function smFull(on){
   const box = $('#smapBox'); if (!box) return;
@@ -2279,6 +2319,9 @@ function smFull(on){
   let x = $('#smFullX');
   if (on && !x) { x = document.createElement('button'); x.id = 'smFullX'; x.textContent = '✕ 全画面を閉じる'; x.onclick = () => smFull(false); document.body.appendChild(x); }
   if (!on && x) x.remove();
+  let pn = $('#smPanel');
+  if (on && !pn) { pn = document.createElement('div'); pn.id = 'smPanel'; box.appendChild(pn); pn.innerHTML = smPanelHTML(); }
+  if (!on && pn) pn.remove();
   document.body.style.overflow = on ? 'hidden' : '';
   const all = box.querySelector('.sm-all'); if (all) all.click();   // 全体表示から始める
 }
