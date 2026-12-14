@@ -523,6 +523,8 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 この日だけお休み|Cancel this day only|仅这一天休息|이날만 휴무
 🔁 毎週くり返す|🔁 Repeat weekly|🔁 每周重复|🔁 매주 반복
 ↩ 元に戻す|↩ Undo|↩ 撤销|↩ 되돌리기
+📅 曜日を変える|📅 Change day|📅 更改日期|📅 요일 변경
+この日に変える|Move to this day|改到这一天|이 날로 변경
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
