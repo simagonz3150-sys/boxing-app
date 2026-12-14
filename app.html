@@ -80,6 +80,9 @@
   .pastdir summary{list-style:none;cursor:pointer;font-weight:800;font-size:15px;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
   .pastdir summary::-webkit-details-marker{display:none}
   .pastdir[open] summary{background:#f1efea}
+  .addrbox{margin-top:8px;padding:10px 12px;border-radius:12px;background:#faf9f6;border:1px solid var(--line)}
+  .addrbox .az{font-size:15px;font-weight:700;letter-spacing:.04em}
+  .addrbox .aa{font-size:15px;line-height:1.6;margin-top:2px}
   .ovbox{background:#faf9f6;border:1px solid var(--line);border-radius:14px;padding:12px}
   .cpbox{margin:4px 0 12px}
   .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
@@ -691,6 +694,23 @@ function viewTickets(){
 }
 function ticketRowHTML({ c, t }){
   const no = seatNos(t);
+  // 「まだ：御礼手紙」で絞り込み中は、手紙を書きやすいように住所を表示し、名前の右に御礼手紙ボタン
+  if (S.tfilter === '御礼手紙まだ') {
+    const zip = String(c.zip || '').replace(/[^\d]/g, '');
+    return `
+      <div class="row trow" data-cid="${esc(c.id)}" onclick="openTicket('${esc(c.id)}')">
+        <div class="row-main">
+          <div class="nm" style="display:flex;align-items:center;gap:6px"><span>${esc(c.name)}<span class="hon">${esc(c.honorific)}</span></span>${no ? `<span class="seatno">${esc(no)}</span>` : ''}
+            <button class="mini-g ${t.letter === '済' ? 'done' : ''}" style="margin-left:auto" onclick="event.stopPropagation();toggleFlag('${esc(c.id)}','letter')">${t.letter === '済' ? '✓ 御礼手紙' : '✉️ 御礼手紙'}</button></div>
+          <div class="addrbox" onclick="event.stopPropagation()">
+            ${zip || c.addr1 ? `<div class="az">〒${esc(zip ? fmtZip(zip) : '（郵便番号なし）')}</div>
+              <div class="aa">${esc(c.addr1 || '')}${c.addr2 ? '<br>' + esc(c.addr2) : ''}</div>
+              <button class="mini-g" style="margin-top:6px" onclick="copyText(${esc(JSON.stringify([zip ? '〒' + fmtZip(zip) : '', c.addr1, c.addr2, (c.name || '') + ' 様'].filter(Boolean).join('\n')))})">📋 住所と名前をコピー</button>`
+              : '<div class="aa" style="color:var(--accent)">住所が登録されていません</div>'}
+          </div>
+        </div>
+      </div>`;
+  }
   return `
       <div class="row trow" data-cid="${esc(c.id)}" onclick="openTicket('${esc(c.id)}')">
         <div class="row-main">
@@ -2363,6 +2383,10 @@ function smPopBtn(){
 }
 function smPanelHTML(){
   return `<div class="chips" style="padding-top:0">${smGreetChips()}</div><div class="smp-list">${smPeopleHTML()}</div>`;
+}
+function copyText(text){
+  const done = () => toast('コピーしました');
+  try { navigator.clipboard.writeText(text).then(done, () => { fallbackCopy(text); done(); }); } catch (e) { fallbackCopy(text); done(); }
 }
 function smFull(on){
   const box = $('#smapBox'); if (!box) return;
