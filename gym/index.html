@@ -2112,6 +2112,13 @@ function seedKids(){
     memo:"選手《せんしゅ》にならない子《こ》も参加《さんか》できるよ\nJCLで優勝《ゆうしょう》するために、基礎《きそ》からしっかり練習《れんしゅう》するよ\nボクシングや格闘技《かくとうぎ》をつづける力《ちから》もつくよ\nちょっときびしいけど、強《つよ》くなってほしいから、来《こ》られる子《こ》はぜひ来《き》てね！",
     until:"", skip:[], place:"", mapQ:"", memberIds:[], rsvp:false, deadline:""}).catch(()=>{ try{ localStorage.removeItem("mbgSeedKids"); }catch(_){} });
 }
+/* 基本の営業時間の枠に、毎週のクラス（キッズ強化クラスなど）を1行ずつ */
+function classRows(){
+  const t = todayStr();
+  return state.cal.filter(c=>c.repeat==="weekly" && (!c.until || c.until>=t)).sort((a,b)=>new Date(a.date+"T00:00:00").getDay()-new Date(b.date+"T00:00:00").getDay()).map(c=>{
+    const wd = (WD_L[curLang()]||WD)[new Date(c.date+"T00:00:00").getDay()], col = c.color||"#d6336c";
+    return `<b class="notranslate" translate="no" style="color:${col}">${esc(wd)}</b><span style="color:${col};font-weight:700">${esc(c.time||"")} ${esc(noRuby(c.title||c.label))}${c.target?`<small class="bh-x">${esc(noRuby(c.target))}${c.date>t?`・${esc(fmtDate(c.date))}から`:""}</small>`:""}</span>`; }).join("");
+}
 /* ふりがな：「漢字《かんじ》」と書くと、アプリでは漢字の上に小さく読みがなが付く。LINEの文章では漢字だけ */
 const noRuby = t => (t||"").replace(/《[^》]*》/g, "");
 const rubyHtml = t => esc(t||"").replace(/([^\s・、。！？「」（）《》]+?)《([^》]+)》/g, (m,k,r)=>{ const mm = k.match(/[\u4e00-\u9fff々]+$/); if(!mm) return m; return k.slice(0, k.length-mm[0].length) + `<ruby>${mm[0]}<rt>${r}</rt></ruby>`; });
@@ -2571,7 +2578,7 @@ function viewCalendar(){
       ${CAL_FILTERS.some(([k])=>!calShow(k))?`<button type="button" class="cflt all" data-act="cal-flt" data-k="*">全部表示</button>`:""}
 </div>
     <div class="cal-hint">💡 日付を<b>ダブルタップ</b>すると、その日の予定を大きく表示します。${state.isAdmin?"予定を追加するときも、日付をダブルタップして<b>「＋ この日に予定を追加」</b>を押します。":""}</div>
-    <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b class="notranslate" translate="no">${(HRS_L[curLang()]||["平日"])[0]}</b><span>17:00〜21:00</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,"土"])[1]}</b><span>16:00〜 一斉練習</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,"日"])[2]}</b><span>定休日</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,0,"祝日"])[3]}</b><span>プロのみ（練習希望者要相談）<small class="bh-x">※日曜と重なる日は休み</small></span></div></div>
+    <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b class="notranslate" translate="no">${(HRS_L[curLang()]||["平日"])[0]}</b><span>17:00〜21:00</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,"土"])[1]}</b><span>16:00〜 一斉練習</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,"日"])[2]}</b><span>定休日</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,0,"祝日"])[3]}</b><span>プロのみ（練習希望者要相談）<small class="bh-x">※日曜と重なる日は休み</small></span>${classRows()}</div></div>
     </div>`;   // カレンダーを一番上に。その日の予定はダブルタップで見る
   return h;
 }
@@ -3525,7 +3532,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261214-2";
+  const APP_VER = "20261214-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
