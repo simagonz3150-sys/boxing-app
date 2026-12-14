@@ -190,6 +190,10 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .basehrs .bh-g{flex:1;display:grid;grid-template-columns:auto 1fr;column-gap:6px;row-gap:1px;line-height:1.5}
 .basehrs .bh-g b{color:var(--ink);text-align:right}
 .basehrs .btn{flex:none}
+.basehrs{flex-wrap:wrap}
+.bh-kn{flex:1 1 100%;font-size:12px;line-height:1.6;color:#a61e4d;background:#fff0f6;border-radius:8px;padding:5px 8px;margin-top:4px}
+.undo-bar{display:flex;align-items:center;gap:8px;margin-right:48px!important;background:#1b1915;color:#fff;border-radius:12px;padding:8px 10px 8px 14px;margin:10px 0 4px;font-weight:700;font-size:14px}
+.undo-bar .btn{background:#fff;color:#1b1915;border-color:#fff;flex:none}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
 .cw{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:2px 0}
 .cw.sun,.cd.sun .cn{color:var(--accent)} .cw.sat,.cd.sat .cn{color:#2a6fdb}
@@ -219,6 +223,7 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .ci-time{margin-left:8px;color:var(--ink);font-weight:700}
 .hours{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:14px}
 .hours .ci-type{font-size:12px;font-weight:900;color:var(--muted)}
+.hours{flex-wrap:wrap}
 .hours.closed{background:#e9e6e0}
 .kc-t{font-size:22px;font-weight:900;line-height:1.9;margin:2px 0}
 .kc ruby rt{font-size:9px;font-weight:700;color:#666;letter-spacing:-.5px}
@@ -1042,7 +1047,7 @@ function placeAddButton(v, fab){
 }
 function drawCalZoom(){
   let el = document.getElementById("calZoom");
-  if(!(state.tab==="calendar" && state.calZoom)){ if(el){ el.remove(); document.body.classList.remove("zooming"); } return; }
+  if(!(state.tab==="calendar" && state.calZoom)){ state.undo = null; if(el){ el.remove(); document.body.classList.remove("zooming"); } return; }
   if(!el){ el = document.createElement("div"); el.id = "calZoom"; document.body.appendChild(el);
     el.addEventListener("click", e=>{ if(e.target===el){ state.calZoom = ""; render(); } }); }
   const sc = el.querySelector(".cz-box")?.scrollTop || 0;
@@ -2112,6 +2117,7 @@ function seedKids(){
     memo:"選手《せんしゅ》にならない子《こ》も参加《さんか》できるよ\nJCLで優勝《ゆうしょう》するために、基礎《きそ》からしっかり練習《れんしゅう》するよ\nボクシングや格闘技《かくとうぎ》をつづける力《ちから》もつくよ\nちょっときびしいけど、強《つよ》くなってほしいから、来《こ》られる子《こ》はぜひ来《き》てね！",
     until:"", skip:[], place:"", mapQ:"", memberIds:[], rsvp:false, deadline:""}).catch(()=>{ try{ localStorage.removeItem("mbgSeedKids"); }catch(_){} });
 }
+const KIDS_NOTE = "💡 キッズクラスの時間帯も通常どおり練習できます。プロ選手・練習生の練習の妨げにならないように行いますので、気にせず練習してください。";
 /* 基本の営業時間の枠に、毎週のクラス（キッズ強化クラスなど）を1行ずつ */
 function classRows(){
   const t = todayStr();
@@ -2578,17 +2584,18 @@ function viewCalendar(){
       ${CAL_FILTERS.some(([k])=>!calShow(k))?`<button type="button" class="cflt all" data-act="cal-flt" data-k="*">全部表示</button>`:""}
 </div>
     <div class="cal-hint">💡 日付を<b>ダブルタップ</b>すると、その日の予定を大きく表示します。${state.isAdmin?"予定を追加するときも、日付をダブルタップして<b>「＋ この日に予定を追加」</b>を押します。":""}</div>
-    <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b class="notranslate" translate="no">${(HRS_L[curLang()]||["平日"])[0]}</b><span>17:00〜21:00</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,"土"])[1]}</b><span>16:00〜 一斉練習</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,"日"])[2]}</b><span>定休日</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,0,"祝日"])[3]}</b><span>プロのみ（練習希望者要相談）<small class="bh-x">※日曜と重なる日は休み</small></span>${classRows()}</div></div>
+    <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b class="notranslate" translate="no">${(HRS_L[curLang()]||["平日"])[0]}</b><span>17:00〜21:00</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,"土"])[1]}</b><span>16:00〜 一斉練習</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,"日"])[2]}</b><span>定休日</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,0,"祝日"])[3]}</b><span>プロのみ（練習希望者要相談）<small class="bh-x">※日曜と重なる日は休み</small></span>${classRows()}</div>${state.cal.some(c=>c.repeat==="weekly" && c.label==="キッズ" && (!c.until||c.until>=todayStr()))?`<div class="bh-kn">${KIDS_NOTE}</div>`:""}</div>
     </div>`;   // カレンダーを一番上に。その日の予定はダブルタップで見る
   return h;
 }
 /* 選んだ日の予定（カレンダーの下と、ダブルタップの大きい表示で共通） */
 function dayDetailHtml(sel){
   let h = "";
+  if(state.undo) h += `<div class="undo-bar"><span class="grow">${esc(state.undo.msg)}</span><button type="button" class="btn sm" data-act="undo">↩ 元に戻す</button></div>`;
   const items = dayItems(sel), hr = hoursOf(sel);
   h += `<div class="group-h" style="margin-top:16px">${esc(fmtDate(sel))}</div>`;
   const eh = effHours(sel), holN = holidayOf(sel);
-  h += `<div class="card hours ${isClosed(sel)?"closed":hoursChanged(sel)?"chg":""}"><span class="ci-type" style="margin:0">${isClosed(sel)?"🚪 休み":"🕐 営業"}</span><span class="grow" style="font-weight:900">${hoursHtml(eh)}${holN?`<div class="sub" style="margin:0;font-weight:400">${esc(holN)}</div>`:""}${eh.base?`<div class="sub" style="margin:0;font-weight:400">基本の営業時間</div>`:hoursChanged(sel)?`<div class="hr-chg">⚠️ いつもと違う練習時間です</div>`:`<div class="sub" style="margin:0;font-weight:400;color:#4a7bd0">この日だけの設定</div>`}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}</div>`;
+  h += `<div class="card hours ${isClosed(sel)?"closed":hoursChanged(sel)?"chg":""}"><span class="ci-type" style="margin:0">${isClosed(sel)?"🚪 休み":"🕐 営業"}</span><span class="grow" style="font-weight:900">${hoursHtml(eh)}${holN?`<div class="sub" style="margin:0;font-weight:400">${esc(holN)}</div>`:""}${eh.base?`<div class="sub" style="margin:0;font-weight:400">基本の営業時間</div>`:hoursChanged(sel)?`<div class="hr-chg">⚠️ いつもと違う練習時間です</div>`:`<div class="sub" style="margin:0;font-weight:400;color:#4a7bd0">この日だけの設定</div>`}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}${!isClosed(sel) && items.some(x=>x.c?.repeat==="weekly" && x.c.label==="キッズ") ? `<div class="bh-kn" style="font-size:13.5px;margin-top:8px">${KIDS_NOTE}</div>` : ""}</div>`;
   const abs = calShow("会長不在") && absentOf(sel);
   if(abs) h += `<div class="card absent"><span class="ci-type" style="margin:0;color:#8a4fc7">👤 会長不在</span><span class="grow"><b>${esc(absentText(abs))}</b>${abs.note?`<div class="sub" style="margin:0">${esc(abs.note)}</div>`:""}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}</div>`;
   const list = items.filter(x=>x.kind!=="休み" && calShow(fKey(x)));
@@ -3369,8 +3376,11 @@ document.addEventListener("click", async e=>{
     case "cal-hours": calForm({date: state.calDay}, {hoursOnly:true}); break;
     case "cal-edit": calForm(state.cal.find(x=>x.id===id)||{}); break;
     case "kc-skip": { const r = state.cal.find(x=>x.id===id); if(!r) break; const d = t.dataset.d;
-      confirmSheet(`${fmtDate(d)} の「${noRuby(r.label||r.title)}」をお休みにしますか？（ほかの週はそのままです）`, "お休みにする", ()=>updateDoc(doc(db,"calendar",id), {skip:[...new Set([...(r.skip||[]), d])].sort()}).then(()=>toast("お休みにしました"))); break; }
-    case "cal-del": confirmSheet("この予定を削除しますか？", "削除", ()=>deleteDoc(doc(db,"calendar",id)).then(()=>toast("削除しました"))); break;
+      confirmSheet(`${fmtDate(d)} の「${noRuby(r.label||r.title)}」をお休みにしますか？（ほかの週はそのままです）`, "お休みにする", ()=>updateDoc(doc(db,"calendar",id), {skip:[...new Set([...(r.skip||[]), d])].sort()}).then(()=>{ toast("お休みにしました");
+        state.undo = {msg:`💤 ${mdW(d)}の「${noRuby(r.label||r.title)}」をお休みにしました`, fn:()=>{ const cur = state.cal.find(x=>x.id===id); return updateDoc(doc(db,"calendar",id), {skip:(cur?.skip||[]).filter(x=>x!==d)}); }}; render(); })); break; }
+    case "cal-del": { const raw = state.cal.find(x=>x.id===id); confirmSheet("この予定を削除しますか？", "削除", ()=>deleteDoc(doc(db,"calendar",id)).then(()=>{ toast("削除しました");
+      if(raw){ const {id:_i, ...data} = raw; state.undo = {msg:`🗑 「${noRuby(raw.label||raw.title||raw.type||"予定")}」を削除しました`, fn:()=>setDoc(doc(db,"calendar",id), data)}; render(); } })); break; }
+    case "undo": { const u = state.undo; if(!u) break; state.undo = null; u.fn().then(()=>{ toast("元に戻しました"); render(); }).catch(e=>toast(errMsg(e))); render(); break; }
     case "weigh-edit": { const e = state.events.find(x=>x.id===id); if(e) weighSheet(e); break; }
     case "cal-goevent": state.tab="events"; state.evView = (state.calDay < todayStr()) ? "past" : "up"; render(); window.scrollTo(0,0); break;
     case "ask-claude": {
@@ -3528,11 +3538,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=44"></script>
+<script src="i18n.js?v=45"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261214-3";
+  const APP_VER = "20261214-4";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
