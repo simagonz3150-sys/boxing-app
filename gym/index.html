@@ -220,6 +220,9 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .hours{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:14px}
 .hours .ci-type{font-size:12px;font-weight:900;color:var(--muted)}
 .hours.closed{background:#e9e6e0}
+.hours.chg{background:#e3f4f1;border:2px solid #0e8a7d}
+.hr-chg{margin-top:2px;font-size:13px;font-weight:900;color:#0e8a7d}
+.ct.ct-hr{background:#0e8a7d;letter-spacing:-.4px}
 .spars{display:flex;flex-direction:column;gap:8px;margin-top:6px}
 .spar{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;background:#f7f5f1;border-radius:10px;padding:6px 8px}
 .spar-ops{display:flex;flex-direction:column;gap:4px;flex:1;min-width:180px}
@@ -2053,6 +2056,14 @@ function baseHours(date){
   return {closed:false, ranges:[{from:"17:00",to:"21:00"}], note:""};
 }
 const effHours = date => hoursOf(date) || {...baseHours(date), base:true};
+/* いつもと違う練習時間の日（休みは除く）。戻り値：その日の時間 or null */
+const rngKey = h => (h.ranges||[]).filter(r=>r.from||r.to).map(r=>`${r.from||""}-${r.to||""}`).join(",");
+function hoursChanged(date){ const h = hoursOf(date); if(!h || h.closed) return null; const b = baseHours(date);
+  return (b.closed || rngKey(h)!==rngKey(b) || (h.note||"")!==(b.note||"")) ? h : null; }
+const rngText = h => (h.ranges||[]).filter(r=>r.from||r.to).map(r=>`${r.from||""}〜${r.to||""}`).join("・");
+/* カレンダーの小さい札：「18:00〜」など */
+const chgTag = (h, date) => { const r = (h.ranges||[]).find(r=>r.from||r.to); if(!r) return "時間変更"; const br = (baseHours(date).ranges||[])[0] || {};
+  return (r.from && r.from!==br.from) || !r.to ? r.from+"〜" : "〜"+r.to; };
 const isHours = c => c.id && (c.id.startsWith("hours_") || c.id.startsWith("absent_"));
 const absentOf = date => state.cal.find(c=>c.id==="absent_"+date);
 const absentText = a => a.allDay ? "終日" : `${a.from||""}〜${a.to||""}`;
@@ -2292,11 +2303,15 @@ const ymdAdd = (ds, n) => { const d = new Date(ds+"T00:00:00"); d.setDate(d.getD
 const mdW = ds => { const d = new Date(ds+"T00:00:00"); return `${d.getMonth()+1}/${d.getDate()}(${WD7[d.getDay()]})`; };
 function spName(x){ if(!x) return ""; if((x.kind||"member")==="member"){ const m = (state.allMembers||state.members).find(y=>y.id===x.memberId); return m ? `${m.sei} ${m.mei||""}`.trim() : ""; } return [x.gym, x.name].filter(Boolean).join(" "); }
 /* 1日分の予定を文字の行にする */
-function dayLines(date, withHours){
+function dayLines(date, withHours, onlyDiff){
   const L = [];
-  if(withHours){ const h = effHours(date);
+  if(withHours && onlyDiff){ const h = effHours(date), c = hoursChanged(date);
+    if(isClosed(date) && !(h.base && new Date(date+"T00:00:00").getDay()===0)){ const n = h.closed ? h.note : (state.cal.find(x=>x.date===date && x.type==="休み")?.label || ""); L.push(`🚪 ジム休み${n && n!=="休み" && n!=="定休日" ? "（"+n+"）" : ""}`); }
+    else if(c) L.push(`🕐 練習 ${[rngText(c), c.note].filter(Boolean).join(" ")}　⚠️いつもと違います`);
+    else if(h.base && h.holiday) L.push(`🎌 ${h.holiday}：プロのみ（練習希望者要相談）`); }
+  else if(withHours){ const h = effHours(date);
     if(h.closed) L.push(`🚪 休み${h.note && h.note!=="休み" ? "（"+h.note+"）" : ""}`);
-    else { const r = (h.ranges||[]).filter(r=>r.from||r.to).map(r=>`${r.from||""}〜${r.to||""}`).join("・"); if(r || h.note) L.push(`🕐 ${[r, h.note].filter(Boolean).join(" ")}`); } }
+    else { const r = rngText(h); if(r || h.note) L.push(`🕐 練習 ${[r, h.note].filter(Boolean).join(" ")}${hoursChanged(date)?"　⚠️いつもと違います":""}`); } }
   { const ab = absentOf(date); if(ab) L.push(`👤 会長不在 ${absentText(ab)}${ab.note?"（"+ab.note+"）":""}`); }
   dayItems(date).forEach(x=>{
     if(x.kind==="試合"){ const e = x.ev; L.push(`🥊 試合 ${[e.time?e.time+"開始":"", (e.title||"試合") + (e.venue?"（"+e.venue+"）":"")].filter(Boolean).join(" ")}`); return; }
@@ -2311,17 +2326,20 @@ function dayLines(date, withHours){
   });
   return L;
 }
+const BASE_HRS_TEXT = "🕐 いつもの練習時間\n　平日 17:00〜21:00\n　土曜 16:00〜（一斉練習）\n　日曜 休み／祝日 プロのみ";
 function shareData(start, days, withHours){
-  const out = []; for(let i=0;i<days;i++){ const d = ymdAdd(start, i); const L = dayLines(d, withHours); if(L.length) out.push({d, L}); }
+  const multi = withHours && days>1;   // 何日分か送るときは「いつもの練習時間」を先頭に1回だけ書き、違う日だけ日ごとに書く
+  const out = []; for(let i=0;i<days;i++){ const d = ymdAdd(start, i); const L = dayLines(d, withHours, multi); if(L.length) out.push({d, L}); }
   const end = ymdAdd(start, days-1);
   const span = days===1 ? mdW(start) : `${mdW(start)}〜${mdW(end)}`;
-  const body = out.length ? out.map(o=>`■${mdW(o.d)}\n${o.L.join("\n")}`).join("\n\n") : "（予定はありません）";
+  let body = out.length ? out.map(o=>`■${mdW(o.d)}\n${o.L.join("\n")}`).join("\n\n") : "（予定はありません）";
+  if(multi) body = BASE_HRS_TEXT + "\n\n" + body;
   return {out, span, body};
 }
 function shareText(tpl, sd){ return tpl.replace(/\{期間\}/g, sd.span).replace(/\{予定\}/g, sd.body).replace(/\{今日\}/g, mdW(todayStr())); }
 /* 予定表の画像（松田ジム風。1日〜2週間は時間つき、1ヶ月は月の表） */
-const IMG_COL = {試合:"#c62828",計量:"#e8590c",スパーリング:"#2a6fdb",イベント:"#1f7a4d",休み:"#8f897e",会長不在:"#8a4fc7",祝日プロのみ:"#d98b1a",締切:"#2f9e6b"};
-const IMG_EMO = {試合:"🥊",計量:"⚖️",スパーリング:"🤜",イベント:"🎉",休み:"🚪",会長不在:"👤",祝日プロのみ:"🎌",締切:"⏰"};
+const IMG_COL = {練習時間:"#0e8a7d",試合:"#c62828",計量:"#e8590c",スパーリング:"#2a6fdb",イベント:"#1f7a4d",休み:"#8f897e",会長不在:"#8a4fc7",祝日プロのみ:"#d98b1a",締切:"#2f9e6b"};
+const IMG_EMO = {練習時間:"🕐",試合:"🥊",計量:"⚖️",スパーリング:"🤜",イベント:"🎉",休み:"🚪",会長不在:"👤",祝日プロのみ:"🎌",締切:"⏰"};
 const IMG_F = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Apple Color Emoji","Noto Color Emoji",sans-serif';
 const tmin = t => { const m = (t||"").match(/(\d{1,2}):(\d{2})/); return m ? (+m[1])*60 + (+m[2]) : null; };
 const tEnd = t => { const m = (t||"").match(/[〜~\-]\s*(\d{1,2}):(\d{2})/); return m ? (+m[1])*60 + (+m[2]) : null; };
@@ -2333,6 +2351,7 @@ function imgItems(date){
   const sunBase = h.base && new Date(date+"T00:00:00").getDay()===0;   // 毎週の日曜（定休日）は出さない
   if(h.closed && !sunBase){ push("休み", "ジム休み", null, null, h.note && h.note!=="休み" ? h.note : ""); out[out.length-1].gym = true; }
   else if(h.holiday) push("祝日プロのみ", "祝日プロのみ", null, null, "");
+  { const c = !isClosed(date) && hoursChanged(date); if(c) push("練習時間", `練習 ${rngText(c)||c.note||""}`.trim(), null, null, "いつもと違う"); }
   const ab = absentOf(date); if(ab) push("会長不在", "会長不在", ab.allDay ? null : tmin(ab.from), ab.allDay ? null : tmin(ab.to), ab.note||"", 120);
   dayItems(date).forEach(x=>{
     if(x.kind==="試合"){ const e = x.ev; push("試合", e.title||"試合", tmin(e.time), null, e.venue||"", 240); return; }
@@ -2445,7 +2464,7 @@ async function shareImage(start, days, span){
 }
 function shareSheet(start, days){
   start = start || state.calDay || todayStr(); days = days || 7;
-  let withImg = false, withHours = false;
+  let withImg = false, withHours = true; try{ withHours = localStorage.getItem("mbgShareHours")!=="0"; }catch(_){}
   const draw = ()=>{
     const sd = shareData(start, days, withHours);
     $("#shTxt").value = shareText($("#shTpl").value, sd);
@@ -2458,7 +2477,7 @@ function shareSheet(start, days){
     <div class="seg wide" id="shRange" style="margin-bottom:6px">${SHARE_RANGES.map(([n,l])=>`<button type="button" data-n="${n}">${l}</button>`).join("")}</div>
     <div class="sub" id="shSpan" style="margin:0 0 10px"></div>
     <label class="perm-row"><input type="checkbox" id="shImg"><span><b>📷 予定表の画像もつける</b><small>文字が読める程度の軽い画像を一緒に送ります</small></span></label>
-    <label class="perm-row"><input type="checkbox" id="shHours"><span><b>🕐 営業時間・休みも入れる</b><small>その日の営業時間や休みも文章に入れます</small></span></label>
+    <label class="perm-row"><input type="checkbox" id="shHours" ${withHours?"checked":""}><span><b>🕐 練習時間・休みも入れる</b><small>いつもの練習時間と、いつもと違う日・休みの日を文章に入れます</small></span></label>
     <details style="margin:8px 0"><summary style="font-weight:800;cursor:pointer">✏️ 文章の雛形を変える</summary>
       <p class="note" style="margin:6px 0">「{期間}」「{予定}」「{今日}」の所に、自動で中身が入ります。変えた雛形はこのスマホに保存されます。</p>
       <textarea id="shTpl" rows="5" style="width:100%;box-sizing:border-box;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px">${esc(shareTpl())}</textarea>
@@ -2469,7 +2488,7 @@ function shareSheet(start, days){
   $("#shStart").addEventListener("change", e=>{ if(e.target.value){ start = e.target.value; draw(); } });
   $("#shRange").addEventListener("click", e=>{ const b = e.target.closest("[data-n]"); if(!b) return; days = Number(b.dataset.n); draw(); });
   $("#shImg").addEventListener("change", e=>{ withImg = e.target.checked; draw(); });
-  $("#shHours").addEventListener("change", e=>{ withHours = e.target.checked; draw(); });
+  $("#shHours").addEventListener("change", e=>{ withHours = e.target.checked; try{ localStorage.setItem("mbgShareHours", withHours?"1":"0"); }catch(_){} draw(); });
   $("#shTpl").addEventListener("input", e=>{ try{ localStorage.setItem("mbgShareTpl", e.target.value); }catch(_){} draw(); });
   $("#shTplReset").addEventListener("click", ()=>{ $("#shTpl").value = SHARE_TPL_DEF; try{ localStorage.removeItem("mbgShareTpl"); }catch(_){} draw(); });
   $("#shCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText($("#shTxt").value).then(()=>toast("コピーしました"),()=>{}); });
@@ -2500,8 +2519,8 @@ function viewCalendar(){
     const d = new Date(start); d.setDate(start.getDate()+i); const ds = ymd(d);
     if(i>=35 && d.getMonth()!==mo-1) break;
     const items = dayItems(ds).filter(x=>x.kind!=="休み" && calShow(x.kind==="計量"?"試合":x.kind==="試合"||x.kind==="スパーリング"?x.kind:"イベント")); const off = isClosed(ds), eh = effHours(ds), hol = holidayOf(ds);
-    const irregularOff = off && !(eh.base && eh.closed); const sunOpen = new Date(ds+"T00:00:00").getDay()===0 && !off;
-    const ab = calShow("会長不在") && absentOf(ds); const tags = (ab?[`<span class="ct" style="background:#8a4fc7">会長不在</span>`]:[]).concat(irregularOff&&calShow("ジム休み")?[`<span class="ct" style="background:#8f897e">休</span>`]:[]).concat(hol&&!off&&calShow("祝日プロのみ")?[`<span class="ct" style="background:#d98b1a">プロ</span>`]:[]).concat(sunOpen?[`<span class="ct" style="background:#4a7bd0">営業</span>`]:[]).concat(items.map(x=>{ const c = x.kind==="試合" ? "var(--accent)" : (CAL_TYPES[x.kind]||CAL_TYPES["その他"]).c;
+    const irregularOff = off && !(eh.base && eh.closed); const chg = !off && hoursChanged(ds); const sunOpen = new Date(ds+"T00:00:00").getDay()===0 && !off && !(chg && rngText(chg));
+    const ab = calShow("会長不在") && absentOf(ds); const tags = (ab?[`<span class="ct" style="background:#8a4fc7">会長不在</span>`]:[]).concat(irregularOff&&calShow("ジム休み")?[`<span class="ct" style="background:#8f897e">休</span>`]:[]).concat(hol&&!off&&calShow("祝日プロのみ")?[`<span class="ct" style="background:#d98b1a">プロ</span>`]:[]).concat(sunOpen?[`<span class="ct" style="background:#4a7bd0">営業</span>`]:[]).concat(chg?[`<span class="ct ct-hr notranslate" translate="no">${esc(chgTag(chg, ds))}</span>`]:[]).concat(items.map(x=>{ const c = x.kind==="試合" ? "var(--accent)" : (CAL_TYPES[x.kind]||CAL_TYPES["その他"]).c;
         if(x.kind==="計量") return `<span class="ct" style="background:#fff;color:var(--accent);border:1px solid var(--accent)">計量</span>`;
         const label = x.kind==="試合" ? "試合" : x.kind==="スパーリング" ? `スパー${sparCount(x.c)||""}` : x.kind==="締切" ? `〆${x.c.label||x.c.title||"出欠"}` : (x.c.label||x.c.title||"イベント");
         if(x.kind==="締切") return `<span class="ct" style="background:#fff;color:#1f7a4d;border:1px solid #1f7a4d">${esc(label)}</span>`;
@@ -2528,7 +2547,7 @@ function dayDetailHtml(sel){
   const items = dayItems(sel), hr = hoursOf(sel);
   h += `<div class="group-h" style="margin-top:16px">${esc(fmtDate(sel))}</div>`;
   const eh = effHours(sel), holN = holidayOf(sel);
-  h += `<div class="card hours ${isClosed(sel)?"closed":""}"><span class="ci-type" style="margin:0">${isClosed(sel)?"🚪 休み":"🕐 営業"}</span><span class="grow" style="font-weight:900">${hoursHtml(eh)}${holN?`<div class="sub" style="margin:0;font-weight:400">${esc(holN)}</div>`:""}${eh.base?`<div class="sub" style="margin:0;font-weight:400">基本の営業時間</div>`:`<div class="sub" style="margin:0;font-weight:400;color:#4a7bd0">この日だけの設定</div>`}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}</div>`;
+  h += `<div class="card hours ${isClosed(sel)?"closed":hoursChanged(sel)?"chg":""}"><span class="ci-type" style="margin:0">${isClosed(sel)?"🚪 休み":"🕐 営業"}</span><span class="grow" style="font-weight:900">${hoursHtml(eh)}${holN?`<div class="sub" style="margin:0;font-weight:400">${esc(holN)}</div>`:""}${eh.base?`<div class="sub" style="margin:0;font-weight:400">基本の営業時間</div>`:hoursChanged(sel)?`<div class="hr-chg">⚠️ いつもと違う練習時間です</div>`:`<div class="sub" style="margin:0;font-weight:400;color:#4a7bd0">この日だけの設定</div>`}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}</div>`;
   const abs = calShow("会長不在") && absentOf(sel);
   if(abs) h += `<div class="card absent"><span class="ci-type" style="margin:0;color:#8a4fc7">👤 会長不在</span><span class="grow"><b>${esc(absentText(abs))}</b>${abs.note?`<div class="sub" style="margin:0">${esc(abs.note)}</div>`:""}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}</div>`;
   const list = items.filter(x=>x.kind!=="休み" && calShow(x.kind==="計量"?"試合":x.kind==="試合"||x.kind==="スパーリング"?x.kind:"イベント"));
@@ -3453,11 +3472,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=42"></script>
+<script src="i18n.js?v=43"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261212-3";
+  const APP_VER = "20261214-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
