@@ -539,7 +539,7 @@ function pastBoxHTML(ev){
   if (!ev) return '';
   if (isPast(ev)) return `<div class="pastbox done">📁 この試合は「過去の試合」です<button class="btn ghost" style="margin-top:8px;background:#fff" onclick="setPast(false)">↩ 対応中に戻す</button></div>`;
   const ts = S.tickets.filter(t => t.eventId === ev.id && tQty(t) > 0);
-  const left = FLAGS.map(([f, l]) => [l, ts.filter(t => t[f] !== '済').length]).filter(x => x[1]);
+  const left = FLAGS.map(([f, l]) => [l, ts.filter(t => t[f] !== '済' && !(f === 'letter' && t.direct === '済')).length]).filter(x => x[1]);
   return `<div class="pastbox">
     <div style="font-weight:700">✅ 試合後の対応がすべて終わったら</div>
     <div class="muted" style="font-size:12px;margin:4px 0 8px">${left.length ? 'まだの項目：' + left.map(([l, n]) => `${l} ${n}人`).join('・') : 'まだの項目はありません'}</div>
@@ -589,14 +589,14 @@ const FILTERS = [
   ['報告まだ', '郵送報告', t => tQty(t) > 0 && t.report !== '済', 'まだ'],
   ['お礼まだ', 'お礼', t => tQty(t) > 0 && t.thanks !== '済', 'まだ'],
   ['座席挨拶まだ', '座席挨拶', t => tQty(t) > 0 && t.seatGreet !== '済', 'まだ'],
-  ['御礼手紙まだ', '御礼手紙', t => tQty(t) > 0 && t.letter !== '済', 'まだ'],
+  ['御礼手紙まだ', '御礼手紙', t => tQty(t) > 0 && t.letter !== '済' && t.direct !== '済', 'まだ'],   // 直接御礼した人は手紙不要
 ];
 // 入力されている座席番号の数（「、」やカンマ区切り）
 const seatNoCount = t => t.items.reduce((n, i) => n + String(i.no || '').split(/[、,，\s]+/).filter(Boolean).length, 0);
 const DELIVERY = ['郵送','手渡し','当日受付'];
 const SHIP = ['未達','配送済'];
 const FLAGS = [['greet','挨拶'], ['seatGreet','座席挨拶'], ['report','郵送報告'], ['thanks','お礼'], ['letter','御礼手紙']];   // 済ませたら '済'
-const blankTicket = cid => ({ eventId:S.eventId, customerId:cid, guide:'未案内', attend:'確認中', paid:'未入金', delivery:'', ship:'未達', greet:'', seatGreet:'', report:'', thanks:'', letter:'', items:[], memo:'' });
+const blankTicket = cid => ({ eventId:S.eventId, customerId:cid, guide:'未案内', attend:'確認中', paid:'未入金', delivery:'', ship:'未達', greet:'', seatGreet:'', report:'', thanks:'', letter:'', direct:'', items:[], memo:'' });
 
 /* シートの行 → 画面用（古い形式「状況」1項目・席種1種類のデータもここで読み替える） */
 function normTicket(t){
@@ -614,7 +614,7 @@ function normTicket(t){
   }
   if (guide === '未案内') { attend = '確認中'; paid = '未入金'; }
   return { ...t, guide, attend: attend || '確認中', paid: paid || '未入金', delivery: t.delivery || '', ship: t.ship === '配送済' ? '配送済' : '未達',
-    greet: t.greet === '済' ? '済' : '', seatGreet: t.seatGreet === '済' ? '済' : '', letter: t.letter === '済' ? '済' : '', report: t.report === '済' ? '済' : '', thanks: t.thanks === '済' ? '済' : '', items };
+    greet: t.greet === '済' ? '済' : '', seatGreet: t.seatGreet === '済' ? '済' : '', letter: t.letter === '済' ? '済' : '', direct: t.direct === '済' ? '済' : '', report: t.report === '済' ? '済' : '', thanks: t.thanks === '済' ? '済' : '', items };
 }
 /* 画面用 → シートの行（スプレッドシートでも読みやすいように、合計や座席番号もまとめて書く） */
 function serTicket(t){
@@ -701,7 +701,9 @@ function ticketRowHTML({ c, t }){
       <div class="row trow" data-cid="${esc(c.id)}" onclick="openTicket('${esc(c.id)}')">
         <div class="row-main">
           <div class="nm" style="display:flex;align-items:center;gap:6px"><span>${esc(c.name)}<span class="hon">${esc(c.honorific)}</span></span>${no ? `<span class="seatno">${esc(no)}</span>` : ''}
-            <button class="mini-g ${t.letter === '済' ? 'done' : ''}" style="margin-left:auto" onclick="event.stopPropagation();toggleFlag('${esc(c.id)}','letter')">${t.letter === '済' ? '✓ 御礼手紙' : '✉️ 御礼手紙'}</button></div>
+            <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+              <button class="mini-g ${t.letter === '済' ? 'done' : ''}" onclick="event.stopPropagation();toggleFlag('${esc(c.id)}','letter')">${t.letter === '済' ? '✓ 御礼手紙' : '✉️ 御礼手紙'}</button>
+              <button class="mini-g" onclick="event.stopPropagation();directThanks('${esc(c.id)}')">🤝 直接御礼</button></span></div>
           <div class="addrbox" onclick="event.stopPropagation()">
             ${zip || c.addr1 ? `<div class="az">〒${esc(zip ? fmtZip(zip) : '（郵便番号なし）')}</div>
               <div class="aa">${esc(c.addr1 || '')}${c.addr2 ? '<br>' + esc(c.addr2) : ''}</div>
@@ -851,7 +853,8 @@ function renderTicketSheet(){
     <div class="sec"><label>③ 入金</label>${seg('paid', PAID)}</div>
     <div class="sec"><label>④ チケットの配送</label>${seg('ship', SHIP)}</div>
     <div class="sec"><label>⑤ 連絡（済ませたら押す）</label><div class="seg">${FLAGS.map(([f, l]) =>
-      `<button class="opt ${TK[f]==='済'?'on':''}" onclick="TK.${f}=TK.${f}==='済'?'':'済';syncSheet()">${TK[f]==='済'?'✓ ':''}${l}</button>`).join('')}</div></div>
+      `<button class="opt ${TK[f]==='済'?'on':''}" onclick="TK.${f}=TK.${f}==='済'?'':'済';syncSheet()">${TK[f]==='済'?'✓ ':''}${l}</button>`).join('')}
+      <button class="opt ${TK.direct==='済'?'on':''}" onclick="TK.direct=TK.direct==='済'?'':'済';syncSheet()">${TK.direct==='済'?'✓ ':''}直接御礼</button></div></div>
     <div class="sec"><label>受け取り方法</label><div class="seg">${DELIVERY.map(v =>
       `<button class="opt ${TK.delivery===v?'on':''}" onclick="TK.delivery=TK.delivery==='${v}'?'':'${v}';syncSheet()">${v}</button>`).join('')}</div></div>
     ${stockPickerHTML()}
@@ -2383,6 +2386,13 @@ function smPopBtn(){
 }
 function smPanelHTML(){
   return `<div class="chips" style="padding-top:0">${smGreetChips()}</div><div class="smp-list">${smPeopleHTML()}</div>`;
+}
+// 直接お礼を言えた人：御礼手紙の対象から外す（チケットの詳細画面の⑤から戻せる）
+function directThanks(cid){
+  const cur = getTicket(cid) || blankTicket(cid);
+  commitTicket({ ...cur, items: cur.items.map(i => ({ ...i })), direct: '済' });
+  toast('直接御礼にしました（御礼手紙の一覧から外しました）');
+  setTimeout(renderTicketList, 0);
 }
 function copyText(text){
   const done = () => toast('コピーしました');
