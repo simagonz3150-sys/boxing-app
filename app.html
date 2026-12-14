@@ -73,6 +73,13 @@
   #smPanel{display:none}
   .smfull #smPanel{display:block;flex:none;max-height:34dvh;overflow:auto;margin-top:8px;background:#fff;border-radius:14px;padding:8px 10px}
   .smfull #smPanel .row{padding:8px 4px}
+  .pastbox{margin-top:12px;padding:12px;border-radius:14px;background:#f4f7f2;border:1px solid #d9e6d3}
+  .pastbox.done{background:#f1efea;border-color:var(--line);font-weight:700}
+  .evsec{font-size:13px;font-weight:700;color:var(--sub);margin:4px 2px 8px}
+  .pastdir{margin-top:14px}
+  .pastdir summary{list-style:none;cursor:pointer;font-weight:800;font-size:15px;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+  .pastdir summary::-webkit-details-marker{display:none}
+  .pastdir[open] summary{background:#f1efea}
   .ovbox{background:#faf9f6;border:1px solid var(--line);border-radius:14px;padding:12px}
   .cpbox{margin:4px 0 12px}
   .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
@@ -186,6 +193,9 @@
   .pk.on{background:var(--ink);border-color:var(--ink);color:#fff}
   .pk.other{background:#ececee;color:#a1a1a6;border-color:#ececee;text-decoration:line-through}
   .pk.other small{text-decoration:none;font-size:10px;font-weight:500;color:#8e8e93;margin-top:2px}
+  #reloadBtn{margin-left:auto;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center}
+  #reloadBtn.spin{animation:spin 0.9s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
   .sync{display:none;align-items:center;font-size:11px;font-weight:500;color:#c7c7cc;margin-left:8px}
   .slotsum{margin-top:8px;font-size:12px;color:var(--sub)}.slotsum b{color:var(--ink)}
   .slotlist{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
@@ -321,7 +331,7 @@
 </style>
 </head>
 <body>
-<header><h1><span class="bar"></span>サポーター管理<span id="sync" class="sync">更新中…</span><span id="demo"></span></h1></header>
+<header><h1><span class="bar"></span>サポーター管理<span id="sync" class="sync">更新中…</span><span id="demo"></span><button id="reloadBtn" title="最新の情報に更新" onclick="reloadAll()">⟳</button></h1></header>
 <main id="main"><div class="loading">読み込み中…</div></main>
 <nav id="nav">
   <button data-tab="tickets" class="on"><span class="ic">🎫</span>チケット</button>
@@ -497,10 +507,47 @@ async function load(){
     else $('#main').innerHTML = `<div class="empty">読み込みに失敗しました<br><small>${esc(e.message||e)}</small></div>`;
   }
 }
+const isPast = e => e && e.past === '1';   // 試合後の対応が全部終わって「過去の試合」にしたもの
+function evOptions(){
+  const o = e => `<option value="${esc(e.id)}" ${e.id===S.eventId?'selected':''}>${esc(e.title)}（${fmtDate(e.date)}）</option>`;
+  const cur = S.events.filter(e => !isPast(e)).sort((a,b) => b.date.localeCompare(a.date));
+  const past = S.events.filter(isPast).sort((a,b) => b.date.localeCompare(a.date));
+  return (cur.length ? `<optgroup label="開催予定・対応中">${cur.map(o).join('')}</optgroup>` : '') +
+    (past.length ? `<optgroup label="📁 過去の試合">${past.map(o).join('')}</optgroup>` : '');
+}
+async function reloadAll(){
+  const b = $('#reloadBtn'); if (b.classList.contains('spin')) return;
+  b.classList.add('spin');
+  try { await load(); toast('最新の情報に更新しました'); } finally { b.classList.remove('spin'); }
+}
+function armDo(btn, fn, msg){
+  if (btn.classList.contains('armed')) return fn();
+  btn.classList.add('armed'); btn.dataset.t = btn.textContent; btn.textContent = msg;
+  setTimeout(() => { btn.classList.remove('armed'); btn.textContent = btn.dataset.t; }, 3000);
+}
+function setPast(on){
+  const e = S.events.find(x => x.id === S.eventId); if (!e) return;
+  const obj = { ...e, past: on ? '1' : '' };
+  replaceLocal('events', obj);
+  batch([{ op:'upsert', key:'events', obj: { id: e.id, past: obj.past } }]).then(() => toast(on ? '過去の試合にしました（試合タブの「過去の試合」にあります）' : '対応中に戻しました')).catch(fail);
+  render();
+}
+function pastBoxHTML(ev){
+  if (!ev) return '';
+  if (isPast(ev)) return `<div class="pastbox done">📁 この試合は「過去の試合」です<button class="btn ghost" style="margin-top:8px;background:#fff" onclick="setPast(false)">↩ 対応中に戻す</button></div>`;
+  const ts = S.tickets.filter(t => t.eventId === ev.id && tQty(t) > 0);
+  const left = FLAGS.map(([f, l]) => [l, ts.filter(t => t[f] !== '済').length]).filter(x => x[1]);
+  return `<div class="pastbox">
+    <div style="font-weight:700">✅ 試合後の対応がすべて終わったら</div>
+    <div class="muted" style="font-size:12px;margin:4px 0 8px">${left.length ? 'まだの項目：' + left.map(([l, n]) => `${l} ${n}人`).join('・') : 'まだの項目はありません'}</div>
+    <button class="btn" onclick="armDo(this, () => setPast(true), 'もう一度押すと完了します')">この試合を完了して「過去の試合」にする</button></div>`;
+}
 function defaultEvent(){
   if (!S.events.length) return null;
   const today = new Date().toISOString().slice(0,10);
-  const up = S.events.filter(e => e.date >= today).sort((a,b) => a.date.localeCompare(b.date));
+  const live = S.events.filter(e => !isPast(e));
+  const up = live.filter(e => e.date >= today).sort((a,b) => a.date.localeCompare(b.date));
+  if (!up.length && live.length) return [...live].sort((a,b) => b.date.localeCompare(a.date))[0].id;
   return (up[0] || [...S.events].sort((a,b) => b.date.localeCompare(a.date))[0]).id;
 }
 
@@ -539,13 +586,14 @@ const FILTERS = [
   ['報告まだ', '郵送報告', t => tQty(t) > 0 && t.report !== '済', 'まだ'],
   ['お礼まだ', 'お礼', t => tQty(t) > 0 && t.thanks !== '済', 'まだ'],
   ['座席挨拶まだ', '座席挨拶', t => tQty(t) > 0 && t.seatGreet !== '済', 'まだ'],
+  ['御礼手紙まだ', '御礼手紙', t => tQty(t) > 0 && t.letter !== '済', 'まだ'],
 ];
 // 入力されている座席番号の数（「、」やカンマ区切り）
 const seatNoCount = t => t.items.reduce((n, i) => n + String(i.no || '').split(/[、,，\s]+/).filter(Boolean).length, 0);
 const DELIVERY = ['郵送','手渡し','当日受付'];
 const SHIP = ['未達','配送済'];
-const FLAGS = [['greet','挨拶'], ['seatGreet','座席挨拶'], ['report','郵送報告'], ['thanks','お礼']];   // 済ませたら '済'
-const blankTicket = cid => ({ eventId:S.eventId, customerId:cid, guide:'未案内', attend:'確認中', paid:'未入金', delivery:'', ship:'未達', greet:'', seatGreet:'', report:'', thanks:'', items:[], memo:'' });
+const FLAGS = [['greet','挨拶'], ['seatGreet','座席挨拶'], ['report','郵送報告'], ['thanks','お礼'], ['letter','御礼手紙']];   // 済ませたら '済'
+const blankTicket = cid => ({ eventId:S.eventId, customerId:cid, guide:'未案内', attend:'確認中', paid:'未入金', delivery:'', ship:'未達', greet:'', seatGreet:'', report:'', thanks:'', letter:'', items:[], memo:'' });
 
 /* シートの行 → 画面用（古い形式「状況」1項目・席種1種類のデータもここで読み替える） */
 function normTicket(t){
@@ -563,7 +611,7 @@ function normTicket(t){
   }
   if (guide === '未案内') { attend = '確認中'; paid = '未入金'; }
   return { ...t, guide, attend: attend || '確認中', paid: paid || '未入金', delivery: t.delivery || '', ship: t.ship === '配送済' ? '配送済' : '未達',
-    greet: t.greet === '済' ? '済' : '', seatGreet: t.seatGreet === '済' ? '済' : '', report: t.report === '済' ? '済' : '', thanks: t.thanks === '済' ? '済' : '', items };
+    greet: t.greet === '済' ? '済' : '', seatGreet: t.seatGreet === '済' ? '済' : '', letter: t.letter === '済' ? '済' : '', report: t.report === '済' ? '済' : '', thanks: t.thanks === '済' ? '済' : '', items };
 }
 /* 画面用 → シートの行（スプレッドシートでも読みやすいように、合計や座席番号もまとめて書く） */
 function serTicket(t){
@@ -602,8 +650,7 @@ function viewTickets(){
     if (!bySeat.has(i.seat)) bySeat.set(i.seat, { qty: 0, amt: 0, price: i.price });
     const b = bySeat.get(i.seat); b.qty += i.qty; b.amt += i.qty * i.price;
   }));
-  const opts = [...S.events].sort((a,b) => b.date.localeCompare(a.date))
-    .map(e => `<option value="${esc(e.id)}" ${e.id===S.eventId?'selected':''}>${esc(e.title)}（${fmtDate(e.date)}）</option>`).join('');
+  const opts = evOptions();
   return `
   <div class="card" id="tsum">
     <div class="evhead"><select class="evsel" onchange="S.eventId=this.value;render()">${opts}</select><span class="caret">▾</span></div>
@@ -628,6 +675,7 @@ function viewTickets(){
     <button class="btn ghost" style="margin-top:8px" onclick="openPay()">💴 チケット代を渡す封筒を印刷</button>
     <button class="btn ghost" style="margin-top:8px" onclick="openSeatMap()">💺 座席表で探す</button>
     ${Object.keys(gsum).length ? `<div class="groups">${Object.entries(gsum).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `<span>${esc(k)} <b>${v}</b></span>`).join('')}</div>` : ''}
+    ${pastBoxHTML(ev)}
   </div>
   <div style="display:flex;gap:8px">
     <input class="search" style="flex:1;min-width:0" placeholder="名前・関係性・座席番号で検索" value="${esc(S.tq)}" oninput="S.tq=this.value;renderTicketList()">
@@ -1204,8 +1252,7 @@ function trunksCard(eid){
     </div></div>`;
 }
 function eventPicker(){
-  const opts = [...S.events].sort((a,b) => b.date.localeCompare(a.date))
-    .map(e => `<option value="${esc(e.id)}" ${e.id===S.eventId?'selected':''}>${esc(e.title)}（${fmtDate(e.date)}）</option>`).join('');
+  const opts = evOptions();
   return `<div class="evhead"><select class="evsel" onchange="S.eventId=this.value;render()">${opts}</select><span class="caret">▾</span></div>`;
 }
 const spName = x => x.shop || x.company || '';
@@ -1586,7 +1633,12 @@ function removePlan(id){
 /* ---- 試合 ---- */
 function viewEvents(){
   if (!S.events.length) return '<div class="empty">まだ試合が登録されていません<br>右下の＋から追加できます</div>';
-  return [...S.events].sort((a,b) => b.date.localeCompare(a.date)).map(e => {
+  const cur = S.events.filter(e => !isPast(e)), past = S.events.filter(isPast);
+  return `<div class="evsec">開催予定・対応中（${cur.length}）</div>${cur.length ? eventCards(cur) : '<div class="empty" style="padding:20px">ありません</div>'}
+    ${past.length ? `<details class="pastdir"><summary>📁 過去の試合（${past.length}）</summary>${eventCards(past)}</details>` : ''}`;
+}
+function eventCards(list){
+  return [...list].sort((a,b) => b.date.localeCompare(a.date)).map(e => {
     const ts = S.tickets.filter(t => t.eventId === e.id && tQty(t) > 0);
     const q = ts.reduce((s,t) => s + tQty(t), 0), a = ts.reduce((s,t) => s + tAmt(t), 0);
     return `<div class="card" onclick="openEvent('${esc(e.id)}')" style="cursor:pointer">
