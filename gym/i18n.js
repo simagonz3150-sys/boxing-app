@@ -519,6 +519,9 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 ⚠️ いつもと違う練習時間です|⚠️ Different practice hours today|⚠️ 练习时间与平时不同|⚠️ 평소와 다른 연습 시간입니다
 🕐 練習時間・休みも入れる|🕐 Include practice hours and closed days|🕐 包含练习时间・休息日|🕐 연습 시간・휴무도 넣기
 いつもの練習時間と、いつもと違う日・休みの日を文章に入れます|Adds the usual practice hours, plus days with different hours or closures|写入平时的练习时间，以及时间不同的日子和休息日|평소 연습 시간과 시간이 다른 날・휴무일을 넣습니다
+キッズ|Kids|儿童班|키즈
+この日だけお休み|Cancel this day only|仅这一天休息|이날만 휴무
+🔁 毎週くり返す|🔁 Repeat weekly|🔁 每周重复|🔁 매주 반복
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

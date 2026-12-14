@@ -220,6 +220,12 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .hours{display:flex;align-items:center;gap:10px;padding:10px 14px;font-size:14px}
 .hours .ci-type{font-size:12px;font-weight:900;color:var(--muted)}
 .hours.closed{background:#e9e6e0}
+.kc-t{font-size:22px;font-weight:900;line-height:1.9;margin:2px 0}
+.kc ruby rt{font-size:9px;font-weight:700;color:#666;letter-spacing:-.5px}
+.kc ruby{ruby-align:center}
+.kc-row{font-size:17px;line-height:2;margin:2px 0}
+.kc-warn{background:#fff4e0;border:2px solid #f08c00;border-radius:10px;padding:6px 10px;margin:8px 0;font-weight:800;font-size:16px;line-height:2}
+.kc-list{margin:6px 0 4px;padding-left:22px;font-size:16px;line-height:2.1}
 .hours.chg{background:#e3f4f1;border:2px solid #0e8a7d}
 .hr-chg{margin-top:2px;font-size:13px;font-weight:900;color:#0e8a7d}
 .ct.ct-hr{background:#0e8a7d;letter-spacing:-.4px}
@@ -789,7 +795,7 @@ function startData(){
     state.ready.members = true; render();
   }, e=>{ state.ready.members = true; lostAccess(e); }));
   dataUnsubs.push(onSnapshot(collection(db,"calendar"), snap=>{
-    state.cal = snap.docs.map(d=>({id:d.id,...d.data()})); state.ready.cal = true; render();
+    state.cal = snap.docs.map(d=>({id:d.id,...d.data()})); state.ready.cal = true; render(); seedKids();
   }, ()=>{ state.ready.cal = true; render(); }));
   dataUnsubs.push(onSnapshot(collection(db,"rsvp"), snap=>{ state.rsvp = snap.docs.map(d=>({id:d.id,...d.data()})); if(state.tab==="calendar"||state.tab==="rsvp") render(); }, ()=>{}));
   dataUnsubs.push(onSnapshot(collection(db,"events"), snap=>{
@@ -2026,9 +2032,10 @@ function leaderEnterForm(){
 /* ---------- カレンダー：試合（試合予定から自動）・ジム休み・スパーリング・その他 ---------- */
 const CAL_TYPES = { "休み":{c:"#8f897e",short:"休"}, "スパーリング":{c:"#2a6fdb",short:"スパー"}, "その他":{c:"#1f7a4d",short:"イベント"}, "締切":{c:"#1f7a4d",short:"〆"} };
 /* 表示する予定の種類（アプリを開き直すと全部表示に戻る＝保存しない） */
-const CAL_FILTERS = [["試合","#c62828"],["ジム休み","#8f897e"],["スパーリング","#2a6fdb"],["イベント","#1f7a4d"],["祝日プロのみ","#d98b1a"],["会長不在","#8a4fc7"]];
+const CAL_FILTERS = [["試合","#c62828"],["ジム休み","#8f897e"],["スパーリング","#2a6fdb"],["イベント","#1f7a4d"],["祝日プロのみ","#d98b1a"],["会長不在","#8a4fc7"],["キッズ","#d6336c"]];
 const calHidden = new Set();
 const calShow = k => !calHidden.has(k);
+const fKey = x => x.c?.repeat==="weekly" ? "キッズ" : x.kind==="計量" ? "試合" : (x.kind==="試合"||x.kind==="スパーリング") ? x.kind : "イベント";
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const hoursOf = date => state.cal.find(c=>c.id==="hours_"+date);
 /* 基本の営業時間（日付ごとの設定がない日に使う） */
@@ -2097,11 +2104,37 @@ function streamsHtml(e, small){
   const ss = streamsOf(e); if(!ss.length) return "";
   return `<div class="ev-block"><h4>📺 配信</h4><div class="streams">${ss.map(x=>`<div class="stream">${x.url?`<a class="btn sm stream-a" href="${esc(x.url)}" target="_blank" rel="noopener">▶ ${esc(x.name||"配信を見る")}</a>`:`<b>${esc(x.name)}</b>`}${x.note?`<span class="sub" style="margin:0">${esc(x.note)}</span>`:""}</div>`).join("")}</div></div>`;
 }
+/* キッズ強化クラス（2026/12/16〜 毎週水曜）を一度だけ自動で登録（管理者が開いたとき） */
+function seedKids(){
+  try{ if(!state.isAdmin || todayStr() > "2026-12-16" || state.cal.some(c=>c.id==="kids_weekly") || localStorage.getItem("mbgSeedKids")) return; localStorage.setItem("mbgSeedKids","1"); }catch(e){ return; }
+  setDoc(doc(db,"calendar","kids_weekly"), {date:"2026-12-16", type:"その他", repeat:"weekly", color:"#d6336c", label:"キッズ", title:"キッズ強化《きょうか》クラス", time:"17:30〜18:30",
+    target:"小学生《しょうがくせい》・中学生《ちゅうがくせい》", notice:"⚠️ 17:30に始《はじ》められるように、それまでに着替《きが》えて準備《じゅんび》しておこう！",
+    memo:"選手《せんしゅ》にならない子《こ》も参加《さんか》できるよ\nJCLで優勝《ゆうしょう》するために、基礎《きそ》からしっかり練習《れんしゅう》するよ\nボクシングや格闘技《かくとうぎ》をつづける力《ちから》もつくよ\nちょっときびしいけど、強《つよ》くなってほしいから、来《こ》られる子《こ》はぜひ来《き》てね！",
+    until:"", skip:[], place:"", mapQ:"", memberIds:[], rsvp:false, deadline:""}).catch(()=>{ try{ localStorage.removeItem("mbgSeedKids"); }catch(_){} });
+}
+/* ふりがな：「漢字《かんじ》」と書くと、アプリでは漢字の上に小さく読みがなが付く。LINEの文章では漢字だけ */
+const noRuby = t => (t||"").replace(/《[^》]*》/g, "");
+const rubyHtml = t => esc(t||"").replace(/([^\s・、。！？「」（）《》]+?)《([^》]+)》/g, (m,k,r)=>{ const mm = k.match(/[\u4e00-\u9fff々]+$/); if(!mm) return m; return k.slice(0, k.length-mm[0].length) + `<ruby>${mm[0]}<rt>${r}</rt></ruby>`; });
+/* くり返しの予定（毎週）のカード：小さい子にも読みやすいように大きく・ふりがな付き */
+function classCard(c){
+  const r = c._raw || c, wd = "日月火水木金土"[new Date(r.date+"T00:00:00").getDay()];
+  const lines = (r.memo||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  return `<div class="card cal-item kc" style="border-left:5px solid ${r.color||"#d6336c"}">
+    <div class="ci-type" style="color:${r.color||"#d6336c"}">🔁 まいしゅう ${wd}よう日</div>
+    <div class="kc-t">${rubyHtml(r.title||r.label||"クラス")}</div>
+    ${r.time?`<div class="kc-row">🕐 <b>${esc(r.time)}</b></div>`:""}
+    ${r.target?`<div class="kc-row">👦 ${rubyHtml(r.target)}</div>`:""}
+    ${r.notice?`<div class="kc-warn">${rubyHtml(r.notice)}</div>`:""}
+    ${lines.length?`<ul class="kc-list">${lines.map(x=>`<li>${rubyHtml(x.replace(/^[・\-]\s*/,""))}</li>`).join("")}</ul>`:""}
+    ${state.isAdmin?`<div class="admin-actions" style="flex-wrap:wrap"><button class="btn sm" data-act="kc-skip" data-id="${r.id}" data-d="${esc(c.date)}">この日だけお休み</button><span class="grow"></span><button class="btn sm" data-act="cal-edit" data-id="${r.id}">編集</button><button class="btn sm danger" data-act="cal-del" data-id="${r.id}">削除</button></div>`:""}</div>`;
+}
 function dayItems(date){
   const out = [];
   state.events.filter(e=>e.date===date).forEach(e=>out.push({kind:"試合", ev:e}));
   state.events.forEach(e=>{ const w = weighOf(e); if(w && w.date===date) out.push({kind:"計量", ev:e, w}); });
-  state.cal.filter(c=>c.date===date && !isHours(c)).sort((a,b)=>(a.time||"").localeCompare(b.time||"")).forEach(c=>out.push({kind:c.type||"その他", c}));
+  state.cal.filter(c=>c.repeat==="weekly" && !isHours(c) && date>=c.date && (!c.until || date<=c.until) && new Date(date+"T00:00:00").getDay()===new Date(c.date+"T00:00:00").getDay() && !(c.skip||[]).includes(date) && !isClosed(date))
+    .forEach(c=>out.push({kind:c.type||"その他", c:{...c, date, label:noRuby(c.label), title:noRuby(c.title), memo:noRuby(c.memo), _raw:c}}));
+  state.cal.filter(c=>c.date===date && !isHours(c) && c.repeat!=="weekly").sort((a,b)=>(a.time||"").localeCompare(b.time||"")).forEach(c=>out.push({kind:c.type||"その他", c}));
   state.cal.filter(c=>c.rsvp && c.deadline===date && !isHours(c)).forEach(c=>out.push({kind:"締切", c}));
   return out;
 }
@@ -2321,6 +2354,7 @@ function dayLines(date, withHours, onlyDiff){
     if(t==="スパーリング"){
       const ps = (c.spars||[]).map(sp=>{ const a = spName(sp); const os = (sp.opponents||[]).map(o=>`${spName(o)}${o.rounds?"("+o.rounds+"R)":""}`).filter(Boolean); return a ? a + (os.length ? " vs " + os.join("・") : "") : ""; }).filter(Boolean);
       L.push(`🥊 スパーリング ${[c.time, c.place && c.place!=="松田ジム" ? c.place : ""].filter(Boolean).join(" ")}`.trim()); ps.forEach(p=>L.push("　・" + p)); return; }
+    if(c.repeat==="weekly"){ const r = c._raw||c; L.push(`🔁 ${[c.time, c.title||c.label].filter(Boolean).join(" ")}${r.target?"（"+noRuby(r.target)+"）":""}`); if(r.notice) L.push("　" + noRuby(r.notice)); return; }
     const ic = t==="休み" ? "🚪" : t==="会長不在" ? "👤" : t==="祝日プロのみ" ? "🎌" : "📌";
     L.push(`${ic} ${[c.time, c.label || c.title || t, c.label && c.title && c.title!==c.label ? c.title : "", c.place && c.place!=="松田ジム" ? "＠"+c.place : ""].filter(Boolean).join(" ")}`);
   });
@@ -2518,7 +2552,7 @@ function viewCalendar(){
   for(let i=0;i<42;i++){
     const d = new Date(start); d.setDate(start.getDate()+i); const ds = ymd(d);
     if(i>=35 && d.getMonth()!==mo-1) break;
-    const items = dayItems(ds).filter(x=>x.kind!=="休み" && calShow(x.kind==="計量"?"試合":x.kind==="試合"||x.kind==="スパーリング"?x.kind:"イベント")); const off = isClosed(ds), eh = effHours(ds), hol = holidayOf(ds);
+    const items = dayItems(ds).filter(x=>x.kind!=="休み" && calShow(fKey(x))); const off = isClosed(ds), eh = effHours(ds), hol = holidayOf(ds);
     const irregularOff = off && !(eh.base && eh.closed); const chg = !off && hoursChanged(ds); const sunOpen = new Date(ds+"T00:00:00").getDay()===0 && !off && !(chg && rngText(chg));
     const ab = calShow("会長不在") && absentOf(ds); const tags = (ab?[`<span class="ct" style="background:#8a4fc7">会長不在</span>`]:[]).concat(irregularOff&&calShow("ジム休み")?[`<span class="ct" style="background:#8f897e">休</span>`]:[]).concat(hol&&!off&&calShow("祝日プロのみ")?[`<span class="ct" style="background:#d98b1a">プロ</span>`]:[]).concat(sunOpen?[`<span class="ct" style="background:#4a7bd0">営業</span>`]:[]).concat(chg?[`<span class="ct ct-hr notranslate" translate="no">${esc(chgTag(chg, ds))}</span>`]:[]).concat(items.map(x=>{ const c = x.kind==="試合" ? "var(--accent)" : (CAL_TYPES[x.kind]||CAL_TYPES["その他"]).c;
         if(x.kind==="計量") return `<span class="ct" style="background:#fff;color:var(--accent);border:1px solid var(--accent)">計量</span>`;
@@ -2526,7 +2560,7 @@ function viewCalendar(){
         if(x.kind==="締切") return `<span class="ct" style="background:#fff;color:#1f7a4d;border:1px solid #1f7a4d">${esc(label)}</span>`;
         if(x.kind==="計量") return `<span class="ct" style="background:#fff;color:var(--accent);border:1px solid var(--accent)">計量</span>`;
         if(x.kind==="スパーリング"){ const ids = sparMemberIds(x.c); if(ids.length) return `<span class="ct-sp">${ids.map(id=>{ const m=state.members.find(z=>z.id===id); return `<i>${esc((m?.sei||"?").slice(0,1))}</i>`; }).join("")}</span>`; }
-        return `<span class="ct" style="background:${c}">${esc(label)}</span>`; }));
+        return `<span class="ct" style="background:${x.c?.repeat==="weekly" ? (x.c.color||"#d6336c") : c}">${esc(label)}</span>`; }));
     h += `<button class="cd ${d.getMonth()!==mo-1?"out":""} ${ds===today?"today":""} ${ds===state.calDay?"sel":""} ${off?"off":""} ${d.getDay()===0||hol?"sun":d.getDay()===6?"sat":""}" data-act="cal-day" data-d="${ds}">
       <span class="cn notranslate" translate="no">${d.getDate()}</span>${tags.slice(0,3).join("")}${tags.length>3?`<span class="cmore">+${tags.length-3}</span>`:""}</button>`;
   }
@@ -2550,7 +2584,7 @@ function dayDetailHtml(sel){
   h += `<div class="card hours ${isClosed(sel)?"closed":hoursChanged(sel)?"chg":""}"><span class="ci-type" style="margin:0">${isClosed(sel)?"🚪 休み":"🕐 営業"}</span><span class="grow" style="font-weight:900">${hoursHtml(eh)}${holN?`<div class="sub" style="margin:0;font-weight:400">${esc(holN)}</div>`:""}${eh.base?`<div class="sub" style="margin:0;font-weight:400">基本の営業時間</div>`:hoursChanged(sel)?`<div class="hr-chg">⚠️ いつもと違う練習時間です</div>`:`<div class="sub" style="margin:0;font-weight:400;color:#4a7bd0">この日だけの設定</div>`}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}</div>`;
   const abs = calShow("会長不在") && absentOf(sel);
   if(abs) h += `<div class="card absent"><span class="ci-type" style="margin:0;color:#8a4fc7">👤 会長不在</span><span class="grow"><b>${esc(absentText(abs))}</b>${abs.note?`<div class="sub" style="margin:0">${esc(abs.note)}</div>`:""}</span>${state.isAdmin?`<button class="btn sm" data-act="cal-hours">変更</button>`:""}</div>`;
-  const list = items.filter(x=>x.kind!=="休み" && calShow(x.kind==="計量"?"試合":x.kind==="試合"||x.kind==="スパーリング"?x.kind:"イベント"));
+  const list = items.filter(x=>x.kind!=="休み" && calShow(fKey(x)));
   h += list.length ? `<div class="list" style="margin-top:8px">${list.map((x,ii)=>addLineBtn((()=>{
       if(x.kind==="試合"){ const e=x.ev; return `<div class="card cal-item" style="border-left:5px solid var(--accent)"><div class="ci-type" style="color:var(--accent)">🥊 試合</div><div style="font-weight:900">${esc(e.title||"試合")}</div><div class="sub">${e.time?esc(e.time)+" 開始・":""}${esc(e.venue||"")}</div>
         ${boutsOf(e).length?`<div class="sub">${boutsOf(e).map(b=>esc((b.label?b.label+" ":"")+b.fighter)).join("<br>")}</div>`:""}
@@ -2563,6 +2597,7 @@ function dayDetailHtml(sel){
         <div class="admin-actions" style="justify-content:flex-start;flex-wrap:wrap">${can("events")?`<button class="btn sm primary" data-act="weigh-edit" data-id="${e.id}">${w.time||w.place?"✏️ 計量を編集":"✏️ 計量の時間・場所を入れる"}</button>`:""}<button class="btn sm" data-act="cal-day" data-d="${e.date}">試合の日を見る</button></div></div>`; }
       const c = x.c, t = CAL_TYPES[x.kind]||CAL_TYPES["その他"];
       if(x.kind==="締切") return `<div class="card cal-item" style="border-left:5px dashed #1f7a4d"><div class="ci-type" style="color:#1f7a4d">📮 出欠の回答期限</div><div style="font-weight:900">${esc(c.title||c.label||"イベント")}（${esc(fmtDate(c.date))}）</div>${rsvpSummary(c)}<div class="admin-actions" style="justify-content:flex-start"><button class="btn sm" data-act="cal-day" data-d="${c.date}">イベントの日を見る</button></div></div>`;
+      if(c.repeat==="weekly") return classCard(c);
       if(x.kind!=="スパーリング") return calEventCard(c);
       return `<div class="card cal-item" style="border-left:5px solid ${t.c}"><div class="ci-type" style="color:${t.c}">${x.kind==="スパーリング"?"🥊 スパーリング":"📌 "+esc(c.title||"予定")}${c.time?`<span class="ci-time">${esc(c.time)} 開始</span>`:""}</div>
         ${x.kind==="スパーリング"&&c.title?`<div style="font-weight:900">${esc(c.title)}</div>`:""}
@@ -2682,7 +2717,7 @@ function calForm(c, opts={}){
   c = {...c};
   const syncInputs = ()=>{
     if($("#absFrom")) absFrom = $("#absFrom").value; if($("#absTo")) absTo = $("#absTo").value; if($("#absNote")) absNote = $("#absNote").value;
-    if($("#hNote")) hNote = $("#hNote").value; if($("#cTime")) c.time = $("#cTime").value; if($("#cPlace")) c.place = $("#cPlace").value; if($("#cMapQ")) c.mapQ = $("#cMapQ").value; if($("#cMemo")) c.memo = $("#cMemo").value; if($("#cTitle")) c.title = $("#cTitle").value; if($("#cLabel")) c.label = $("#cLabel").value; if($("#cDeadline")) c.deadline = $("#cDeadline").value;
+    if($("#hNote")) hNote = $("#hNote").value; if($("#cTime")) c.time = $("#cTime").value; if($("#cPlace")) c.place = $("#cPlace").value; if($("#cMapQ")) c.mapQ = $("#cMapQ").value; if($("#cMemo")) c.memo = $("#cMemo").value; if($("#cTarget")) c.target = $("#cTarget").value; if($("#cNotice")) c.notice = $("#cNotice").value; if($("#cUntil")) c.until = $("#cUntil").value; if($("#cTimeEnd")) c._end = $("#cTimeEnd").value; if($("#cTitle")) c.title = $("#cTitle").value; if($("#cLabel")) c.label = $("#cLabel").value; if($("#cDeadline")) c.deadline = $("#cDeadline").value;
     document.querySelectorAll("[data-r]").forEach(el=>{ const [i,k]=el.dataset.r.split(":"); ranges[i][k]=el.value; });
     document.querySelectorAll("[data-sp]").forEach(el=>{ const [i,k]=el.dataset.sp.split(":"); spars[i][k]=el.value; });
     document.querySelectorAll("[data-op]").forEach(el=>{ const [i,j,k]=el.dataset.op.split(":"); spars[i].opponents[j][k]=el.value; });
@@ -2726,9 +2761,17 @@ function calForm(c, opts={}){
         <div class="two"><label class="f">開始時間 <small>任意</small><input type="time" id="cTime" value="${esc((c.time||"").replace(/[^0-9:]/g,"").slice(0,5))}"></label><label class="f">場所 <small>任意</small><input id="cPlace" maxlength="40" value="${esc(c.place||"")}" placeholder="例：〇〇屋"></label></div>
         <label class="f">地図に出す場所 <small>入れた場所が地図に出ます。違うときは住所や正式な店名に直してください</small><input id="cMapQ" ${c.mapQ&&c.mapQ!==c.place?'data-manual="1"':""} maxlength="80" value="${esc(c.mapQ||c.place||"")}" placeholder="例：名古屋市中区栄3-1-1 〇〇屋 栄店"></label>
         <div id="cMapPv">${mapEmbed(c.mapQ||c.place||"")}</div>
-        <label class="f">メモ <small>任意</small><textarea id="cMemo" maxlength="200" style="min-height:60px" placeholder="例：会費 3,000円／ご家族の参加もOK">${esc(c.memo)}</textarea></label>
-        <div class="fsec" style="border-color:#1f7a4d"><div class="row"><div class="fsec-h" style="color:#1f7a4d;margin:0">📮 出欠を取る</div><span class="grow"></span><span class="seg"><button type="button" data-rsvp="1" class="${c.rsvp?"on":""}">取る</button><button type="button" data-rsvp="0" class="${c.rsvp?"":"on"}">取らない</button></span></div>
-        ${c.rsvp?`<label class="f" style="margin:10px 0 0">回答期限 <small>カレンダーにも「〆」で出ます</small><input type="date" id="cDeadline" value="${esc(c.deadline||"")}"></label>`:""}</div>`;
+        <label class="f">メモ <small>任意</small><textarea id="cMemo" maxlength="400" style="min-height:60px" placeholder="例：会費 3,000円／ご家族の参加もOK">${esc(c.memo)}</textarea></label>
+        <div class="fsec" style="border-color:#d6336c"><div class="row"><div class="fsec-h" style="color:#d6336c;margin:0">🔁 毎週くり返す</div><span class="grow"></span><span class="seg"><button type="button" data-rep="1" class="${c.repeat==="weekly"?"on":""}">する</button><button type="button" data-rep="0" class="${c.repeat!=="weekly"?"on":""}">しない</button></span></div>
+        ${c.repeat==="weekly"?`<div class="sub" style="margin:6px 0 0">「日付」から毎週同じ曜日に出ます。ジムが休みの日には出ません。キッズクラスとして、カレンダーの「キッズ」で表示を切り替えられます。</div>
+          <label class="f" style="margin:10px 0 0">終わりの時間 <small>任意</small><input type="time" id="cTimeEnd" value="${esc(((c.time||"").match(/[〜~]\s*(\d{1,2}:\d{2})/)||[])[1]||"")}"></label>
+          <label class="f">対象 <small>任意</small><input id="cTarget" maxlength="40" value="${esc(c.target||"")}" placeholder="例：小学生《しょうがくせい》・中学生《ちゅうがくせい》"></label>
+          <label class="f">注意書き <small>任意・オレンジの枠で目立たせます</small><textarea id="cNotice" maxlength="120" style="min-height:50px">${esc(c.notice||"")}</textarea></label>
+          <label class="f">いつまで <small>任意・空欄ならずっと</small><input type="date" id="cUntil" value="${esc(c.until||"")}"></label>
+          <p class="note" style="margin:6px 0 0">💡 漢字のあとに《よみがな》と書くと、アプリではふりがなが付きます。例：練習《れんしゅう》。メモは1行ずつ「・」の箇条書きで表示されます。</p>
+          ${(c.skip||[]).length?`<div style="margin-top:8px"><b style="font-size:13px">お休みにした日</b><div class="tags" style="margin-top:4px">${c.skip.map((d,i)=>`<button type="button" class="btn sm" data-skipdel="${i}">${esc(fmtDate(d))} ✕</button>`).join("")}</div><div class="sub" style="margin:2px 0 0">✕ で、その日もクラスありに戻ります（保存で反映）</div></div>`:""}`:""}</div>
+${c.repeat==="weekly"?"":`        <div class="fsec" style="border-color:#1f7a4d"><div class="row"><div class="fsec-h" style="color:#1f7a4d;margin:0">📮 出欠を取る</div><span class="grow"></span><span class="seg"><button type="button" data-rsvp="1" class="${c.rsvp?"on":""}">取る</button><button type="button" data-rsvp="0" class="${c.rsvp?"":"on"}">取らない</button></span></div>
+        ${c.rsvp?`<label class="f" style="margin:10px 0 0">回答期限 <small>カレンダーにも「〆」で出ます</small><input type="date" id="cDeadline" value="${esc(c.deadline||"")}"></label>`:""}</div>`}`;
     }
     $("#tBody").innerHTML = h;
   };
@@ -2736,6 +2779,8 @@ function calForm(c, opts={}){
     const t = e.target.closest("button"); if(!t) return;
     syncInputs();
     if(t.id==="absTog"){ absOn = !absOn; drawAbs(); return; }
+    if(t.dataset.rep!==undefined){ c.repeat = t.dataset.rep==="1" ? "weekly" : ""; drawType(); return; }
+    if(t.dataset.skipdel!==undefined){ c.skip = (c.skip||[]).filter((_,i)=>i!==Number(t.dataset.skipdel)); drawType(); return; }
     if(t.dataset.rsvp!==undefined){ c.rsvp = t.dataset.rsvp==="1"; drawType(); return; }
     if(t.dataset.abs){ absAll = t.dataset.abs==="1"; drawAbs(); return; }
     if(t.dataset.h){ hMode = t.dataset.h; drawHours(); return; }
@@ -2778,6 +2823,8 @@ function calForm(c, opts={}){
           data.label = ($("#cLabel")?.value||"").trim(); data.place = ($("#cPlace")?.value||"").trim(); data.mapQ = ($("#cMapQ")?.value||"").trim(); if(data.mapQ===data.place) data.mapQ = ""; data.rsvp = !!c.rsvp; data.deadline = c.rsvp ? ($("#cDeadline")?.value||"") : "";
           if(!data.label && !data.title){ $("#cErr").textContent="カレンダーに表示する名前を入れてください"; return; }
           if(!data.label) data.label = data.title.slice(0,8);
+          if(c.repeat==="weekly"){ const en = $("#cTimeEnd")?.value || ""; if(en) data.time = (data.time||"") + "〜" + en;
+            data.repeat = "weekly"; data.target = ($("#cTarget")?.value||"").trim(); data.notice = ($("#cNotice")?.value||"").trim(); data.until = $("#cUntil")?.value || ""; data.skip = c.skip||[]; data.color = c.color || "#d6336c"; data.rsvp = false; data.deadline = ""; }
           if(data.rsvp && data.deadline && data.deadline > date){ $("#cErr").textContent="回答期限はイベントの日より前にしてください"; return; }
         }
         if(!data.skip){ b.set(ref, data); n++; }
@@ -3308,12 +3355,14 @@ document.addEventListener("click", async e=>{
     case "cal-new": calForm({date: state.calDay}); break;
     case "msort-def": try{ localStorage.setItem("mbgMemberSort", state.memberSort); }catch(_){} toast("この並びを、いつもの並びにしました"); render(); break;
     case "open-seats": { const e = state.events.find(x=>x.id===id); if(e) openSeats(e); break; }
-    case "item-line": { const d = t.dataset.d, list = dayItems(d).filter(x=>x.kind!=="休み" && calShow(x.kind==="計量"?"試合":x.kind==="試合"||x.kind==="スパーリング"?x.kind:"イベント")); const x = list[Number(t.dataset.i)];
+    case "item-line": { const d = t.dataset.d, list = dayItems(d).filter(x=>x.kind!=="休み" && calShow(fKey(x))); const x = list[Number(t.dataset.i)];
       if(x) window.open("https://line.me/R/share?text=" + encodeURIComponent(itemShareText(d, x)), "_blank"); break; }
     case "share-cal": { const d = t.dataset.d || state.calDay || todayStr(); if(state.calZoom){ state.calZoom = ""; render(); } shareSheet(d, Number(t.dataset.n)||7); break; }
     case "cal-new-day": { const d = t.dataset.d; state.calDay = d; state.calZoom = ""; render(); calForm({date: d}); break; }
     case "cal-hours": calForm({date: state.calDay}, {hoursOnly:true}); break;
     case "cal-edit": calForm(state.cal.find(x=>x.id===id)||{}); break;
+    case "kc-skip": { const r = state.cal.find(x=>x.id===id); if(!r) break; const d = t.dataset.d;
+      confirmSheet(`${fmtDate(d)} の「${noRuby(r.label||r.title)}」をお休みにしますか？（ほかの週はそのままです）`, "お休みにする", ()=>updateDoc(doc(db,"calendar",id), {skip:[...new Set([...(r.skip||[]), d])].sort()}).then(()=>toast("お休みにしました"))); break; }
     case "cal-del": confirmSheet("この予定を削除しますか？", "削除", ()=>deleteDoc(doc(db,"calendar",id)).then(()=>toast("削除しました"))); break;
     case "weigh-edit": { const e = state.events.find(x=>x.id===id); if(e) weighSheet(e); break; }
     case "cal-goevent": state.tab="events"; state.evView = (state.calDay < todayStr()) ? "past" : "up"; render(); window.scrollTo(0,0); break;
@@ -3472,11 +3521,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=43"></script>
+<script src="i18n.js?v=44"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261214-1";
+  const APP_VER = "20261214-2";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
