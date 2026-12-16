@@ -1450,6 +1450,7 @@ function printEnvelopesHtml(pages, w, h){
 }
 /* 汎用の封筒印刷シート。o = {title, intro, head, sub, rows(編集可), people:[{id,name,sub,on}], extraNames(bool), perPerson(p)=>entry上書き, fname, onRows(rows)} */
 function envSheetG(o){
+  if(!state.envSize){ try{ state.envSize = localStorage.getItem("mbgEnvSize") || ""; }catch(_){} }
   const sz = state.envSize || "長3"; let rows = (o.rows||[]).map(r=>[r[0]||"", Number(r[1])||0]);
   let show = {head:true, date:true, rows:true, total:true, gym:true}; try{ Object.assign(show, JSON.parse(localStorage.getItem("mbgEnvShow")||"{}")); }catch(_){}
   const ppl = o.people || [];
@@ -1461,7 +1462,7 @@ function envSheetG(o){
     ${o.rows?`
     <div class="f" style="margin-bottom:4px">内訳 <small>項目と金額</small></div><div id="envRows"></div><button type="button" class="btn sm" id="envAdd">＋ 項目を足す</button>
     <div class="row" style="margin-top:6px"><b class="grow">合計</b><b id="envTot"></b></div>`:""}
-    <div class="f" style="margin-top:10px">封筒のサイズ</div><div class="chips" id="envSz">${ENV_SIZES.map(([k,n,w,h])=>`<button type="button" class="chip ${k===sz?"on":""}" data-sz="${k}">${n}<span>${w}×${h}mm</span></button>`).join("")}</div>
+    <div class="f" style="margin-top:10px">封筒のサイズ</div><div class="chips" id="envSz">${ENV_SIZES.map(([k,n,w,h])=>`<button type="button" class="chip ${k===sz?"on":""}" data-sz="${k}">${n}<span>${w}×${h}mm</span></button>`).join("")}</div><p class="note" style="margin:4px 0 0">⚠️ 使う封筒と同じサイズを選んでください。印刷画面の「用紙サイズ」とちがうと、はみ出したり小さくなったりします（選んだサイズは次も使います）。</p>
     ${ppl.length?`<div class="row" style="margin-top:10px"><div class="f grow" style="margin:0">印刷する人</div><button type="button" class="btn sm" id="envAll">全員</button><button type="button" class="btn sm" id="envNone">外す</button></div>
     <div id="envList" style="margin-top:6px">${ppl.map(p=>`<label class="lic-p" style="cursor:pointer"><input type="checkbox" value="${esc(p.id)}" ${p.on?"checked":""} ${p.disabled?"disabled":""} style="width:22px;height:22px;flex:none">${p.m?avatar(p.m):""}<div class="grow"><b>${esc(p.name)}</b>${p.sub?`<div class="lp-fee">${p.sub}</div>`:""}</div></label>`).join("")}</div>`:""}
     ${o.extraNames!==false?`<label class="f" style="margin-top:8px">ほかの名前 <small>任意・1行に1人</small><textarea id="envNames" rows="2" style="font-size:16px" placeholder="例：山田 太郎"></textarea></label>`:""}
@@ -1476,7 +1477,7 @@ function envSheetG(o){
   W.addEventListener("change", e=>{ const k = e.target.dataset.show; if(k){ show[k] = e.target.checked; try{ localStorage.setItem("mbgEnvShow", JSON.stringify(show)); }catch(_){} }
     if(e.target.id==="envDateP" && e.target.value){ $("#envDate").value = fmtDate(e.target.value); const c = W.querySelector('[data-show="date"]'); c.checked = show.date = true; } });
   W.addEventListener("click", e=>{
-    const b = e.target.closest("[data-sz]"); if(b){ state.envSize = b.dataset.sz; document.querySelectorAll("#envSz .chip").forEach(c=>c.classList.toggle("on", c===b)); return; }
+    const b = e.target.closest("[data-sz]"); if(b){ state.envSize = b.dataset.sz; try{ localStorage.setItem("mbgEnvSize", b.dataset.sz); }catch(_){} document.querySelectorAll("#envSz .chip").forEach(c=>c.classList.toggle("on", c===b)); return; }
     const d = e.target.closest("[data-er-del]"); if(d){ sync(); rows.splice(Number(d.dataset.erDel),1); drawRows(); return; }
     if(e.target.id==="envAdd"){ sync(); rows.push(["",0]); drawRows(); return; }
     if(e.target.id==="envAll") document.querySelectorAll("#envList input:not(:disabled)").forEach(c=>c.checked=true);
@@ -3722,7 +3723,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261217-3";
+  const APP_VER = "20261217-4";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
