@@ -1412,6 +1412,22 @@ function envCanvasG(en, size){
   if(sh.gym){ g.font = F(13*s); g.textAlign = "center"; g.fillText("松田ボクシングジム", W/2, cv.height - mm(18*s)); }
   return {cv, w: wmm/25.4*72, h: hmm/25.4*72};
 }
+/* 封筒をそのまま印刷（プリンターの画面を開く）。封筒の大きさで1人1枚 */
+function printEnvelopes(pages, size){
+  const [,, w, h] = size;
+  document.getElementById("envPrint")?.remove(); document.getElementById("envPageCss")?.remove();
+  const box = document.createElement("div"); box.id = "envPrint";
+  box.innerHTML = pages.map(p=>`<img src="${p.cv.toDataURL("image/png")}" style="width:${w}mm;height:${h}mm">`).join("");
+  document.body.appendChild(box);
+  const st = document.createElement("style"); st.id = "envPageCss";
+  st.textContent = `#envPrint{display:none}@media print{@page{size:${w}mm ${h}mm;margin:0}body.env-printing>*:not(#envPrint){display:none!important}body.env-printing #envPrint{display:block}#envPrint img{display:block;page-break-after:always;break-after:page}#envPrint img:last-child{page-break-after:auto;break-after:auto}}`;
+  document.head.appendChild(st);
+  const done = ()=>{ document.body.classList.remove("env-printing"); box.remove(); st.remove(); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  document.body.classList.add("env-printing");
+  const imgs = [...box.querySelectorAll("img")];
+  Promise.all(imgs.map(i=>i.complete ? 0 : new Promise(r=>{ i.onload = i.onerror = r; }))).then(()=>setTimeout(()=>{ window.print(); setTimeout(()=>{ if(document.body.classList.contains("env-printing") && !matchMedia("print").matches) done(); }, 60000); }, 50));
+}
 /* 汎用の封筒印刷シート。o = {title, intro, head, sub, rows(編集可), people:[{id,name,sub,on}], extraNames(bool), perPerson(p)=>entry上書き, fname, onRows(rows)} */
 function envSheetG(o){
   const sz = state.envSize || "長3"; let rows = (o.rows||[]).map(r=>[r[0]||"", Number(r[1])||0]);
@@ -1430,7 +1446,7 @@ function envSheetG(o){
     <div id="envList" style="margin-top:6px">${ppl.map(p=>`<label class="lic-p" style="cursor:pointer"><input type="checkbox" value="${esc(p.id)}" ${p.on?"checked":""} ${p.disabled?"disabled":""} style="width:22px;height:22px;flex:none">${p.m?avatar(p.m):""}<div class="grow"><b>${esc(p.name)}</b>${p.sub?`<div class="lp-fee">${p.sub}</div>`:""}</div></label>`).join("")}</div>`:""}
     ${o.extraNames!==false?`<label class="f" style="margin-top:8px">ほかの名前 <small>任意・1行に1人</small><textarea id="envNames" rows="2" style="font-size:16px" placeholder="例：山田 太郎"></textarea></label>`:""}
     <div class="err" id="envErr"></div>
-    <div class="row" style="margin-top:10px"><span class="grow"></span><button class="btn primary" id="envGo">🖨 PDFを作る</button></div></div>`);
+    <div class="row" style="margin-top:10px"><span class="grow"></span><button class="btn primary" id="envGo">🖨 印刷する</button></div></div>`);
   const drawRows = ()=>{ if(!o.rows) return; $("#envRows").innerHTML = rows.map((r,i)=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><input data-er-l="${i}" value="${esc(r[0])}" maxlength="30" placeholder="例：会費" style="flex:1;min-width:0;padding:9px;border-radius:9px;border:1px solid #ddd;font-size:16px"><input data-er-a="${i}" type="number" inputmode="numeric" value="${r[1]||""}" placeholder="円" style="width:96px;padding:9px;border-radius:9px;border:1px solid #ddd;font-size:16px"><button type="button" class="btn sm" data-er-del="${i}">✕</button></div>`).join("") || `<div class="sub" style="margin:0 0 6px">項目がありません（合計だけでもOK）</div>`; tot(); };
   const sync = ()=>{ document.querySelectorAll("[data-er-l]").forEach(el=>rows[el.dataset.erL][0]=el.value); document.querySelectorAll("[data-er-a]").forEach(el=>rows[el.dataset.erA][1]=Math.max(0,Math.round(Number(el.value)||0))); };
   const tot = ()=>{ if($("#envTot")) $("#envTot").textContent = yenJ(rows.reduce((a,r)=>a+(Number(r[1])||0),0)); };
@@ -1457,8 +1473,8 @@ function envSheetG(o){
     try{
       const pages = all.map(p=>envCanvasG({head, name:p.name, sub:o.sub||"", rows, date, show, ...(o.perPerson && p.id ? o.perPerson(p) : {})}, size));
       if(o.onRows && o.rows) o.onRows(rows.filter(r=>r[0]||r[1]), head);
-      sharePdf(imagesPdf(pages), `封筒_${(head||"費用").replace(/[\\/:*?"<>|\s]+/g,"_")}_${size[0]}.pdf`, "封筒");
-    }catch(e){ console.error(e); $("#envErr").textContent = "PDFを作れませんでした"; }
+      printEnvelopes(pages, size);
+    }catch(e){ console.error(e); $("#envErr").textContent = "印刷できませんでした"; }
   });
 }
 function closeKenshin(){ const el = document.getElementById("kform-ov"); if(el){ el.remove(); document.body.style.overflow = ""; } }
@@ -3682,11 +3698,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=48"></script>
+<script src="i18n.js?v=49"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261216-3";
+  const APP_VER = "20261217-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

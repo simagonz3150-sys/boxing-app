@@ -537,6 +537,8 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 内訳|Breakdown|明细|내역
 ＋ 項目を足す|＋ Add item|＋ 添加项目|＋ 항목 추가
 ✅ を外したものは、封筒に印刷されません。|Unticked items are not printed on the envelope.|取消✅的项目不会打印在信封上。|✅를 해제한 항목은 봉투에 인쇄되지 않습니다.
+🖨 印刷する|🖨 Print|🖨 打印|🖨 인쇄하기
+印刷できませんでした|Could not print|无法打印|인쇄할 수 없습니다
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
