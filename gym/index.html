@@ -191,6 +191,14 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .basehrs .bh-g b{color:var(--ink);text-align:right}
 .basehrs .btn{flex:none}
 .basehrs{flex-wrap:wrap}
+.emg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.emg-btn{border-color:#c62828;color:#c62828;font-weight:800}
+.emg-btn b{margin-left:6px;background:#c62828;color:#fff;border-radius:999px;padding:0 7px;font-size:11px}
+.emg-btn small{margin-left:6px;color:var(--muted);font-weight:400}
+.emg-note{font-size:12px;color:var(--muted)}
+.emg-lock{background:#fff4e0;border:1px solid #f0c27a;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700;margin-bottom:10px}
+.emg-c{border:1px solid var(--line,#e5e1d8);border-radius:12px;padding:10px 12px;margin-top:8px;background:#fff}
+.emg-tel{margin-left:8px;font-weight:800;color:#1f7a4d;text-decoration:none}
 .bh-kn{flex:1 1 100%;font-size:12px;line-height:1.6;color:#a61e4d;background:#fff0f6;border-radius:8px;padding:5px 8px;margin-top:4px}
 .undo-bar{display:flex;align-items:center;gap:8px;margin-right:48px!important;background:#1b1915;color:#fff;border-radius:12px;padding:8px 10px 8px 14px;margin:10px 0 4px;font-weight:700;font-size:14px}
 .undo-bar .btn{background:#fff;color:#1b1915;border-color:#fff;flex:none}
@@ -711,7 +719,7 @@ function boutsOf(e){
   });
 }
 let unsubCodes = null, unsubLeaders = null, unsubVCodes = null, unsubViewers = null, unsubMCodes = null, unsubManagers = null;
-let unsubPending = null, unsubScores = null;
+let unsubPending = null, unsubScores = null, unsubEmg = null;
 
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -852,6 +860,9 @@ onAuthStateChanged(auth, async user=>{
     unsubMCodes = onSnapshot(collection(db,"managerCodes"), snap=>{ state.managerCodes = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
     unsubManagers = onSnapshot(collection(db,"managers"), snap=>{ state.managerDevices = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
   }
+  state.canEmg = state.isOwner || (state.isManager && ["会長","トレーナー"].includes(state.managerRole||"会長"));
+  if(state.canEmg && !unsubEmg){ unsubEmg = onSnapshot(collection(db,"emergency"), snap=>{ state.emg = Object.fromEntries(snap.docs.map(d=>[d.id, d.data().list||[]])); if(state.tab==="members") render(); }, ()=>{}); }
+  if(!state.canEmg && unsubEmg){ unsubEmg(); unsubEmg = null; state.emg = {}; }
   if(can("records") && !unsubScores){
     unsubScores = onSnapshot(collection(db,"scorecards"), snap=>{ state.scores = snap.docs.map(d=>({id:d.id,...d.data()})); if(state.tab==="scores"||state.tab==="score") render(); }, ()=>{});
   }
@@ -1075,6 +1086,7 @@ function memberCard(m){
         ${m.note?`<div class="sub">${esc(m.note)}</div>`:""}
       </div>
     </div>
+    ${state.canEmg?`<div class="emg-row"><button class="btn sm emg-btn" data-act="emg" data-id="${m.id}">🆘 緊急連絡先${(state.emg||{})[m.id]?.length?`<b>${state.emg[m.id].length}件</b>`:`<small>未登録</small>`}</button><span class="emg-note">🔒 会長・トレーナーだけが見られます</span></div>`:""}
     ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="member-edit" data-id="${m.id}">編集</button><button class="btn sm" data-act="member-retire" data-id="${m.id}">辞める</button><button class="btn sm danger" data-act="member-del" data-id="${m.id}">削除</button></div>`:""}
   </div>`;
 }
@@ -1163,6 +1175,37 @@ function viewMemberBox(k){
     <div class="admin-actions"><button class="btn sm" data-act="mbox-restore" data-id="${m.id}">戻す</button>${k==="trash"?`<button class="btn sm danger" data-act="mbox-purge" data-id="${m.id}">完全に削除</button>`:`<button class="btn sm danger" data-act="mbox-trash" data-id="${m.id}">削除箱へ</button>`}</div></div>`).join("")}</div>`;
 }
 
+/* ===== 緊急連絡先（会長・トレーナーだけ。emergency/{所属者ID} に保存） ===== */
+function emgSheet(m){
+  if(!m || !state.canEmg) return;
+  let list = JSON.parse(JSON.stringify((state.emg||{})[m.id] || []));
+  if(!list.length) list.push({rel:"", tel:"", addr:""});
+  const draw = ()=>{ $("#emgList").innerHTML = list.map((c,i)=>`<div class="emg-c">
+      <div class="row" style="margin-bottom:4px"><b class="grow">連絡先 ${i+1}</b>${list.length>1||c.rel||c.tel||c.addr?`<button type="button" class="btn sm danger" data-emg-del="${i}">削除</button>`:""}</div>
+      <label class="f">続柄<input data-emg="rel" data-i="${i}" value="${esc(c.rel||"")}" maxlength="20" placeholder="例：母"></label>
+      <label class="f">電話番号${c.tel?` <a class="emg-tel" href="tel:${esc(c.tel.replace(/[^0-9+]/g,""))}">📞 かける</a>`:""}<input data-emg="tel" data-i="${i}" type="tel" inputmode="tel" value="${esc(c.tel||"")}" maxlength="20" placeholder="例：090-1234-5678"></label>
+      <label class="f" style="margin-bottom:0">住所<textarea data-emg="addr" data-i="${i}" maxlength="120" rows="2" placeholder="例：愛知県一宮市〇〇町1-2-3">${esc(c.addr||"")}</textarea></label></div>`).join(""); };
+  openSheet(`<div id="emgW"><h3>🆘 緊急連絡先</h3>
+    <p class="sub" style="margin-top:0"><b>${nameHtml(m)}</b> さん</p>
+    <div class="emg-lock">🔒 会長・トレーナーだけが見られます。ほかの人のスマホには出ません。</div>
+    <div id="emgList"></div>
+    <button type="button" class="btn" id="emgAdd" style="width:100%;margin-top:8px">＋ 追加</button>
+    <div class="err" id="emgErr"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="emgSave">保存</button></div></div>`);
+  draw();
+  const W = $("#emgW");
+  W.addEventListener("input", e=>{ const f = e.target.dataset.emg; if(f) list[Number(e.target.dataset.i)][f] = e.target.value; });
+  W.addEventListener("click", e=>{
+    if(e.target.id==="emgAdd"){ list.push({rel:"", tel:"", addr:""}); draw(); W.querySelectorAll('[data-emg="rel"]')[list.length-1]?.focus(); return; }
+    const d = e.target.closest("[data-emg-del]"); if(d){ list.splice(Number(d.dataset.emgDel),1); if(!list.length) list.push({rel:"", tel:"", addr:""}); draw(); }
+  });
+  $("#emgSave").addEventListener("click", async ()=>{
+    const clean = list.map(c=>({rel:(c.rel||"").trim(), tel:(c.tel||"").trim(), addr:(c.addr||"").trim()})).filter(c=>c.rel||c.tel||c.addr);
+    try{ if(clean.length) await setDoc(doc(db,"emergency",m.id), {list:clean, at:serverTimestamp()}); else await deleteDoc(doc(db,"emergency",m.id));
+      closeSheet(); toast("緊急連絡先を保存しました"); }
+    catch(e){ $("#emgErr").textContent = errMsg(e); }
+  });
+}
 /* ===== プロライセンス（発行・更新） ===== */
 const LIC_FEES = [["A","11000","8回戦以上"],["B","6600","6回戦"],["C","4400","4回戦"]];
 const LIC_INS = 8000;
@@ -3484,6 +3527,7 @@ document.addEventListener("click", async e=>{
     case "lic-tab": state.licTab = t.dataset.k; render(); break;
     case "lic-edit": licEdit(t.dataset.k); break;
     case "lic-env": envelopeSheet(); break;
+    case "emg": emgSheet(state.members.find(x=>x.id===id) || (state.allMembers||[]).find(x=>x.id===id)); break;
     case "rsvp-new": calForm({date: ymd(new Date()), type:"その他", rsvp:true}); break;
     case "kn-tab": state.knTab = t.dataset.k; render(); window.scrollTo(0,0); break;
     case "lic-dl": licDeadline(); break;
@@ -3569,11 +3613,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=46"></script>
+<script src="i18n.js?v=47"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261214-5";
+  const APP_VER = "20261216-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

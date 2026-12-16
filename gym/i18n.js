@@ -525,6 +525,13 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 ↩ 元に戻す|↩ Undo|↩ 撤销|↩ 되돌리기
 📅 曜日を変える|📅 Change day|📅 更改日期|📅 요일 변경
 この日に変える|Move to this day|改到这一天|이 날로 변경
+🆘 緊急連絡先|🆘 Emergency contacts|🆘 紧急联系人|🆘 긴급 연락처
+🔒 会長・トレーナーだけが見られます|🔒 Only the chairman and trainers can see this|🔒 仅会长和教练可以查看|🔒 회장・트레이너만 볼 수 있습니다
+続柄|Relationship|关系|관계
+電話番号|Phone number|电话号码|전화번호
+＋ 追加|＋ Add|＋ 添加|＋ 추가
+📞 かける|📞 Call|📞 拨打|📞 전화 걸기
+未登録|Not registered|未登记|미등록
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
