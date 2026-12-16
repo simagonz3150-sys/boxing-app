@@ -83,6 +83,9 @@
   .addrbox{margin-top:8px;padding:10px 12px;border-radius:12px;background:#faf9f6;border:1px solid var(--line)}
   .addrbox .az{font-size:15px;font-weight:700;letter-spacing:.04em}
   .addrbox .aa{font-size:15px;line-height:1.6;margin-top:2px}
+  .cprow{gap:10px;cursor:pointer}
+  .cprow .cpv{font-size:15px;word-break:break-all;margin-top:2px}
+  .cpbtn,.cpopen{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;text-decoration:none;background:#fff}
   .ovbox{background:#faf9f6;border:1px solid var(--line);border-radius:14px;padding:12px}
   .cpbox{margin:4px 0 12px}
   .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
@@ -1336,6 +1339,7 @@ function viewSponsors(){
           <button class="pill ${PILL2[x.logo]}" onclick="toggleSp('${esc(x.id)}','logo')">ロゴ${x.logo}</button>
           <button class="pill ${PILL2[x.paid]}" onclick="toggleSp('${esc(x.id)}','paid')">${x.paid}</button>
         </div>
+        <div class="minis" onclick="event.stopPropagation()"><button class="mini" onclick="openSpCopy('${esc(x.id)}')">📋 情報をコピー</button></div>
       </div>
     </div>`).join('')}</div>`
   : '<div class="empty">この試合のスポンサーはまだいません<br>右下の＋から追加できます</div>'}`;
@@ -1360,6 +1364,28 @@ function toggleSp(id, field){
   x[field] = list[(list.indexOf(x[field]) + 1) % list.length];
   const y = window.scrollY; render(); window.scrollTo(0, y);
   batch([{ op:'upsert', key:'sponsors', obj: { id: x.id, [field]: x[field] } }]).catch(fail);
+}
+/* スポンサー情報を項目ごと／まとめてコピー（マップ・ホームページ・SNSはURLで） */
+function spCopyItems(x){
+  const items = [['会社名', x.company], ['お店の名前', x.shop], ['代表者', x.president], ['担当者', x.contact], ['電話番号', x.phone], ['メール', x.email]]
+    .filter(([, v]) => v).map(([l, v]) => ({ l, v: String(v) }));
+  SOCIAL.forEach(([k, l, ic]) => { if (x[k]) items.push({ l: `${ic} ${l}`, v: socialUrl(k, x[k]), url: true }); });
+  return items;
+}
+function openSpCopy(id){
+  const x = S.sponsors.find(s => s.id === id); if (!x) return;
+  const items = spCopyItems(x);
+  const all = [spName(x), ...items.filter(i => i.l !== '会社名' || x.shop).map(i => `${i.l.replace(/^\S+\s(?=\S)/, m => /[^　-鿿A-Za-z]/.test(m[0]) ? '' : m)}：${i.v}`)].join('\n');
+  openSheet(`<h2>📋 ${esc(spName(x))} の情報</h2>
+    <div class="muted" style="font-size:12px">押した項目がコピーされます。リンクは🔗で開けます。</div>
+    <button class="btn" style="margin-top:10px" onclick='copyText(${esc(JSON.stringify(all))})'>まとめてコピー</button>
+    <div class="list" style="margin-top:10px">${items.map(i => `
+      <div class="row cprow" onclick='copyText(${esc(JSON.stringify(i.v))})'>
+        <div class="row-main"><div class="muted" style="font-size:12px">${esc(i.l)}</div><div class="cpv">${esc(i.url ? (() => { try { return decodeURI(i.v); } catch (e) { return i.v; } })() : i.v)}</div></div>
+        ${i.url ? `<a class="cpopen" href="${esc(i.v)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔗</a>` : ''}
+        <span class="cpbtn">📋</span>
+      </div>`).join('') || '<div class="empty">コピーできる情報がまだありません</div>'}</div>
+    <div class="actions"><button class="btn ghost" onclick="openSponsor('${esc(x.id)}')">編集する</button></div>`);
 }
 let SP = null;
 function openSponsor(id, presetSlot){
