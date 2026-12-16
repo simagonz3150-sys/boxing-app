@@ -86,6 +86,8 @@
   .cprow{gap:10px;cursor:pointer}
   .cprow .cpv{font-size:15px;word-break:break-all;margin-top:2px}
   .cpbtn,.cpopen{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;text-decoration:none;background:#fff}
+  .spselbar{position:fixed;left:12px;right:96px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:6;max-width:680px;margin:0 auto}
+  .spselbar .btn{box-shadow:0 6px 18px rgba(0,0,0,.25)}
   .ovbox{background:#faf9f6;border:1px solid var(--line);border-radius:14px;padding:12px}
   .cpbox{margin:4px 0 12px}
   .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
@@ -1329,8 +1331,12 @@ function viewSponsors(){
     ${!list.length && prev ? `<button class="btn ghost" style="margin-top:12px" onclick="copySponsors('${esc(prev.id)}')">「${esc(prev.title)}」のスポンサーをコピー</button>` : ''}
   </div>
   ${trunksCard(S.eventId)}
+  ${list.length ? `<div style="display:flex;gap:8px;margin:12px 0 0">${SPSEL
+      ? `<button class="btn ghost" style="flex:1;background:#fff;border:1px solid var(--line)" onclick="spSelAll()">全社を選ぶ</button><button class="btn ghost" style="flex:1;background:#fff;border:1px solid var(--line)" onclick="spSelMode(false)">選ぶのをやめる</button>`
+      : `<button class="btn ghost" style="flex:1;background:#fff;border:1px solid var(--line)" onclick="spSelMode(true)">☑ 企業を選んでコピー</button>`}</div>` : ''}
   ${list.length ? `<div class="list">${list.map(x => `
-    <div class="row trow" onclick="openSponsor('${esc(x.id)}')">
+    <div class="row trow" onclick="${SPSEL ? `spSelToggle('${esc(x.id)}')` : `openSponsor('${esc(x.id)}')`}">
+      ${SPSEL ? `<input type="checkbox" ${SPSEL.has(x.id) ? 'checked' : ''} style="width:24px;height:24px;flex:none;pointer-events:none">` : ''}
       <div class="row-main">
         <div class="nm">${esc(spName(x))}${x.shop && x.company ? `<span class="hon">${esc(x.company)}</span>` : ''}${num(x.slot) ? `<span class="seatno">${CIRC(num(x.slot))}</span>` : x.position ? `<span class="seatno">${esc(x.position)}</span>` : ''}</div>
         <div class="meta"><span class="tag">${yen(num(x.amount))}</span>${x.president ? `<span>代表 ${esc(x.president)}</span>` : ''}${x.memo ? '<span>📝</span>' : ''}</div>
@@ -1342,7 +1348,8 @@ function viewSponsors(){
         <div class="minis" onclick="event.stopPropagation()"><button class="mini" onclick="openSpCopy('${esc(x.id)}')">📋 情報をコピー</button></div>
       </div>
     </div>`).join('')}</div>`
-  : '<div class="empty">この試合のスポンサーはまだいません<br>右下の＋から追加できます</div>'}`;
+  : '<div class="empty">この試合のスポンサーはまだいません<br>右下の＋から追加できます</div>'}
+  ${SPSEL ? `<div class="spselbar"><button class="btn" ${SPSEL.size ? '' : 'disabled'} onclick="copySelectedSponsors()">選んだ${SPSEL.size}社をコピー</button></div>` : ''}`;
 }
 /* 全試合の未入金スポンサー（試合ごと） */
 function unpaidAllHTML(){
@@ -1367,39 +1374,52 @@ function toggleSp(id, field){
 }
 /* スポンサー情報を項目ごと／まとめてコピー（マップ・ホームページ・SNSはURLで） */
 function spCopyItems(x){
-  const items = [['会社名', x.company], ['お店の名前', x.shop], ['代表者', x.president], ['担当者', x.contact], ['電話番号', x.phone], ['メール', x.email]]
-    .filter(([, v]) => v).map(([l, v]) => ({ l, pl: l, v: String(v) }));
-  SOCIAL.forEach(([k, l, ic]) => { if (x[k]) items.push({ l: `${ic} ${l}`, pl: l, v: socialUrl(k, x[k]), url: true }); });
+  const items = [['company', '会社名'], ['shop', 'お店の名前'], ['president', '代表者'], ['contact', '担当者'], ['phone', '電話番号'], ['email', 'メール']]
+    .filter(([k]) => x[k]).map(([k, l]) => ({ k, l, pl: l, v: String(x[k]) }));
+  SOCIAL.forEach(([k, l, ic]) => { if (x[k]) items.push({ k, l: `${ic} ${l}`, pl: l, v: socialUrl(k, x[k]), url: true }); });
   return items;
 }
-let SPC = { id: '', sel: new Set() };
-const spLine = (x, i) => `${i.pl}：${i.v}`;
-function spCopyText(x, idx){
-  const items = spCopyItems(x), pick = idx ? items.filter((_, k) => idx.has(k)) : items;
-  return [spName(x), ...pick.filter(i => !(i.pl === '会社名' && !x.shop && !idx)).map(i => spLine(x, i))].join('\n');
+// 各企業の「コピー設定」＝どの項目をコピーするか（空なら全部）。スポンサーの copyKeys に保存
+const spKeys = x => String(x.copyKeys || '').split(',').filter(Boolean);
+function spCopyText(x, keys){
+  const items = spCopyItems(x), use = keys && keys.length ? items.filter(i => keys.includes(i.k)) : items;
+  return [spName(x), ...use.filter(i => !(i.k === 'company' && !x.shop && spName(x) === i.v)).map(i => `${i.pl}：${i.v}`)].join('\n');
+}
+function setCopyKey(id, k, on){
+  const x = S.sponsors.find(s => s.id === id); if (!x) return;
+  let keys = spKeys(x); if (!keys.length) keys = spCopyItems(x).map(i => i.k);   // 未設定＝全部チェック済みから始める
+  keys = on ? [...new Set([...keys, k])] : keys.filter(y => y !== k);
+  const all = spCopyItems(x).map(i => i.k);
+  x.copyKeys = all.every(y => keys.includes(y)) ? '' : (keys.join(',') || '-');   // 全部なら空、ゼロ件は '-'
+  batch([{ op:'upsert', key:'sponsors', obj: { id: x.id, copyKeys: x.copyKeys } }]).catch(fail);
+  openSpCopy(id);
 }
 function openSpCopy(id){
-  if (SPC.id !== id) SPC = { id, sel: new Set() };
   const x = S.sponsors.find(s => s.id === id); if (!x) return;
-  const items = spCopyItems(x), n = SPC.sel.size;
+  const items = spCopyItems(x), keys = spKeys(x), on = k => !keys.length || keys.includes(k), n = items.filter(i => on(i.k)).length;
   openSheet(`<h2>📋 ${esc(spName(x))} の情報</h2>
-    <div class="muted" style="font-size:12px">行を押すとその項目だけコピー。左の□で選ぶと、選んだものをまとめてコピーできます。🔗でリンクを開けます。</div>
+    <div class="muted" style="font-size:12px">左の□は「コピー設定」です。チェックした項目が、この会社をコピーするときに入ります（保存されます）。行を押すとその項目だけコピー、🔗でリンクを開けます。</div>
     <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="btn" style="flex:1" onclick="copyText(spCopyText(S.sponsors.find(s=>s.id==='${esc(id)}')))">全てコピー</button>
-      <button class="btn" style="flex:1;${n ? '' : 'opacity:.4'}" ${n ? '' : 'disabled'} onclick="copyText(spCopyText(S.sponsors.find(s=>s.id==='${esc(id)}'), SPC.sel))">選んだものをコピー（${n}）</button>
+      <button class="btn" style="flex:1" ${n ? '' : 'disabled'} onclick="copyText(spCopyText(S.sponsors.find(s=>s.id==='${esc(id)}'), spKeys(S.sponsors.find(s=>s.id==='${esc(id)}'))))">設定どおりコピー（${n}項目）</button>
+      <button class="btn ghost" style="flex:1" onclick="copyText(spCopyText(S.sponsors.find(s=>s.id==='${esc(id)}')))">全てコピー</button>
     </div>
-    <div style="display:flex;gap:8px;margin-top:8px">
-      <button class="btn ghost" style="padding:9px" onclick="SPC.sel=new Set(spCopyItems(S.sponsors.find(s=>s.id==='${esc(id)}')).map((_,k)=>k));openSpCopy('${esc(id)}')">全部選ぶ</button>
-      <button class="btn ghost" style="padding:9px" onclick="SPC.sel=new Set();openSpCopy('${esc(id)}')">選択を外す</button>
-    </div>
-    <div class="list" style="margin-top:10px">${items.map((i, k) => `
+    <div class="list" style="margin-top:10px">${items.map(i => `
       <div class="row cprow" onclick='copyText(${esc(JSON.stringify(i.v))})'>
-        <input type="checkbox" ${SPC.sel.has(k) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="this.checked?SPC.sel.add(${k}):SPC.sel.delete(${k});openSpCopy('${esc(id)}')" style="width:22px;height:22px;flex:none">
+        <input type="checkbox" ${on(i.k) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="setCopyKey('${esc(id)}','${i.k}',this.checked)" style="width:22px;height:22px;flex:none">
         <div class="row-main"><div class="muted" style="font-size:12px">${esc(i.l)}</div><div class="cpv">${esc(i.url ? (() => { try { return decodeURI(i.v); } catch (e) { return i.v; } })() : i.v)}</div></div>
         ${i.url ? `<a class="cpopen" href="${esc(i.v)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔗</a>` : ''}
         <span class="cpbtn">📋</span>
       </div>`).join('') || '<div class="empty">コピーできる情報がまだありません</div>'}</div>
     <div class="actions"><button class="btn ghost" onclick="openSponsor('${esc(x.id)}')">編集する</button></div>`);
+}
+// 一覧で企業を選んでまとめてコピー（各企業のコピー設定どおり）
+let SPSEL = null;   // null＝選択モードでない
+function spSelToggle(id){ SPSEL.has(id) ? SPSEL.delete(id) : SPSEL.add(id); const y = window.scrollY; render(); window.scrollTo(0, y); }
+function spSelMode(on){ SPSEL = on ? new Set() : null; const y = window.scrollY; render(); window.scrollTo(0, y); }
+function spSelAll(){ sponsorsOf(S.eventId).forEach(x => SPSEL.add(x.id)); const y = window.scrollY; render(); window.scrollTo(0, y); }
+function copySelectedSponsors(){
+  const list = sponsorsOf(S.eventId).filter(x => SPSEL.has(x.id)); if (!list.length) return;
+  copyText(list.map(x => spCopyText(x, spKeys(x))).join('\n\n'));
 }
 let SP = null;
 function openSponsor(id, presetSlot){
