@@ -1091,7 +1091,7 @@ function memberCard(m){
         ${m.note?`<div class="sub">${esc(m.note)}</div>`:""}
       </div>
     </div>
-    ${state.canEmg?`<div class="emg-row"><button class="btn sm emg-btn" data-act="emg" data-id="${m.id}">🆘 緊急連絡先${(state.emg||{})[m.id]?.length?`<b>${state.emg[m.id].length}件</b>`:`<small>未登録</small>`}</button><span class="emg-note">🔒 会長・トレーナーだけが見られます</span></div>`:""}
+    ${state.canEmg && !["会長","トレーナー"].includes(catOf(m))?`<div class="emg-row"><button class="btn sm emg-btn" data-act="emg" data-id="${m.id}">🆘 緊急連絡先${(state.emg||{})[m.id]?.length?`<b>${state.emg[m.id].length}件</b>`:`<small>未登録</small>`}</button><span class="emg-note">🔒 会長・トレーナーだけが見られます</span></div>`:""}
     ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="member-edit" data-id="${m.id}">編集</button><button class="btn sm" data-act="member-retire" data-id="${m.id}">辞める</button><button class="btn sm danger" data-act="member-del" data-id="${m.id}">削除</button></div>`:""}
   </div>`;
 }
@@ -3686,7 +3686,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261216-2";
+  const APP_VER = "20261216-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
