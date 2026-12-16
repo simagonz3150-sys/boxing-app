@@ -1368,19 +1368,33 @@ function toggleSp(id, field){
 /* スポンサー情報を項目ごと／まとめてコピー（マップ・ホームページ・SNSはURLで） */
 function spCopyItems(x){
   const items = [['会社名', x.company], ['お店の名前', x.shop], ['代表者', x.president], ['担当者', x.contact], ['電話番号', x.phone], ['メール', x.email]]
-    .filter(([, v]) => v).map(([l, v]) => ({ l, v: String(v) }));
-  SOCIAL.forEach(([k, l, ic]) => { if (x[k]) items.push({ l: `${ic} ${l}`, v: socialUrl(k, x[k]), url: true }); });
+    .filter(([, v]) => v).map(([l, v]) => ({ l, pl: l, v: String(v) }));
+  SOCIAL.forEach(([k, l, ic]) => { if (x[k]) items.push({ l: `${ic} ${l}`, pl: l, v: socialUrl(k, x[k]), url: true }); });
   return items;
 }
+let SPC = { id: '', sel: new Set() };
+const spLine = (x, i) => `${i.pl}：${i.v}`;
+function spCopyText(x, idx){
+  const items = spCopyItems(x), pick = idx ? items.filter((_, k) => idx.has(k)) : items;
+  return [spName(x), ...pick.filter(i => !(i.pl === '会社名' && !x.shop && !idx)).map(i => spLine(x, i))].join('\n');
+}
 function openSpCopy(id){
+  if (SPC.id !== id) SPC = { id, sel: new Set() };
   const x = S.sponsors.find(s => s.id === id); if (!x) return;
-  const items = spCopyItems(x);
-  const all = [spName(x), ...items.filter(i => i.l !== '会社名' || x.shop).map(i => `${i.l.replace(/^\S+\s(?=\S)/, m => /[^　-鿿A-Za-z]/.test(m[0]) ? '' : m)}：${i.v}`)].join('\n');
+  const items = spCopyItems(x), n = SPC.sel.size;
   openSheet(`<h2>📋 ${esc(spName(x))} の情報</h2>
-    <div class="muted" style="font-size:12px">押した項目がコピーされます。リンクは🔗で開けます。</div>
-    <button class="btn" style="margin-top:10px" onclick='copyText(${esc(JSON.stringify(all))})'>まとめてコピー</button>
-    <div class="list" style="margin-top:10px">${items.map(i => `
+    <div class="muted" style="font-size:12px">行を押すとその項目だけコピー。左の□で選ぶと、選んだものをまとめてコピーできます。🔗でリンクを開けます。</div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn" style="flex:1" onclick="copyText(spCopyText(S.sponsors.find(s=>s.id==='${esc(id)}')))">全てコピー</button>
+      <button class="btn" style="flex:1;${n ? '' : 'opacity:.4'}" ${n ? '' : 'disabled'} onclick="copyText(spCopyText(S.sponsors.find(s=>s.id==='${esc(id)}'), SPC.sel))">選んだものをコピー（${n}）</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn ghost" style="padding:9px" onclick="SPC.sel=new Set(spCopyItems(S.sponsors.find(s=>s.id==='${esc(id)}')).map((_,k)=>k));openSpCopy('${esc(id)}')">全部選ぶ</button>
+      <button class="btn ghost" style="padding:9px" onclick="SPC.sel=new Set();openSpCopy('${esc(id)}')">選択を外す</button>
+    </div>
+    <div class="list" style="margin-top:10px">${items.map((i, k) => `
       <div class="row cprow" onclick='copyText(${esc(JSON.stringify(i.v))})'>
+        <input type="checkbox" ${SPC.sel.has(k) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="this.checked?SPC.sel.add(${k}):SPC.sel.delete(${k});openSpCopy('${esc(id)}')" style="width:22px;height:22px;flex:none">
         <div class="row-main"><div class="muted" style="font-size:12px">${esc(i.l)}</div><div class="cpv">${esc(i.url ? (() => { try { return decodeURI(i.v); } catch (e) { return i.v; } })() : i.v)}</div></div>
         ${i.url ? `<a class="cpopen" href="${esc(i.v)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">🔗</a>` : ''}
         <span class="cpbtn">📋</span>
