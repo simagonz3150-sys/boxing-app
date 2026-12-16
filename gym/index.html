@@ -1399,7 +1399,7 @@ function envCanvasG(en, size){
   const sh = Object.assign({head:true, date:true, rows:true, total:true, gym:true}, en.show||{});
   let y = mm(32*s);
   if(sh.head && en.head) center(en.head, y, 18*s, true); else y -= mm(8*s);
-  y += mm(22*s); center((en.name||"") + " 様", y, 30*s, true);
+  y += mm(22*s); center(en.name||"", y, 30*s, true);
   if(en.sub){ y += mm(10*s); center(en.sub, y, 14*s); }
   if(sh.date && en.date){ y += mm(9*s); center(en.date, y, 13*s); }
   const L = mm(14*s), R = W - mm(14*s), row = (label, val, yy, pt, bold) => { g.font = F(pt,bold); g.textAlign = "right"; g.fillText(val, R, yy); const vw = g.measureText(val).width; fit(label, pt, bold, R - L - vw - mm(4*s)); g.textAlign = "left"; g.fillText(label, L, yy); };
@@ -3702,7 +3702,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261217-1";
+  const APP_VER = "20261217-2";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
