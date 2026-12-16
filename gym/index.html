@@ -1415,14 +1415,34 @@ function envCanvasG(en, size){
 /* 封筒をそのまま印刷（プリンターの画面を開く）。封筒の大きさで1人1枚 */
 function printEnvelopes(pages, size){
   const [,, w, h] = size;
+  /* パソコンのChrome・Edge：PDFにしてから印刷すると、上下に日時・アプリ名・URLが付かない */
+  const ua = navigator.userAgent, desktopChromium = /Chrome\/|Edg\//.test(ua) && !/Android|iPhone|iPad|Mobile/.test(ua) && !(navigator.maxTouchPoints>1 && /Macintosh/.test(ua));
+  if(desktopChromium){
+    try{
+      document.getElementById("envFrame")?.remove();
+      const url = URL.createObjectURL(new Blob([imagesPdf(pages)], {type:"application/pdf"}));
+      const fr = document.createElement("iframe"); fr.id = "envFrame";
+      fr.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none";
+      let printed = false;
+      fr.onload = ()=>{ printed = true; setTimeout(()=>{ try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){ console.error(e); fr.remove(); printEnvelopesHtml(pages, w, h); } }, 300); };
+      fr.src = url; document.body.appendChild(fr);
+      setTimeout(()=>{ if(!printed){ fr.remove(); printEnvelopesHtml(pages, w, h); } }, 5000);
+      setTimeout(()=>{ URL.revokeObjectURL(url); }, 600000);
+      return;
+    }catch(e){ console.error(e); }
+  }
+  printEnvelopesHtml(pages, w, h);
+}
+function printEnvelopesHtml(pages, w, h){
   document.getElementById("envPrint")?.remove(); document.getElementById("envPageCss")?.remove();
   const box = document.createElement("div"); box.id = "envPrint";
   box.innerHTML = pages.map(p=>`<img src="${p.cv.toDataURL("image/png")}" style="width:${w}mm;height:${h}mm">`).join("");
   document.body.appendChild(box);
   const st = document.createElement("style"); st.id = "envPageCss";
-  st.textContent = `#envPrint{display:none}@media print{@page{size:${w}mm ${h}mm;margin:0}body.env-printing>*:not(#envPrint){display:none!important}body.env-printing #envPrint{display:block}#envPrint img{display:block;page-break-after:always;break-after:page}#envPrint img:last-child{page-break-after:auto;break-after:auto}}`;
+  st.textContent = `#envPrint{display:none}@media print{@page{size:${w}mm ${h}mm;margin:0!important}body.env-printing>*:not(#envPrint){display:none!important}body.env-printing #envPrint{display:block}#envPrint img{display:block;page-break-after:always;break-after:page}#envPrint img:last-child{page-break-after:auto;break-after:auto}}`;
   document.head.appendChild(st);
-  const done = ()=>{ document.body.classList.remove("env-printing"); box.remove(); st.remove(); window.removeEventListener("afterprint", done); };
+  const t0 = document.title; document.title = " ";
+  const done = ()=>{ document.title = t0; document.body.classList.remove("env-printing"); box.remove(); st.remove(); window.removeEventListener("afterprint", done); };
   window.addEventListener("afterprint", done);
   document.body.classList.add("env-printing");
   const imgs = [...box.querySelectorAll("img")];
@@ -3702,7 +3722,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261217-2";
+  const APP_VER = "20261217-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
