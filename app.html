@@ -88,6 +88,7 @@
   .cpbtn,.cpopen{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;text-decoration:none;background:#fff}
   .spselbar{position:fixed;left:12px;right:96px;bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:6;max-width:680px;margin:0 auto}
   .spselbar .btn{box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .prone{flex:none;margin-left:auto}
   .ovbox{background:#faf9f6;border:1px solid var(--line);border-radius:14px;padding:12px}
   .cpbox{margin:4px 0 12px}
   .cpchk{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--sub)}
@@ -712,7 +713,7 @@ function ticketRowHTML({ c, t }){
           <div class="addrbox" onclick="event.stopPropagation()">
             ${zip || c.addr1 ? `<div class="az">〒${esc(zip ? fmtZip(zip) : '（郵便番号なし）')}</div>
               <div class="aa">${esc(c.addr1 || '')}${c.addr2 ? '<br>' + esc(c.addr2) : ''}</div>
-              <button class="mini-g" style="margin-top:6px" onclick="copyText(${esc(JSON.stringify([zip ? '〒' + fmtZip(zip) : '', c.addr1, c.addr2, (c.name || '') + ' 様'].filter(Boolean).join('\n')))})">📋 住所と名前をコピー</button>`
+              <button class="mini-g" style="margin-top:6px;margin-right:6px" onclick="printOne('${esc(c.id)}','letter')">🖨 宛名を印刷</button><button class="mini-g" style="margin-top:6px" onclick="copyText(${esc(JSON.stringify([zip ? '〒' + fmtZip(zip) : '', c.addr1, c.addr2, (c.name || '') + ' 様'].filter(Boolean).join('\n')))})">📋 住所と名前をコピー</button>`
               : '<div class="aa" style="color:var(--accent)">住所が登録されていません</div>'}
           </div>
         </div>
@@ -1117,7 +1118,7 @@ function renderLetter(){
         ${pref.sender && !(PR.me && PR.me.name && PR.me.addr1) ? '<div class="muted" style="color:var(--accent)">※ 差出人が未登録です。チケット画面の「封筒の宛名を印刷」で登録してください。</div>' : ''}` : ''}</div>
     ${first ? `<div class="envprev" style="width:${S2.w * .5}mm;height:${S2.h * .5}mm"><img id="pvImg" src="${letterCanvas(first).toDataURL('image/jpeg', .8)}" style="width:100%;height:100%;display:block"></div>` : ''}
     ${ovEditorHTML(selIds, 'letter')}
-    <div class="actions"><button class="btn" id="ltBtn" onclick="doLetterPrint()" ${LT.sel.size ? '' : 'disabled'}>宛名のPDFを作る（${LT.sel.size}枚）</button></div>
+    <div class="actions"><button class="btn" id="ltBtn" onclick="doLetterPrint()" ${LT.sel.size ? '' : 'disabled'}>チェックした人をまとめて印刷（${LT.sel.size}枚）</button></div>
     <div class="sec"><label>送る人を選ぶ（${LT.sel.size}人選択中）</label>
       <input class="search" placeholder="名前・関係性で検索" value="${esc(LT.q)}" oninput="LT.q=this.value;syncLetter(true)">
       <div class="chips" style="flex-wrap:wrap;overflow:visible;margin-top:8px">
@@ -1133,6 +1134,7 @@ function renderLetter(){
           <input type="checkbox" ${LT.sel.has(c.id)?'checked':''} ${c.addr1 ? '' : 'disabled'} onchange="this.checked?LT.sel.add('${esc(c.id)}'):LT.sel.delete('${esc(c.id)}');syncLetter()" style="width:20px;height:20px">
           <div class="row-main"><div class="nm" style="font-size:14px">${esc(c.name)}<span class="hon">${esc(c.honorific)}</span></div>
             <div class="meta">${c.group ? `<span class="tag">${esc(c.group)}</span>` : ''}${c.addr1 ? `<span>${esc(c.addr1)}</span>` : '<span style="color:var(--accent)">住所なし</span>'}</div></div>
+          ${c.addr1 ? `<button class="mini-g prone" onclick="event.preventDefault();event.stopPropagation();printOne('${esc(c.id)}','letter')">🖨 印刷</button>` : ''}
         </label>`).join('') : '<div class="empty">該当する人はいません</div>'}</div>
     </div>
     <div class="muted" style="margin-top:10px;line-height:1.7">・印刷画面で用紙を「${pref.size}」、倍率を100%（実際のサイズ）にしてください。<br>
@@ -1860,7 +1862,7 @@ function printTargets(){
 function openPrint(){
   const rows = printTargets();
   // 最初は「決定」で、受け取りが郵送（未設定も含む）かつ住所がある人にチェック
-  PR.sel = new Set(rows.filter(r => (r.t.delivery === '郵送' || !r.t.delivery) && r.c.addr1).map(r => r.c.id));
+  PR.sel = new Set();   // 最初は誰も選ばない（1人ずつ「印刷」ボタン、まとめる時だけチェック）
   renderPrintSheet();
   if (!PR.me) getAll(['profile']).then(d => { PR.me = (d.profile || []).find(x => x.id === 'me') || {}; if ($('#prBtn')) syncPrint(); }).catch(() => {});
 }
@@ -1883,10 +1885,11 @@ function renderPrintSheet(){
           <input type="checkbox" ${PR.sel.has(c.id)?'checked':''} onchange="this.checked?PR.sel.add('${esc(c.id)}'):PR.sel.delete('${esc(c.id)}');syncPrint()" style="width:20px;height:20px">
           <div class="row-main"><div class="nm" style="font-size:14px">${esc(c.name)}</div>
             <div class="meta">${t.delivery ? `<span>${esc(t.delivery)}</span>` : ''}${c.addr1 ? `<span>${esc(c.addr1)}</span>` : '<span style="color:var(--accent)">住所なし</span>'}</div></div>
+          ${c.addr1 ? `<button class="mini-g prone" onclick="event.preventDefault();event.stopPropagation();printOne('${esc(c.id)}','env')">🖨 印刷</button>` : ''}
         </label>`).join('') : '<div class="empty">チケットを入力した人がいません</div>'}</div>
     </div>
     <div class="actions">
-      <button class="btn" id="prBtn" onclick="doPrint('front')" ${PR.sel.size ? '' : 'disabled'}>表（宛名）のPDFを作る（${PR.sel.size}枚）</button>
+      <button class="btn" id="prBtn" onclick="doPrint('front')" ${PR.sel.size ? '' : 'disabled'}>チェックした人をまとめて印刷（${PR.sel.size}枚）</button>
     </div>
     <div class="sec"><label>差出人（裏の左下に印刷）</label>
       ${PR.me ? `
@@ -1898,7 +1901,7 @@ function renderPrintSheet(){
       ${PR.me.name && PR.me.addr1 ? `<div class="envprev" style="width:${ENV_SIZES[envSize()].w * .42}mm;height:${ENV_SIZES[envSize()].h * .42}mm"><img src="${backCanvas(PR.me).toDataURL('image/jpeg', .8)}" style="width:100%;height:100%;display:block"></div>` : ''}
       <div class="actions" style="gap:8px">
         <button class="btn ghost" onclick="saveMe()">差出人を保存</button>
-        <button class="btn" id="prBackBtn" onclick="doPrint('back')" ${PR.sel.size && PR.me.name && PR.me.addr1 ? '' : 'disabled'}>裏（差出人）のPDFを作る（${PR.sel.size}枚）</button>
+        <button class="btn" id="prBackBtn" onclick="doPrint('back')" ${PR.me.name && PR.me.addr1 ? '' : 'disabled'}>裏（差出人）を印刷（${PR.sel.size || 1}枚）</button>
       </div>` : '<div class="muted">読み込み中…</div>'}
     </div>
     <div class="muted" style="margin-top:10px;line-height:1.7">
@@ -2305,7 +2308,8 @@ function saveOv(kind){
 }
 async function doPrint(kind){
   const back = kind === 'back';
-  const list = printTargets().filter(r => PR.sel.has(r.c.id)).map(r => r.c);
+  let list = printTargets().filter(r => PR.sel.has(r.c.id)).map(r => r.c);
+  if (back && !list.length) list = [{}];   // 裏は誰も選んでいなければ1枚
   if (!list.length) return;
   if (back && $('#me_name')) { PR.me = Object.assign({}, PR.me, { zip: $('#me_zip').value.trim(), name: $('#me_name').value.trim(), addr1: $('#me_addr1').value.trim(), addr2: $('#me_addr2').value.trim() }); }
   const btn = $(back ? '#prBackBtn' : '#prBtn'), label = btn ? btn.textContent : '';
@@ -2453,6 +2457,21 @@ function directThanks(cid){
   commitTicket({ ...cur, items: cur.items.map(i => ({ ...i })), direct: '済' });
   toast('直接御礼にしました（御礼手紙の一覧から外しました）');
   setTimeout(renderTicketList, 0);
+}
+/* 1人分だけ印刷（その人のPDFを作ってすぐ開ける）。kind: 'env'＝チケットの封筒、'letter'＝年賀状・手紙 */
+async function printOne(cid, kind){
+  const c = S.customers.find(x => x.id === cid); if (!c) return;
+  const size = kind === 'letter' ? ltPref().size : envSize();
+  toast(`${c.name} さんの宛名を作成中…`);
+  try {
+    const pdf = canvasesToPdf([kind === 'letter' ? letterCanvas(c) : envelopeCanvas(withOv(c))]);
+    if (!IS_GAS) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' })); a.download = c.name + '.pdf'; a.click(); return; }
+    const url = await api('saveEnvelopePdf', bytesToB64(pdf));
+    openSheet(`<h2>🖨 ${esc(c.name)} さんの宛名</h2>
+      <div class="muted" style="line-height:1.8">PDFを開いて印刷してください。用紙は「${size}」、倍率は「100%」です。</div>
+      <div class="actions"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">PDFを開いて印刷</a></div>
+      <div class="actions"><button class="btn ghost" onclick="(${kind === 'letter' ? 'renderLetter' : 'renderPrintSheet'})()">一覧に戻る</button></div>`);
+  } catch (e) { toast('PDFを作れませんでした：' + (e && e.message || e)); }
 }
 function copyText(text){
   const done = () => toast('コピーしました');
