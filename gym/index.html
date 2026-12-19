@@ -196,6 +196,73 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .env-ck{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:14px;white-space:nowrap;flex:none;min-width:64px}
 .env-ck input{width:20px;height:20px}
 .env-ck-row{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0}
+.lk-card{margin-top:10px}
+.lk-season .lk-sn{font-size:18px;margin:0 3px;color:#c62828}
+.lk-stabs{display:flex;gap:6px;margin-top:8px}
+.lk-stabs button{flex:1;border:2px solid #ddd;background:#fff;border-radius:12px;padding:8px 4px;font-weight:800;font-size:14px}
+.lk-stabs button.on{border-color:#1b1915;background:#1b1915;color:#fff}
+.lk-tap{display:flex;margin:8px 0 0}
+.lk-tap button{flex:1}
+.lk-svg .lk-pulse{animation:lkp 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes lkp{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.1)}}
+.lk-svg .lk-pin.done text{fill:#fff}
+.lk-who-btn{width:100%;margin-top:8px;padding:12px;font-size:16px}
+.lk-who-btn small{font-weight:400;margin-left:4px;opacity:.85}
+.lk-logs{margin-top:8px}
+.lk-log{display:flex;gap:8px;align-items:baseline;padding:6px 2px;border-bottom:1px solid #eee}
+.lk-log span{color:var(--muted);font-size:13px}
+.lk-log small{margin-left:auto;color:var(--muted)}
+.lk-wl{max-height:46vh;overflow:auto;margin-top:8px;border:1px solid #eee;border-radius:12px}
+.lk-wi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #f0f0f0;padding:8px 10px;font-size:15px;color:inherit}
+.lk-wi small{display:block;color:var(--muted);font-size:12px}
+.lk-wi.on{background:#e8f5ee;font-weight:800}
+.lk-note{background:#fff4e0;border:2px solid #f08c00;border-radius:10px;padding:8px 10px;margin:8px 0;line-height:1.7}
+.lk-un{color:#888;font-weight:700}
+.lk-nt{color:#c45a00;font-weight:700}
+.lk-row.unused .lk-name{color:#888}
+.lk-unck{display:flex;gap:10px;align-items:flex-start;background:#f6f6f6;border-radius:10px;padding:8px 10px;margin:4px 0 10px}
+.lk-unck input{width:22px;height:22px;flex:none;margin-top:2px}
+.lk-unck small{display:block;color:var(--muted);font-size:12px}
+.lk-legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.lk-chip{display:inline-flex;align-items:center;gap:5px;border:2px solid var(--c);color:var(--c);background:#fff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:13px}
+.lk-chip i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+.lk-chip:not(.on){opacity:.4}
+.lk-wrap{border:1px solid #e5e1d8;border-radius:12px;overflow:hidden;background:#fff}
+.lk-svg{display:block;width:100%;height:auto;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP",sans-serif;touch-action:manipulation}
+.lk-svg .lk-txt{fill:#34383c;pointer-events:none}
+.lk-svg .lk-pin{cursor:pointer}
+.lk-svg .lk-pin.done>circle:nth-child(2){opacity:.45}
+.lk-svg.mode-add{cursor:crosshair;outline:3px dashed #0aa5c9;outline-offset:-3px}
+.lk-svg.mode-move .lk-pin{cursor:grab;touch-action:none}
+.lk-mode{background:#fff4e0;border:1px solid #f0c27a;border-radius:10px;padding:7px 10px;font-weight:700;font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.lk-gh{font-weight:900;margin:10px 0 4px}
+.lk-row{display:flex;align-items:center;gap:8px;margin:4px 0}
+.lk-ck{width:30px;height:30px;border-radius:8px;border:2px solid var(--c);background:#fff;color:#fff;font-weight:900;flex:none}
+.lk-row.done .lk-ck{background:var(--c)}
+.lk-name{flex:1;text-align:left;background:none;border:0;padding:4px 0;font-size:15px;display:flex;align-items:center;gap:8px;color:inherit}
+.lk-row.done .lk-name{color:var(--muted);text-decoration:line-through}
+.lk-no{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:50%;color:#fff;font-weight:900;font-size:13px;padding:0 4px}
+.lk-memo{background:#f7f5f0;border-radius:10px;padding:8px 10px;margin:8px 0;line-height:1.7}
+.lk-photos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.lk-ph-img{display:block;width:100%;padding:0;border:1px solid #ddd;border-radius:10px;overflow:hidden;background:#eee;aspect-ratio:4/3}
+.lk-ph-img img{width:100%;height:100%;object-fit:cover;display:block}
+.lk-ph .ph{padding:20px;text-align:center;color:#888;font-size:12px}
+.lk-big{position:fixed;inset:0;z-index:9000;background:rgba(20,18,15,.96);display:flex;flex-direction:column}
+.lk-big-bar{display:flex;align-items:center;gap:6px;padding:10px 12px calc(10px);padding-top:max(10px,env(safe-area-inset-top));color:#fff}
+.lk-big-sc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px}
+.lk-big-in{background:#fff;border-radius:10px;overflow:hidden}
+.pe{position:fixed;inset:0;z-index:9500;background:#111;display:flex;flex-direction:column;color:#fff}
+.pe-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
+.pe .btn:not(.primary),.lk-big .btn:not(.primary){color:#111}
+.pe-stage{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:6px}
+.pe-stage canvas{touch-action:none;background:#222;border-radius:4px}
+.pe-tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px 10px 4px}
+.pe-t{background:#2b2b2b;color:#fff;border:1px solid #555;border-radius:10px;padding:8px 10px;font-weight:800;font-size:14px}
+.pe-t.on{background:#fff;color:#111}
+.pe-cols{display:inline-flex;gap:6px;align-items:center;margin:0 4px}
+.pe-c{width:30px;height:30px;border-radius:50%;border:3px solid #555}
+.pe-c.on{border-color:#fff;box-shadow:0 0 0 2px #0aa5c9}
+.pe-hint{text-align:center;font-size:12px;color:#bbb;padding:2px 10px max(10px,env(safe-area-inset-bottom))}
 .emg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .emg-btn{border-color:#c62828;color:#c62828;font-weight:800}
 .emg-btn b{margin-left:6px;background:#c62828;color:#fff;border-radius:999px;padding:0 7px;font-size:11px}
@@ -933,7 +1000,7 @@ const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"m
   "cal-new":"calendar","rsvp-new":"calendar","cal-edit":"calendar","cal-del":"calendar","cal-hours":"calendar",
   "event-new":"events","event-edit":"events","event-del":"events","ticket-edit":"events","ticket-new":"events","ticket-types":"events","seed-events":"events","seed-import":"events",
   "support-new":"events+","support-del":"events+","roles-edit":"events+","role-assign":"events+","role-toggle":"events+","plan-edit":"events+","checks-edit":"events+",
-  "ranking-edit":"info","manual-new":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
+  "ranking-edit":"info","manual-new":"info","lk-add":"info","lk-move":"info","lk-edit":"info","lk-reset":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
   "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids"};
 function actOk(act){ const p = ACT_PERM[act]; if(!p) return true; if(p==="events+") return can("events") || state.isLeader; if(p==="records") return can("records"); return can(p); }
 function applyPerms(root){ if(state.isOwner) return; (root||document).querySelectorAll("[data-act]").forEach(el=>{ if(ACT_PERM[el.dataset.act] && !actOk(el.dataset.act)) el.hidden = true; }); }
@@ -3043,6 +3110,213 @@ function manualBody(text){
     return `<div class="p">${esc(t)}</div>`;
   }).join("");
 }
+/* ===== ジム戸締りマップ（図面の上に 窓閉め・照明スイッチ・換気 のポイント。ポイントごとに写真） =====
+   meta/lockmap = {pins:[{id,type,x,y,label,memo,photos:[写真ID]}]}　写真は meta/img_<ID> = {data(印入り), orig(元), ops(印)} */
+state.lk = {plan:null, mode:"", flt:{win:true, light:true, fan:true, stove:true}, doc:undefined, view:"", tap:"check"};
+function lkLoad(){
+  if(!state.lk.plan && !state.lk.loading){ state.lk.loading = true; import("./lockplan.js?v=3").then(m=>{ state.lk.plan = m; render(); }).catch(()=>{ state.lk.loading = false; }); }
+  if(state.lk.doc===undefined && !_mSubs.__lock){ _mSubs.__lock = onSnapshot(doc(db,"meta","lockmap"), d=>{ state.lk.doc = d.exists() ? d.data() : null; render(); }, ()=>{ state.lk.doc = null; render(); }); dataUnsubs.push(()=>{ _mSubs.__lock(); delete _mSubs.__lock; state.lk.doc = undefined; }); }
+}
+/* シーズン：管理者が固定したもの（なければ冬）。管理者は別のシーズンを開いて作れる */
+const lkFixed = () => (state.lk.doc && state.lk.doc.season) || "winter";
+const lkSeason = () => (can("info") && state.lk.view) || lkFixed();
+function lkSeasons(){ const D = state.lk.doc || {}; const S = JSON.parse(JSON.stringify(D.seasons || {})); if(!S.winter) S.winter = {pins: D.pins || (state.lk.plan ? state.lk.plan.DEFAULT_PINS : [])}; return S; }
+const lkPins = () => (lkSeasons()[lkSeason()] || {}).pins || [];
+const lkSave = pins => { const S = lkSeasons(); S[lkSeason()] = {pins}; return setDoc(doc(db,"meta","lockmap"), {season: lkFixed(), seasons: S, at: serverTimestamp()}); };
+const lkToday = () => "mbgLock_" + todayStr() + "_" + lkSeason();
+function lkChecks(){ try{ return JSON.parse(localStorage.getItem(lkToday())||"{}"); }catch(_){ return {}; } }
+function lkSvg(big){
+  const L = state.lk.plan, T = L.PIN_TYPES, pins = lkPins(), [x0,y0,w,h] = L.PLAN_VB, ck = lkChecks();
+  const txt = L.PLAN_TEXT.map(([x,y,sz,t,b])=>`<text x="${x}" y="${y}" font-size="${(sz*.86).toFixed(1)}" font-weight="${b?800:400}">${esc(t)}</text>`).join("");
+  const pr = big ? 11 : 13;
+  const ps = pins.map((q,i)=>{ const ty = T[q.type]||T.win; if(!state.lk.flt[q.type]) return ""; const dn = !!ck[q.id], un = !!q.unused;
+    if(un) return `<g class="lk-pin unused" data-act="lk-pin" data-id="${esc(q.id)}" transform="translate(${q.x},${q.y})"><circle r="${pr+7}" fill="transparent"/><circle r="${pr}" fill="#fff" stroke="${ty.color}" stroke-width="2" stroke-dasharray="3 2.5" opacity=".75"/><text y="${pr*.36}" font-size="${pr*1.05}" text-anchor="middle" fill="${ty.color}" font-weight="900" opacity=".8">${i+1}</text></g>`;
+    return `<g class="lk-pin ${dn?"done":"todo"}" data-act="lk-pin" data-id="${esc(q.id)}" transform="translate(${q.x},${q.y})"><circle r="${pr+7}" fill="transparent"/>${dn?"":`<circle class="lk-pulse" r="${pr}" fill="none" stroke="${ty.color}" stroke-width="3"/>`}<circle r="${pr}" fill="${dn?"#c4c4c4":ty.color}" stroke="#fff" stroke-width="2.5"/>${(q.photos||[]).length?`<circle cx="${pr*.8}" cy="${-pr*.8}" r="4.5" fill="#fff" stroke="${dn?"#aaa":ty.color}" stroke-width="1.5"/>`:""}<text y="${pr*.36}" font-size="${pr*1.05}" text-anchor="middle" fill="#fff" font-weight="900">${ck[q.id]?"✓":i+1}</text></g>`; }).join("");
+  return `<svg class="lk-svg ${state.lk.mode?"mode-"+state.lk.mode:""}" id="${big?"lkSvgBig":"lkSvg"}" viewBox="${x0} ${y0} ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff"/>${L.PLAN_SVG}<g class="lk-txt">${txt}</g>${ps}</svg>`;
+}
+function lockMapHtml(){
+  lkLoad();
+  const L = state.lk.plan; if(!L || state.lk.doc===undefined) return `<div class="card lk-card"><div class="sub">戸締りマップを読み込み中…</div></div>`;
+  const T = L.PIN_TYPES, pins = lkPins(), ck = lkChecks(), adm = can("info");
+  const act = pins.filter(q=>!q.unused), cnt = k => act.filter(q=>q.type===k).length, done = act.filter(q=>ck[q.id]).length;
+  const SE = L.SEASONS, cur = lkSeason(), fx = lkFixed(), sn = k => (SE.find(x=>x[0]===k)||[,k,""]);
+  let h = `<div class="card lk-card lk-season"><div class="row" style="flex-wrap:nowrap"><b class="grow">${sn(fx)[2]} いまは<b class="lk-sn">${sn(fx)[1]}</b>の手順です</b>${adm?`<span class="sub" style="margin:0">管理者が固定</span>`:""}</div>
+    ${adm?`<div class="lk-stabs">${SE.map(([k,n,ic])=>`<button class="${k===cur?"on":""}" data-act="lk-season" data-k="${k}">${ic} ${n}${k===fx?" 📌":""}</button>`).join("")}</div>
+      ${cur!==fx?`<div class="lk-mode">「${sn(cur)[1]}」を編集中です（みんなには「${sn(fx)[1]}」が出ています） <button class="btn sm primary" data-act="lk-fix">📌 ${sn(cur)[1]}に固定</button></div>`:""}`:""}</div>`;
+  if(!pins.length){ return h + `<div class="card lk-card"><div class="empty" style="margin:0">「${sn(cur)[1]}」の戸締りポイントはまだありません。${adm?`<div class="row" style="justify-content:center;gap:6px;margin-top:8px"><button class="btn sm" data-act="lk-copy" data-k="winter">❄️ 冬からコピー</button><button class="btn sm" data-act="lk-add">📍 ポイントを追加</button></div>`:""}</div>${state.lk.mode==="add"?`<div class="lk-mode">📍 図面の上の、ポイントを置きたい所をタップしてください <button class="btn sm" data-act="lk-mode-off">やめる</button></div><div class="lk-wrap">${lkSvg(false)}</div>`:""}</div>`; }
+  h += `<div class="card lk-card"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:17px">🗺 戸締りマップ <span class="sub" style="margin:0">${done}/${act.length}</span></b><button class="btn sm" data-act="lk-big">⛶ 大きく見る</button></div>
+    <div class="seg lk-tap"><button class="${state.lk.tap==="check"?"on":""}" data-act="lk-tap" data-k="check">☑️ 押してチェック</button><button class="${state.lk.tap==="info"?"on":""}" data-act="lk-tap" data-k="info">📷 写真・説明を見る</button></div>
+    <div class="lk-legend">${Object.entries(T).map(([k,t])=>`<button class="lk-chip ${state.lk.flt[k]?"on":""}" data-act="lk-flt" data-k="${k}" style="--c:${t.color}"><i></i>${t.name} <b>${cnt(k)}</b></button>`).join("")}</div>
+    ${state.lk.mode==="add"?`<div class="lk-mode">📍 図面の上の、ポイントを置きたい所をタップしてください <button class="btn sm" data-act="lk-mode-off">やめる</button></div>`:state.lk.mode==="move"?`<div class="lk-mode">✋ ポイントを指で動かせます。終わったら <button class="btn sm primary" data-act="lk-mode-off">完了</button></div>`:""}
+    <div class="lk-wrap">${lkSvg(false)}</div>
+    <p class="note" style="margin:6px 0 0">${state.lk.tap==="check"?"丸を押すとチェックが付いて<b>グレー</b>になります（もう一度押すと外れます）。光っている丸がまだの所です。":"丸を押すと、その場所の写真と説明が出ます。"}⚪ 小さい白丸は写真ありの印です。</p>
+    ${adm?`<div class="row" style="margin-top:8px;gap:6px"><button class="btn sm" data-act="lk-add">📍 ポイントを追加</button><button class="btn sm" data-act="lk-move">✋ 位置を動かす</button></div>`:""}</div>`;
+  h += `<div class="card lk-card"><div class="row" style="flex-wrap:nowrap"><b class="grow">✅ 今日のチェック <span class="sub" style="margin:0">${done}/${act.length}</span></b>${done?`<button class="btn sm" data-act="lk-chk-clear">リセット</button>`:""}</div>
+    ${Object.entries(T).map(([k,t])=>{ const ps = pins.map((q,i)=>[q,i]).filter(([q])=>q.type===k && !q.unused); if(!ps.length) return "";
+      return `<div class="lk-gh" style="color:${t.color}">${t.ic} ${t.name}</div>` + ps.map(([q,i])=>`<div class="lk-row ${ck[q.id]?"done":""}"><button class="lk-ck" data-act="lk-chk" data-id="${esc(q.id)}" style="--c:${t.color}">${ck[q.id]?"✓":""}</button><button class="lk-name" data-act="lk-pin" data-id="${esc(q.id)}"><span class="lk-no" style="background:${t.color}">${i+1}</span>${esc(q.label||t.name)}${(q.photos||[]).length?` <small>📷${q.photos.length}</small>`:""}${q.note?` <small class="lk-nt">⚠️ 確認事項あり</small>`:""}</button></div>`).join(""); }).join("")}
+    ${pins.some(q=>q.unused)?`<div class="lk-gh" style="color:#888">⚪ 基本使用していない（チェック不要）</div>${pins.map((q,i)=>[q,i]).filter(([q])=>q.unused).map(([q,i])=>{ const t = T[q.type]||T.win; return `<div class="lk-row unused"><span class="lk-ck" style="--c:#ccc;border-style:dashed"></span><button class="lk-name" data-act="lk-pin" data-id="${esc(q.id)}"><span class="lk-no" style="background:#fff;color:${t.color};border:2px dashed ${t.color}">${i+1}</span>${esc(q.label||t.name)}${q.note?`<small class="lk-nt">⚠️ ${esc(q.note)}</small>`:""}</button></div>`; }).join("")}`:""}
+    <p class="note" style="margin:6px 0 0">✅ はこのスマホだけに残り、次の日には消えます。</p></div>`;
+  h += lkLogHtml(done, act.length);
+  return h;
+}
+function lkToggle(id){ const c = lkChecks(); if(c[id]) delete c[id]; else c[id] = 1; try{ Object.keys(localStorage).filter(k=>k.startsWith("mbgLock_") && !k.startsWith("mbgLock_"+todayStr())).forEach(k=>localStorage.removeItem(k)); localStorage.setItem(lkToday(), JSON.stringify(c)); }catch(_){} render(); }
+/* 戸締りした人の記録（lockLogs）。だれでも記録できる */
+state.lkLogs = undefined;
+function lkLogHtml(done, total){
+  if(state.lkLogs===undefined && !_mSubs.__locklog){ _mSubs.__locklog = onSnapshot(query(collection(db,"lockLogs"), where("date",">=",ymdAdd(todayStr(),-60))), snap=>{ state.lkLogs = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at?.seconds||9e9)-(a.at?.seconds||9e9) || (b.date||"").localeCompare(a.date||"")).slice(0,5); render(); }, ()=>{ state.lkLogs = []; render(); }); dataUnsubs.push(()=>{ _mSubs.__locklog(); delete _mSubs.__locklog; state.lkLogs = undefined; }); }
+  const logs = state.lkLogs || [];
+  return `<div class="card lk-card"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:16px">🔐 戸締りした人</b></div>
+    <button class="btn primary lk-who-btn" data-act="lk-who">👤 戸締りした人を選んで記録する${total?`<small>（チェック ${done}/${total}）</small>`:""}</button>
+    ${logs.length?`<div class="lk-logs">${logs.map(l=>`<div class="lk-log"><b>${esc(l.name||"?")}</b><span>${esc(mdW(l.date||""))} ${l.at?.toDate?l.at.toDate().toTimeString().slice(0,5):""}</span><small>${l.total?`チェック ${l.done}/${l.total}`:""}</small></div>`).join("")}</div>`:`<div class="sub" style="margin:8px 0 0">まだ記録はありません</div>`}</div>`;
+}
+function lkWhoSheet(){
+  const ms = state.members.filter(m=>!m.retired).sort((a,b)=>(a.kana||a.sei||"").localeCompare(b.kana||b.sei||"","ja"));
+  const ck = lkChecks(), pins = lkPins().filter(q=>!q.unused), done = pins.filter(q=>ck[q.id]).length;
+  openSheet(`<div id="lkWho"><h3>🔐 戸締りした人</h3>
+    <input id="lkQ" type="search" placeholder="🔍 名前・ふりがなで探す" style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid #ddd;font-size:16px">
+    <div id="lkWl" class="lk-wl"></div>
+    <label class="f" style="margin-top:8px">一覧にいない人 <small>任意</small><input id="lkOther" maxlength="20" placeholder="例：山田 太郎"></label>
+    ${done<pins.length?`<div class="lk-mode">⚠️ まだチェックしていない所が ${pins.length-done} か所あります</div>`:""}
+    <div class="err" id="lkWErr"></div>
+    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="lkWSave">記録する</button></div></div>`);
+  let pick = "";
+  const nm = m => [m.sei,m.mei].filter(Boolean).join(" ");
+  const draw = ()=>{ const q = ($("#lkQ").value||"").trim().replace(/\s/g,"");
+    const hit = ms.filter(m=>!q || (nm(m)+(m.kana||"")+(m.kanaSei||"")+(m.kanaMei||"")).replace(/\s/g,"").includes(q));
+    $("#lkWl").innerHTML = hit.map(m=>`<button type="button" class="lk-wi ${pick===m.id?"on":""}" data-mid="${esc(m.id)}">${avatar(m)}<span class="grow">${nameHtml(m)}<small>${esc(catOf(m)||"")}</small></span>${pick===m.id?"✓":""}</button>`).join("") || `<div class="sub">見つかりません</div>`; };
+  draw();
+  $("#lkQ").addEventListener("input", draw);
+  $("#lkWl").addEventListener("click", e=>{ const b = e.target.closest("[data-mid]"); if(!b) return; pick = pick===b.dataset.mid ? "" : b.dataset.mid; $("#lkOther").value = ""; draw(); });
+  $("#lkWSave").addEventListener("click", async ()=>{
+    const m = ms.find(x=>x.id===pick), other = $("#lkOther").value.trim();
+    if(!m && !other){ $("#lkWErr").textContent = "戸締りした人を選んでください"; return; }
+    try{ await addDoc(collection(db,"lockLogs"), {date: todayStr(), memberId: m?.id||"", name: m ? nm(m) : other, done, total: pins.length, season: lkSeason(), at: serverTimestamp()});
+      closeSheet(); toast("戸締りを記録しました。おつかれさまでした！"); }
+    catch(e2){ $("#lkWErr").textContent = errMsg(e2); }
+  });
+}
+function lkSvgPoint(svg, ev){ const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); return {x:Math.round(p.x), y:Math.round(p.y)}; }
+/* 追加モード：図面をタップした所に置く */
+document.addEventListener("click", e=>{
+  const svg = e.target.closest("#lkSvg"); if(!svg || state.lk.mode!=="add" || e.target.closest(".lk-pin")) return;
+  const p = lkSvgPoint(svg, e); state.lk.mode = ""; lkPinSheet({id:"p"+Date.now().toString(36), type:"win", x:p.x, y:p.y, label:"", memo:"", photos:[]}, true);
+});
+/* 移動モード：ドラッグで動かして、離したら保存 */
+document.addEventListener("pointerdown", e=>{
+  if(state.lk.mode!=="move") return; const g = e.target.closest("#lkSvg .lk-pin"); if(!g) return;
+  e.preventDefault(); const svg = g.ownerSVGElement, id = g.dataset.id; g.setPointerCapture?.(e.pointerId);
+  let last = null;
+  const mv = ev=>{ last = lkSvgPoint(svg, ev); g.setAttribute("transform", `translate(${last.x},${last.y})`); };
+  const up = ()=>{ g.removeEventListener("pointermove", mv); g.removeEventListener("pointerup", up); g.removeEventListener("pointercancel", up);
+    if(last){ const pins = JSON.parse(JSON.stringify(lkPins())); const q = pins.find(x=>x.id===id); if(q){ q.x = last.x; q.y = last.y; lkSave(pins).catch(err=>toast(errMsg(err))); } } };
+  g.addEventListener("pointermove", mv); g.addEventListener("pointerup", up); g.addEventListener("pointercancel", up);
+}, {passive:false});
+function lkBig(){
+  document.getElementById("lkBig")?.remove();
+  const el = document.createElement("div"); el.id = "lkBig"; el.className = "lk-big";
+  el.innerHTML = `<div class="lk-big-bar"><b class="grow">🗺 戸締りマップ</b><button class="btn sm" data-z="-1">－</button><button class="btn sm" data-z="1">＋</button><button class="btn sm" data-act="lk-big-close">✕ 閉じる</button></div><div class="lk-big-sc"><div class="lk-big-in" style="width:180%">${lkSvg(true)}</div></div>`;
+  document.body.appendChild(el);
+  let z = 180; el.addEventListener("click", ev=>{ const b = ev.target.closest("[data-z]"); if(!b) return; z = Math.max(100, Math.min(400, z + Number(b.dataset.z)*40)); el.querySelector(".lk-big-in").style.width = z + "%"; });
+}
+function lkPhotoThumb(pid){ manualImg(pid); const src = state.imgs[pid]; return src ? `<img src="${esc(src)}" alt="">` : `<div class="ph">読み込み中…</div>`; }
+function lkPinSheet(q0, isNew){
+  const L = state.lk.plan, T = L.PIN_TYPES, adm = can("info");
+  let q = JSON.parse(JSON.stringify(q0)); const pins = lkPins(), no = pins.findIndex(x=>x.id===q.id)+1;
+  const draw = ()=>{ const t = T[q.type]||T.win;
+    openSheet(`<div id="lkPin"><h3><span class="lk-no" style="background:${t.color}">${no||"＋"}</span> ${esc(q.label||t.name)}</h3>
+      <div class="sub" style="margin-top:0;color:${t.color};font-weight:800">${t.ic} ${t.name}${q.unused?`　<span class="lk-un">⚪ 基本使用していない</span>`:""}</div>
+      ${q.note?`<div class="lk-note"><b>⚠️ 確認事項</b><br>${esc(q.note).replace(/\n/g,"<br>")}</div>`:""}
+      ${!q.unused?`<button type="button" class="btn ${lkChecks()[q.id]?"":"primary"}" id="lkTg" style="width:100%;margin:8px 0">${lkChecks()[q.id]?"✓ チェック済み（押すと外す）":"☑️ ここをチェックする"}</button>`:""}
+      ${q.memo?`<div class="lk-memo">${esc(q.memo).replace(/\n/g,"<br>")}</div>`:""}
+      <div class="lk-photos">${(q.photos||[]).map((pid,k)=>`<div class="lk-ph"><button type="button" class="lk-ph-img" data-view="${k}">${lkPhotoThumb(pid)}</button>${adm?`<div class="row" style="gap:4px;margin-top:4px"><button type="button" class="btn sm" data-ped="${k}">✏️ 印・拡大</button><button type="button" class="btn sm danger" data-pdel="${k}">削除</button></div>`:""}</div>`).join("") || `<div class="sub">写真はまだありません</div>`}</div>
+      ${adm?`<label class="btn" style="display:block;text-align:center;margin-top:8px">📷 写真を追加<input type="file" accept="image/*" id="lkFile" hidden></label>
+      <div class="fsec" style="margin-top:12px"><div class="fsec-h">編集</div>
+        <label class="f">名前<input id="lkLabel" maxlength="30" value="${esc(q.label||"")}" placeholder="例：更衣室の窓（北）"></label>
+        <div class="f">種類</div><div class="chips">${Object.entries(T).map(([k,tt])=>`<button type="button" class="chip ${q.type===k?"on":""}" data-ty="${k}">${tt.ic} ${tt.name}</button>`).join("")}</div>
+        <label class="lk-unck"><input type="checkbox" id="lkUnused" ${q.unused?"checked":""}><span><b>⚪ 基本使用していない</b><small>チェックの数に入れず、図面では点線の丸になります</small></span></label>
+        <label class="f">確認事項 <small>任意・目立つように表示します</small><textarea id="lkNote" maxlength="200" rows="2" placeholder="例：イベントの日だけ使う。使ったときは消してから帰る">${esc(q.note||"")}</textarea></label>
+        <label class="f">説明 <small>任意</small><textarea id="lkMemo" maxlength="300" rows="3" placeholder="例：クレセント錠を下げて、補助ロックも回す">${esc(q.memo||"")}</textarea></label>
+        <div class="err" id="lkErr"></div>
+        <div class="row">${isNew?"":`<button type="button" class="btn danger" id="lkDel">このポイントを削除</button>`}<span class="grow"></span><button type="button" class="btn primary" id="lkSave">保存</button></div></div>`:""}</div>`);
+    const W = $("#lkPin");
+    W.addEventListener("click", async ev=>{
+      const v = ev.target.closest("[data-view]"); if(v){ const pid = q.photos[Number(v.dataset.view)]; if(state.imgs[pid]) lkViewer(state.imgs[pid]); return; }
+      const ty = ev.target.closest("[data-ty]"); if(ty){ sync(); q.type = ty.dataset.ty; draw(); return; }
+      const pe = ev.target.closest("[data-ped]"); if(pe){ sync(); const pid = q.photos[Number(pe.dataset.ped)]; const d = await getDoc(doc(db,"meta","img_"+pid)).catch(()=>null); const D = d && d.exists() ? d.data() : {data:state.imgs[pid]};
+        photoEditor(D.orig || D.data, D.ops || [], async (out, orig, ops)=>{ await setDoc(doc(db,"meta","img_"+pid), {data:out, orig, ops}); state.imgs[pid] = out; draw(); }); return; }
+      const pd = ev.target.closest("[data-pdel]"); if(pd){ sync(); q.photos.splice(Number(pd.dataset.pdel),1); await persist(false); draw(); return; }
+    });
+    $("#lkTg")?.addEventListener("click", ()=>{ lkToggle(q.id); draw(); });
+    $("#lkFile")?.addEventListener("change", async ev=>{ const f = ev.target.files[0]; if(!f) return; sync();
+      try{ const orig = await shrinkPhoto(f, 1200, 0.82);
+        photoEditor(orig, [], async (out, o2, ops)=>{ const pid = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+          await setDoc(doc(db,"meta","img_"+pid), {data:out, orig:o2, ops}); state.imgs[pid] = out; q.photos = [...(q.photos||[]), pid]; await persist(false); draw(); }); }
+      catch(e2){ toast(e2.message||"写真を読み込めませんでした"); } });
+    $("#lkSave")?.addEventListener("click", async ()=>{ sync(); try{ await persist(true); closeSheet(); toast("保存しました"); }catch(e2){ $("#lkErr").textContent = errMsg(e2); } });
+    $("#lkDel")?.addEventListener("click", ()=>confirmSheet(`「${q.label||"このポイント"}」を削除しますか？`, "削除", ()=>lkSave(lkPins().filter(x=>x.id!==q.id))));
+  };
+  const sync = ()=>{ if($("#lkLabel")) q.label = $("#lkLabel").value.trim(); if($("#lkMemo")) q.memo = $("#lkMemo").value.trim(); if($("#lkNote")) q.note = $("#lkNote").value.trim(); if($("#lkUnused")) q.unused = $("#lkUnused").checked; };
+  const persist = async ()=>{ const list = JSON.parse(JSON.stringify(lkPins())); const k = list.findIndex(x=>x.id===q.id); if(k<0) list.push(q); else list[k] = q; await lkSave(list); isNew = false; };
+  draw();
+}
+function lkViewer(src){
+  const el = document.createElement("div"); el.className = "lk-big lk-view"; el.innerHTML = `<div class="lk-big-bar"><span class="grow"></span><button class="btn sm" data-x="1">✕ 閉じる</button></div><div class="lk-big-sc" style="display:flex;align-items:center;justify-content:center"><img src="${esc(src)}" style="max-width:100%;max-height:100%;object-fit:contain"></div>`;
+  el.addEventListener("click", ev=>{ if(ev.target.closest("[data-x]") || ev.target===el.querySelector(".lk-big-sc")) el.remove(); }); document.body.appendChild(el);
+}
+/* 写真に印を付ける：⭕ 丸（指でなぞって大きさを決める）／🔍 拡大（押した所を大きくして、近くに丸で表示。丸は指で動かせる） */
+function photoEditor(src, ops0, onSave){
+  const el = document.createElement("div"); el.className = "pe";
+  el.innerHTML = `<div class="pe-bar"><button class="btn sm" data-pe="cancel">やめる</button><span class="grow"></span><button class="btn sm primary" data-pe="save">保存</button></div>
+    <div class="pe-stage"><canvas></canvas></div>
+    <div class="pe-tools"><button class="pe-t on" data-tool="circle">⭕ 丸</button><button class="pe-t" data-tool="zoom">🔍 拡大</button><button class="pe-t" data-tool="move">✋ 拡大を動かす</button>
+      <span class="pe-cols">${["#ff1f1f","#ffd400","#ffffff"].map((c,i)=>`<button class="pe-c ${i?"":"on"}" data-col="${c}" style="background:${c}"></button>`).join("")}</span>
+      <button class="pe-t" data-pe="undo">↩ 戻す</button><button class="pe-t" data-pe="clear">🗑 全部消す</button></div>
+    <div class="pe-hint" id="peHint">写真の上を指でなぞると、赤い丸が付きます</div>`;
+  document.body.appendChild(el);
+  const cv = el.querySelector("canvas"), g = cv.getContext("2d"), img = new Image();
+  let ops = JSON.parse(JSON.stringify(ops0||[])), tool = "circle", col = "#ff1f1f", cur = null, drag = null;
+  const hints = {circle:"写真の上を指でなぞると、丸が付きます（押すだけでも丸が付きます）", zoom:"大きくしたい所を押すと、近くに拡大した丸が出ます", move:"拡大した丸を指で動かせます"};
+  const fit = ()=>{ const st = el.querySelector(".pe-stage"), r = Math.min(st.clientWidth/img.width, st.clientHeight/img.height); cv.style.width = Math.round(img.width*r)+"px"; cv.style.height = Math.round(img.height*r)+"px"; };
+  function paint(ctx, list, W, H){
+    ctx.clearRect(0,0,W,H); ctx.drawImage(img,0,0,W,H); const lw = Math.max(3, W/220);
+    list.forEach(o=>{
+      if(o.t==="c"){ ctx.strokeStyle = o.col; ctx.lineWidth = lw; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = lw; ctx.beginPath(); ctx.ellipse(o.x, o.y, Math.max(8,Math.abs(o.rx)), Math.max(8,Math.abs(o.ry)), 0, 0, Math.PI*2); ctx.stroke(); ctx.shadowBlur = 0; }
+      if(o.t==="z"){ const R = o.r, k = o.k;
+        ctx.strokeStyle = o.col; ctx.lineWidth = lw*.8; ctx.beginPath(); ctx.arc(o.x, o.y, R/k, 0, Math.PI*2); ctx.stroke();
+        const dx = o.ix-o.x, dy = o.iy-o.y, d = Math.hypot(dx,dy)||1; ctx.beginPath(); ctx.moveTo(o.x+dx/d*R/k, o.y+dy/d*R/k); ctx.lineTo(o.ix-dx/d*R, o.iy-dy/d*R); ctx.stroke();
+        ctx.save(); ctx.beginPath(); ctx.arc(o.ix, o.iy, R, 0, Math.PI*2); ctx.clip(); ctx.fillStyle = "#fff"; ctx.fill();
+        ctx.drawImage(img, (o.x - R/k)*img.width/W, (o.y - R/k)*img.height/H, 2*R/k*img.width/W, 2*R/k*img.height/H, o.ix-R, o.iy-R, 2*R, 2*R); ctx.restore();
+        ctx.lineWidth = lw*1.3; ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(o.ix, o.iy, R, 0, Math.PI*2); ctx.stroke(); ctx.lineWidth = lw*.8; ctx.strokeStyle = o.col; ctx.stroke(); }
+    });
+  }
+  const draw = ()=>paint(g, cur ? ops.concat([cur]) : ops, cv.width, cv.height);
+  const pos = ev=>{ const r = cv.getBoundingClientRect(); return {x:(ev.clientX-r.left)*cv.width/r.width, y:(ev.clientY-r.top)*cv.height/r.height}; };
+  img.onload = ()=>{ cv.width = img.width; cv.height = img.height; fit(); draw(); };
+  img.src = src; window.addEventListener("resize", fit);
+  cv.addEventListener("pointerdown", ev=>{ ev.preventDefault(); cv.setPointerCapture(ev.pointerId); const p = pos(ev);
+    if(tool==="circle") cur = {t:"c", x:p.x, y:p.y, rx:0, ry:0, col, sx:p.x, sy:p.y};
+    else if(tool==="zoom"){ const R = Math.min(cv.width,cv.height)*.2, W2 = cv.width, H2 = cv.height; let ix = p.x < W2/2 ? p.x + R*1.6 : p.x - R*1.6, iy = p.y < H2/2 ? p.y + R*1.4 : p.y - R*1.4;
+      ix = Math.min(W2-R-4, Math.max(R+4, ix)); iy = Math.min(H2-R-4, Math.max(R+4, iy)); ops.push({t:"z", x:p.x, y:p.y, ix, iy, r:R, k:2.5, col}); draw(); }
+    else if(tool==="move"){ for(let i=ops.length-1;i>=0;i--){ const o = ops[i]; if(o.t==="z" && Math.hypot(p.x-o.ix, p.y-o.iy) < o.r){ drag = {o, dx:p.x-o.ix, dy:p.y-o.iy}; break; } } }
+  });
+  cv.addEventListener("pointermove", ev=>{ const p = pos(ev);
+    if(cur){ cur.x = (cur.sx+p.x)/2; cur.y = (cur.sy+p.y)/2; cur.rx = Math.abs(p.x-cur.sx)/2; cur.ry = Math.abs(p.y-cur.sy)/2; draw(); }
+    if(drag){ drag.o.ix = p.x-drag.dx; drag.o.iy = p.y-drag.dy; draw(); } });
+  const end = ()=>{ if(cur){ if(cur.rx<10 && cur.ry<10){ const r0 = Math.min(cv.width,cv.height)*.07; cur.rx = cur.ry = r0; } const {sx,sy,...o} = cur; ops.push(o); cur = null; draw(); } drag = null; };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  el.addEventListener("click", async ev=>{
+    const tb = ev.target.closest("[data-tool]"); if(tb){ tool = tb.dataset.tool; el.querySelectorAll("[data-tool]").forEach(b=>b.classList.toggle("on", b===tb)); el.querySelector("#peHint").textContent = hints[tool]; return; }
+    const cb = ev.target.closest("[data-col]"); if(cb){ col = cb.dataset.col; el.querySelectorAll("[data-col]").forEach(b=>b.classList.toggle("on", b===cb)); return; }
+    const a = ev.target.closest("[data-pe]")?.dataset.pe; if(!a) return;
+    if(a==="undo"){ ops.pop(); draw(); }
+    if(a==="clear"){ ops = []; draw(); }
+    if(a==="cancel"){ window.removeEventListener("resize", fit); el.remove(); }
+    if(a==="save"){ const bt = ev.target.closest("[data-pe]"); bt.disabled = true; bt.textContent = "保存中…";
+      let q = .82, out = cv.toDataURL("image/jpeg", q); while(out.length > 330000 && q > .4){ q -= .1; out = cv.toDataURL("image/jpeg", q); }
+      try{ await onSave(out, src, ops); window.removeEventListener("resize", fit); el.remove(); toast("写真を保存しました"); }
+      catch(e2){ bt.disabled = false; bt.textContent = "保存"; toast(errMsg(e2)); } }
+  });
+}
 /* ===== 手順書（複数）。「試合サポート」は今までの meta/manual をそのまま使う ===== */
 const BUILTIN_MANUALS = [{id:"support", title:"試合サポート", lead:"試合前から試合後までの流れ"},{id:"lock", title:"ジム戸締り", lead:"帰る前・最後の人がすること"},{id:"clean", title:"大掃除", lead:"年末などの大掃除の手順"}];
 function manualList(){ const L = state.manualList; return L ? L : BUILTIN_MANUALS; }
@@ -3073,6 +3347,7 @@ function viewManual(){
   const L = manualList(), id = curManualId(), M = L.find(x=>x.id===id) || L[0], secs = manualSecs(id);
   let h = `<div class="mtabs">${L.map(x=>`<button class="${x.id===id?"on":""}" data-act="manual-pick" data-k="${esc(x.id)}">${esc(x.title)}</button>`).join("")}${can("info")?`<button class="madd" data-act="manual-list-new">＋ 増やす</button>`:""}</div>`;
   h += `<div class="row" style="align-items:flex-end"><div class="grow"><h2 class="sec" style="margin-top:6px">${esc(M.title)}の手順書</h2>${M.lead?`<p class="lead">${esc(M.lead)}</p>`:""}</div>${can("info")?`<button class="btn sm" data-act="manual-list-edit" data-k="${esc(id)}">名前</button>`:""}</div>`;
+  if(id==="lock") h += lockMapHtml();
   if(!secs.length) return h + `<div class="empty">まだ項目がありません。${can("info")?"<br>上の「＋ 項目を追加」から作れます。":""}</div>`;
   h += `<div class="mjump">${secs.map((s,i)=>`<a href="#msec${i}" data-act="mjump" data-i="${i}"><b>${i+1}</b>${esc(s.title)}</a>`).join("")}</div><div class="list manual">`;
   h += secs.map((s,i)=>`<div class="card" id="msec${i}"><div class="mhead"><span class="no">${i+1}</span><h3>${esc(s.title)}</h3></div><div class="mbody">${manualBody(s.body)}</div>
@@ -3657,6 +3932,22 @@ document.addEventListener("click", async e=>{
     case "manual-list-edit": manualMetaSheet(manualList().find(x=>x.id===t.dataset.k)); break;
     case "mjump": { e.preventDefault(); document.getElementById("msec"+t.dataset.i)?.scrollIntoView({behavior:"smooth"}); break; }
     case "manual-edit": manualForm(i); break;
+    case "lk-pin": { if(state.lk.mode) break; const q = lkPins().find(x=>x.id===id); if(!q) break;
+      if(state.lk.tap==="check" && t.tagName.toLowerCase()==="g" && !q.unused){ lkToggle(id); const big = document.getElementById("lkBig"); if(big){ const sc = big.querySelector(".lk-big-sc").scrollTop, sl = big.querySelector(".lk-big-sc").scrollLeft, w = big.querySelector(".lk-big-in").style.width; big.querySelector(".lk-big-in").innerHTML = lkSvg(true); } break; }
+      document.getElementById("lkBig")?.remove(); lkPinSheet(q); break; }
+    case "lk-tap": state.lk.tap = t.dataset.k; render(); break;
+    case "lk-season": state.lk.view = t.dataset.k; state.lk.mode = ""; render(); break;
+    case "lk-fix": { const k = lkSeason(); const S = lkSeasons(); setDoc(doc(db,"meta","lockmap"), {season:k, seasons:S, at:serverTimestamp()}).then(()=>{ state.lk.view = ""; toast("みんなの戸締り手順を切りかえました"); }).catch(e2=>toast(errMsg(e2))); break; }
+    case "lk-copy": { const S = lkSeasons(); const src = JSON.parse(JSON.stringify((S[t.dataset.k]||{}).pins||[])); lkSave(src).then(()=>toast("コピーしました")).catch(e2=>toast(errMsg(e2))); break; }
+    case "lk-who": lkWhoSheet(); break;
+    case "lk-flt": state.lk.flt[t.dataset.k] = !state.lk.flt[t.dataset.k]; render(); break;
+    case "lk-chk": lkToggle(id); break;
+    case "lk-chk-clear": try{ localStorage.removeItem(lkToday()); }catch(_){} render(); break;
+    case "lk-big": lkBig(); break;
+    case "lk-big-close": document.getElementById("lkBig")?.remove(); break;
+    case "lk-add": state.lk.mode = "add"; render(); break;
+    case "lk-move": state.lk.mode = "move"; render(); break;
+    case "lk-mode-off": state.lk.mode = ""; render(); break;
     case "manual-del": { const secs=curSecs(); confirmSheet(`「${secs[i].title}」を削除しますか？`, "削除", ()=>{ secs.splice(i,1); return saveManual(secs); }); break; }
     case "manual-up": { const secs=curSecs(); [secs[i-1],secs[i]]=[secs[i],secs[i-1]]; saveManual(secs).catch(err=>toast(errMsg(err))); break; }
     case "ranking-edit": rankingForm(); break;
@@ -3719,11 +4010,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=49"></script>
+<script src="i18n.js?v=50"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261217-4";
+  const APP_VER = "20261219-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

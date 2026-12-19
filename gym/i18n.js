@@ -539,6 +539,21 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 ✅ を外したものは、封筒に印刷されません。|Unticked items are not printed on the envelope.|取消✅的项目不会打印在信封上。|✅를 해제한 항목은 봉투에 인쇄되지 않습니다.
 🖨 印刷する|🖨 Print|🖨 打印|🖨 인쇄하기
 印刷できませんでした|Could not print|无法打印|인쇄할 수 없습니다
+🗺 戸締りマップ|🗺 Lock-up map|🗺 锁门地图|🗺 문단속 지도
+☑️ 押してチェック|☑️ Tap to check|☑️ 点击检查|☑️ 눌러서 체크
+📷 写真・説明を見る|📷 View photos & notes|📷 查看照片・说明|📷 사진・설명 보기
+窓閉め|Close windows|关窗|창문 닫기
+照明スイッチ|Light switches|照明开关|조명 스위치
+換気扇・換気|Ventilation|换气扇・换气|환풍기・환기
+ストーブ|Stove|暖炉|난로
+🔐 戸締りした人|🔐 Who locked up|🔐 锁门的人|🔐 문단속한 사람
+✅ 今日のチェック|✅ Today's checks|✅ 今天的检查|✅ 오늘의 체크
+⛶ 大きく見る|⛶ View large|⛶ 放大查看|⛶ 크게 보기
+📍 ポイントを追加|📍 Add spot|📍 添加点位|📍 포인트 추가
+✋ 位置を動かす|✋ Move spots|✋ 移动位置|✋ 위치 이동
+⚪ 基本使用していない|⚪ Not normally used|⚪ 平时不使用|⚪ 평소 사용하지 않음
+☑️ ここをチェックする|☑️ Check this spot|☑️ 检查这里|☑️ 여기 체크하기
+❄️ 冬からコピー|❄️ Copy from winter|❄️ 从冬季复制|❄️ 겨울에서 복사
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
