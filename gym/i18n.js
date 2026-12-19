@@ -554,6 +554,9 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 ⚪ 基本使用していない|⚪ Not normally used|⚪ 平时不使用|⚪ 평소 사용하지 않음
 ☑️ ここをチェックする|☑️ Check this spot|☑️ 检查这里|☑️ 여기 체크하기
 ❄️ 冬からコピー|❄️ Copy from winter|❄️ 从冬季复制|❄️ 겨울에서 복사
+📜 過去の戸締りを見る|📜 Past lock-ups|📜 查看过去的锁门|📜 지난 문단속 보기
+📜 過去の戸締り|📜 Past lock-ups|📜 过去的锁门|📜 지난 문단속
+この月の記録はありません|No records this month|本月没有记录|이번 달 기록이 없습니다
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

@@ -223,6 +223,14 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .lk-unck{display:flex;gap:10px;align-items:flex-start;background:#f6f6f6;border-radius:10px;padding:8px 10px;margin:4px 0 10px}
 .lk-unck input{width:22px;height:22px;flex:none;margin-top:2px}
 .lk-unck small{display:block;color:var(--muted);font-size:12px}
+.lk-hist-btn{width:100%;margin-top:8px}
+.lk-hsum{margin:10px 0 4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lk-hn{border:1px solid #ddd;background:#fff;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:700}
+.lk-hd{border-top:1px solid #eee;padding:8px 2px}
+.lk-hdd{font-weight:900;font-size:14px;color:#555;margin-bottom:2px}
+.lk-hr{display:flex;gap:10px;align-items:baseline;padding:3px 0}
+.lk-hr span{color:var(--muted);font-size:13px}
+.lk-hr small{margin-left:auto;color:var(--muted)}
 .lk-legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .lk-chip{display:inline-flex;align-items:center;gap:5px;border:2px solid var(--c);color:var(--c);background:#fff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:13px}
 .lk-chip i{width:12px;height:12px;border-radius:50%;background:var(--c)}
@@ -3123,7 +3131,10 @@ const lkSeason = () => (can("info") && state.lk.view) || lkFixed();
 function lkSeasons(){ const D = state.lk.doc || {}; const S = JSON.parse(JSON.stringify(D.seasons || {})); if(!S.winter) S.winter = {pins: D.pins || (state.lk.plan ? state.lk.plan.DEFAULT_PINS : [])}; return S; }
 const lkPins = () => (lkSeasons()[lkSeason()] || {}).pins || [];
 const lkSave = pins => { const S = lkSeasons(); S[lkSeason()] = {pins}; return setDoc(doc(db,"meta","lockmap"), {season: lkFixed(), seasons: S, at: serverTimestamp()}); };
-const lkToday = () => "mbgLock_" + todayStr() + "_" + lkSeason();
+/* 戸締りの「日」：朝5時で切りかわる（夜中に戸締りしても、その日の分として残る） */
+function lkDay(){ const t = new Date(Date.now() - 5*3600e3); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; }
+const lkToday = () => "mbgLock_" + lkDay() + "_" + lkSeason();
+function lkChecksClean(){ try{ Object.keys(localStorage).filter(k=>k.startsWith("mbgLock_") && !k.startsWith("mbgLock_"+lkDay())).forEach(k=>localStorage.removeItem(k)); }catch(_){} }
 function lkChecks(){ try{ return JSON.parse(localStorage.getItem(lkToday())||"{}"); }catch(_){ return {}; } }
 function lkSvg(big){
   const L = state.lk.plan, T = L.PIN_TYPES, pins = lkPins(), [x0,y0,w,h] = L.PLAN_VB, ck = lkChecks();
@@ -3135,7 +3146,7 @@ function lkSvg(big){
   return `<svg class="lk-svg ${state.lk.mode?"mode-"+state.lk.mode:""}" id="${big?"lkSvgBig":"lkSvg"}" viewBox="${x0} ${y0} ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff"/>${L.PLAN_SVG}<g class="lk-txt">${txt}</g>${ps}</svg>`;
 }
 function lockMapHtml(){
-  lkLoad();
+  lkLoad(); lkChecksClean();
   const L = state.lk.plan; if(!L || state.lk.doc===undefined) return `<div class="card lk-card"><div class="sub">戸締りマップを読み込み中…</div></div>`;
   const T = L.PIN_TYPES, pins = lkPins(), ck = lkChecks(), adm = can("info");
   const act = pins.filter(q=>!q.unused), cnt = k => act.filter(q=>q.type===k).length, done = act.filter(q=>ck[q.id]).length;
@@ -3155,11 +3166,11 @@ function lockMapHtml(){
     ${Object.entries(T).map(([k,t])=>{ const ps = pins.map((q,i)=>[q,i]).filter(([q])=>q.type===k && !q.unused); if(!ps.length) return "";
       return `<div class="lk-gh" style="color:${t.color}">${t.ic} ${t.name}</div>` + ps.map(([q,i])=>`<div class="lk-row ${ck[q.id]?"done":""}"><button class="lk-ck" data-act="lk-chk" data-id="${esc(q.id)}" style="--c:${t.color}">${ck[q.id]?"✓":""}</button><button class="lk-name" data-act="lk-pin" data-id="${esc(q.id)}"><span class="lk-no" style="background:${t.color}">${i+1}</span>${esc(q.label||t.name)}${(q.photos||[]).length?` <small>📷${q.photos.length}</small>`:""}${q.note?` <small class="lk-nt">⚠️ 確認事項あり</small>`:""}</button></div>`).join(""); }).join("")}
     ${pins.some(q=>q.unused)?`<div class="lk-gh" style="color:#888">⚪ 基本使用していない（チェック不要）</div>${pins.map((q,i)=>[q,i]).filter(([q])=>q.unused).map(([q,i])=>{ const t = T[q.type]||T.win; return `<div class="lk-row unused"><span class="lk-ck" style="--c:#ccc;border-style:dashed"></span><button class="lk-name" data-act="lk-pin" data-id="${esc(q.id)}"><span class="lk-no" style="background:#fff;color:${t.color};border:2px dashed ${t.color}">${i+1}</span>${esc(q.label||t.name)}${q.note?`<small class="lk-nt">⚠️ ${esc(q.note)}</small>`:""}</button></div>`; }).join("")}`:""}
-    <p class="note" style="margin:6px 0 0">✅ はこのスマホだけに残り、次の日には消えます。</p></div>`;
+    <p class="note" style="margin:6px 0 0">✅ は毎日<b>朝5時</b>に自動でリセットされます（このスマホだけに残ります）。</p></div>`;
   h += lkLogHtml(done, act.length);
   return h;
 }
-function lkToggle(id){ const c = lkChecks(); if(c[id]) delete c[id]; else c[id] = 1; try{ Object.keys(localStorage).filter(k=>k.startsWith("mbgLock_") && !k.startsWith("mbgLock_"+todayStr())).forEach(k=>localStorage.removeItem(k)); localStorage.setItem(lkToday(), JSON.stringify(c)); }catch(_){} render(); }
+function lkToggle(id){ const c = lkChecks(); if(c[id]) delete c[id]; else c[id] = 1; lkChecksClean(); try{ localStorage.setItem(lkToday(), JSON.stringify(c)); }catch(_){} render(); }
 /* 戸締りした人の記録（lockLogs）。だれでも記録できる */
 state.lkLogs = undefined;
 function lkLogHtml(done, total){
@@ -3167,7 +3178,31 @@ function lkLogHtml(done, total){
   const logs = state.lkLogs || [];
   return `<div class="card lk-card"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:16px">🔐 戸締りした人</b></div>
     <button class="btn primary lk-who-btn" data-act="lk-who">👤 戸締りした人を選んで記録する${total?`<small>（チェック ${done}/${total}）</small>`:""}</button>
-    ${logs.length?`<div class="lk-logs">${logs.map(l=>`<div class="lk-log"><b>${esc(l.name||"?")}</b><span>${esc(mdW(l.date||""))} ${l.at?.toDate?l.at.toDate().toTimeString().slice(0,5):""}</span><small>${l.total?`チェック ${l.done}/${l.total}`:""}</small></div>`).join("")}</div>`:`<div class="sub" style="margin:8px 0 0">まだ記録はありません</div>`}</div>`;
+    ${logs.length?`<div class="lk-logs">${logs.map(lkLogRow).join("")}</div>`:`<div class="sub" style="margin:8px 0 0">まだ記録はありません</div>`}
+    <button class="btn lk-hist-btn" data-act="lk-hist">📜 過去の戸締りを見る</button></div>`;
+}
+const lkTime = l => l.at?.toDate ? l.at.toDate().toTimeString().slice(0,5) : "";
+const lkLogRow = l => `<div class="lk-log"><b>${esc(l.name||"?")}</b><span>${esc(mdW(l.date||""))} ${lkTime(l)}</span><small>${l.total?`チェック ${l.done}/${l.total}${l.done<l.total?" ⚠️":""}`:""}</small></div>`;
+/* 過去の戸締り：月ごと（◀ ▶）、名前で検索、日付をまとめて表示 */
+function lkHistSheet(){
+  let ym = lkDay().slice(0,7), q = "", logs = null, unsub = null;
+  openSheet(`<div id="lkH"><h3>📜 過去の戸締り</h3>
+    <div class="row" style="flex-wrap:nowrap;gap:6px"><button type="button" class="btn sm" data-m="-1">◀</button><b class="grow" id="lkHm" style="text-align:center;font-size:17px"></b><button type="button" class="btn sm" data-m="1">▶</button></div>
+    <input id="lkHq" type="search" placeholder="🔍 名前で探す" style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid #ddd;font-size:16px;margin-top:8px">
+    <div id="lkHsum" class="lk-hsum"></div><div id="lkHl"></div></div>`);
+  const draw = ()=>{ const [y,m] = ym.split("-").map(Number); $("#lkHm").textContent = `${y}年${m}月`;
+    if(!logs){ $("#lkHl").innerHTML = `<div class="sub">読み込み中…</div>`; $("#lkHsum").innerHTML = ""; return; }
+    const list = logs.filter(l=>!q || (l.name||"").replace(/\s/g,"").includes(q));
+    const by = {}; list.forEach(l=>{ (by[l.date] = by[l.date] || []).push(l); });
+    const cnt = {}; list.forEach(l=>{ cnt[l.name] = (cnt[l.name]||0)+1; });
+    $("#lkHsum").innerHTML = list.length ? `<b>${list.length}回</b>　${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<button type="button" class="lk-hn" data-n="${esc(n)}">${esc(n)} ${c}</button>`).join("")}` : "";
+    $("#lkHl").innerHTML = Object.keys(by).sort().reverse().map(d=>`<div class="lk-hd"><div class="lk-hdd">${esc(mdW(d))}</div>${by[d].sort((a,b)=>(a.at?.seconds||0)-(b.at?.seconds||0)).map(l=>`<div class="lk-hr"><b>${esc(l.name||"?")}</b><span>${lkTime(l)}</span><small>${l.total?`チェック ${l.done}/${l.total}${l.done<l.total?" ⚠️":""}`:""}</small></div>`).join("")}</div>`).join("") || `<div class="sub" style="margin-top:10px">この月の記録はありません</div>`; };
+  const load = ()=>{ unsub?.(); logs = null; draw(); const [y,m] = ym.split("-").map(Number), end = `${ym}-31`;
+    unsub = onSnapshot(query(collection(db,"lockLogs"), where("date",">=",`${ym}-01`), where("date","<=",end)), snap=>{ logs = snap.docs.map(d=>({id:d.id,...d.data()})); if($("#lkH")) draw(); else unsub?.(); }, ()=>{ logs = []; if($("#lkH")) draw(); }); };
+  load();
+  $("#lkH").addEventListener("click", e=>{ const b = e.target.closest("[data-m]"); if(b){ const [y,m] = ym.split("-").map(Number); const d = new Date(y, m-1+Number(b.dataset.m), 1); ym = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; load(); return; }
+    const n = e.target.closest("[data-n]"); if(n){ q = q===n.dataset.n.replace(/\s/g,"") ? "" : n.dataset.n.replace(/\s/g,""); $("#lkHq").value = q ? n.dataset.n : ""; draw(); } });
+  $("#lkHq").addEventListener("input", e=>{ q = e.target.value.trim().replace(/\s/g,""); draw(); });
 }
 function lkWhoSheet(){
   const ms = state.members.filter(m=>!m.retired).sort((a,b)=>(a.kana||a.sei||"").localeCompare(b.kana||b.sei||"","ja"));
@@ -3190,7 +3225,7 @@ function lkWhoSheet(){
   $("#lkWSave").addEventListener("click", async ()=>{
     const m = ms.find(x=>x.id===pick), other = $("#lkOther").value.trim();
     if(!m && !other){ $("#lkWErr").textContent = "戸締りした人を選んでください"; return; }
-    try{ await addDoc(collection(db,"lockLogs"), {date: todayStr(), memberId: m?.id||"", name: m ? nm(m) : other, done, total: pins.length, season: lkSeason(), at: serverTimestamp()});
+    try{ await addDoc(collection(db,"lockLogs"), {date: lkDay(), memberId: m?.id||"", name: m ? nm(m) : other, done, total: pins.length, season: lkSeason(), at: serverTimestamp()});
       closeSheet(); toast("戸締りを記録しました。おつかれさまでした！"); }
     catch(e2){ $("#lkWErr").textContent = errMsg(e2); }
   });
@@ -3940,6 +3975,7 @@ document.addEventListener("click", async e=>{
     case "lk-fix": { const k = lkSeason(); const S = lkSeasons(); setDoc(doc(db,"meta","lockmap"), {season:k, seasons:S, at:serverTimestamp()}).then(()=>{ state.lk.view = ""; toast("みんなの戸締り手順を切りかえました"); }).catch(e2=>toast(errMsg(e2))); break; }
     case "lk-copy": { const S = lkSeasons(); const src = JSON.parse(JSON.stringify((S[t.dataset.k]||{}).pins||[])); lkSave(src).then(()=>toast("コピーしました")).catch(e2=>toast(errMsg(e2))); break; }
     case "lk-who": lkWhoSheet(); break;
+    case "lk-hist": lkHistSheet(); break;
     case "lk-flt": state.lk.flt[t.dataset.k] = !state.lk.flt[t.dataset.k]; render(); break;
     case "lk-chk": lkToggle(id); break;
     case "lk-chk-clear": try{ localStorage.removeItem(lkToday()); }catch(_){} render(); break;
@@ -4010,11 +4046,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=50"></script>
+<script src="i18n.js?v=51"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261219-1";
+  const APP_VER = "20261219-2";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
