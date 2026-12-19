@@ -3151,7 +3151,7 @@ function lockMapHtml(){
   const T = L.PIN_TYPES, pins = lkPins(), ck = lkChecks(), adm = can("info");
   const act = pins.filter(q=>!q.unused), cnt = k => act.filter(q=>q.type===k).length, done = act.filter(q=>ck[q.id]).length;
   const SE = L.SEASONS, cur = lkSeason(), fx = lkFixed(), sn = k => (SE.find(x=>x[0]===k)||[,k,""]);
-  let h = `<div class="card lk-card lk-season"><div class="row" style="flex-wrap:nowrap"><b class="grow">${sn(fx)[2]} いまは<b class="lk-sn">${sn(fx)[1]}</b>の手順です</b>${adm?`<span class="sub" style="margin:0">管理者が固定</span>`:""}</div>
+  let h = lkLogHtml(done, act.length) + `<div class="card lk-card lk-season"><div class="row" style="flex-wrap:nowrap"><b class="grow">${sn(fx)[2]} いまは<b class="lk-sn">${sn(fx)[1]}</b>の手順です</b>${adm?`<span class="sub" style="margin:0">管理者が固定</span>`:""}</div>
     ${adm?`<div class="lk-stabs">${SE.map(([k,n,ic])=>`<button class="${k===cur?"on":""}" data-act="lk-season" data-k="${k}">${ic} ${n}${k===fx?" 📌":""}</button>`).join("")}</div>
       ${cur!==fx?`<div class="lk-mode">「${sn(cur)[1]}」を編集中です（みんなには「${sn(fx)[1]}」が出ています） <button class="btn sm primary" data-act="lk-fix">📌 ${sn(cur)[1]}に固定</button></div>`:""}`:""}</div>`;
   if(!pins.length){ return h + `<div class="card lk-card"><div class="empty" style="margin:0">「${sn(cur)[1]}」の戸締りポイントはまだありません。${adm?`<div class="row" style="justify-content:center;gap:6px;margin-top:8px"><button class="btn sm" data-act="lk-copy" data-k="winter">❄️ 冬からコピー</button><button class="btn sm" data-act="lk-add">📍 ポイントを追加</button></div>`:""}</div>${state.lk.mode==="add"?`<div class="lk-mode">📍 図面の上の、ポイントを置きたい所をタップしてください <button class="btn sm" data-act="lk-mode-off">やめる</button></div><div class="lk-wrap">${lkSvg(false)}</div>`:""}</div>`; }
@@ -3167,7 +3167,6 @@ function lockMapHtml(){
       return `<div class="lk-gh" style="color:${t.color}">${t.ic} ${t.name}</div>` + ps.map(([q,i])=>`<div class="lk-row ${ck[q.id]?"done":""}"><button class="lk-ck" data-act="lk-chk" data-id="${esc(q.id)}" style="--c:${t.color}">${ck[q.id]?"✓":""}</button><button class="lk-name" data-act="lk-pin" data-id="${esc(q.id)}"><span class="lk-no" style="background:${t.color}">${i+1}</span>${esc(q.label||t.name)}${(q.photos||[]).length?` <small>📷${q.photos.length}</small>`:""}${q.note?` <small class="lk-nt">⚠️ 確認事項あり</small>`:""}</button></div>`).join(""); }).join("")}
     ${pins.some(q=>q.unused)?`<div class="lk-gh" style="color:#888">⚪ 基本使用していない（チェック不要）</div>${pins.map((q,i)=>[q,i]).filter(([q])=>q.unused).map(([q,i])=>{ const t = T[q.type]||T.win; return `<div class="lk-row unused"><span class="lk-ck" style="--c:#ccc;border-style:dashed"></span><button class="lk-name" data-act="lk-pin" data-id="${esc(q.id)}"><span class="lk-no" style="background:#fff;color:${t.color};border:2px dashed ${t.color}">${i+1}</span>${esc(q.label||t.name)}${q.note?`<small class="lk-nt">⚠️ ${esc(q.note)}</small>`:""}</button></div>`; }).join("")}`:""}
     <p class="note" style="margin:6px 0 0">✅ は毎日<b>朝5時</b>に自動でリセットされます（このスマホだけに残ります）。</p></div>`;
-  h += lkLogHtml(done, act.length);
   return h;
 }
 function lkToggle(id){ const c = lkChecks(); if(c[id]) delete c[id]; else c[id] = 1; lkChecksClean(); try{ localStorage.setItem(lkToday(), JSON.stringify(c)); }catch(_){} render(); }
@@ -4050,7 +4049,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261219-2";
+  const APP_VER = "20261220-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
