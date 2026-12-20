@@ -243,6 +243,26 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .lk-bp-cnt{position:absolute;bottom:6px;right:10px;color:#fff;font-size:12px;background:rgba(0,0,0,.5);border-radius:999px;padding:1px 8px}
 .lk-bp-body{margin:10px 0}
 .lk-bp-done{width:100%;padding:14px;font-size:18px}
+.cl-when{font-size:20px;font-weight:900;margin-top:6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cl-when b{color:#1f7a4d}
+.cl-ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cl-pp{display:inline-flex;align-items:center;gap:4px;border:1px solid #cfe5d8;background:#eef7f1;border-radius:999px;padding:4px 10px;font-size:14px;font-weight:700;color:inherit}
+.cl-pp small{background:#1f7a4d;color:#fff;border-radius:999px;padding:0 6px;font-size:11px}
+.cl-pp.free{border-color:#f0c27a;background:#fff4e0}
+.cl-pp.sel{background:#fff;border-color:#ddd}
+.cl-pp.sel.on{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+.cl-pp.sel.busy{opacity:.55}
+.cl-tbl{margin-top:8px;border:1px solid #e5e1d8;border-radius:12px;overflow:hidden}
+.cl-th,.cl-tr{display:grid;grid-template-columns:1.35fr 1fr .55fr 1.4fr;gap:6px;padding:8px 10px;font-size:13.5px;align-items:center}
+.cl-th{background:#f3f1ec;font-weight:900;font-size:12px;color:#555}
+.cl-tr{width:100%;text-align:left;background:#fff;border:0;border-top:1px solid #eee;color:inherit}
+.cl-tr .short{color:#c62828;font-weight:900}
+.cl-tr i{color:#c62828;font-style:normal}
+.cl-tr.done{background:#f6f6f6;color:#999}
+.cl-no{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;border-radius:50%;background:#1f7a4d;color:#fff;font-size:11px;font-weight:900;margin-right:5px}
+.cl-tr.done .cl-no{background:#aaa}
+.cl-tag{cursor:pointer}
+.cl-info>div{margin:6px 0;font-size:16px}
 .lk-legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .lk-chip{display:inline-flex;align-items:center;gap:5px;border:2px solid var(--c);color:var(--c);background:#fff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:13px}
 .lk-chip i{width:12px;height:12px;border-radius:50%;background:var(--c)}
@@ -1020,7 +1040,7 @@ const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"m
   "cal-new":"calendar","rsvp-new":"calendar","cal-edit":"calendar","cal-del":"calendar","cal-hours":"calendar",
   "event-new":"events","event-edit":"events","event-del":"events","ticket-edit":"events","ticket-new":"events","ticket-types":"events","seed-events":"events","seed-import":"events",
   "support-new":"events+","support-del":"events+","roles-edit":"events+","role-assign":"events+","role-toggle":"events+","plan-edit":"events+","checks-edit":"events+",
-  "ranking-edit":"info","manual-new":"info","lk-add":"info","lk-move":"info","lk-edit":"info","lk-reset":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
+  "ranking-edit":"info","manual-new":"info","lk-add":"info","cl-date":"info","cl-task":"info","cl-ppl":"info","cl-auto":"info","cl-rsvp":"info","cl-done":"info","cl-tools":"info","lk-move":"info","lk-edit":"info","lk-reset":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
   "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids"};
 function actOk(act){ const p = ACT_PERM[act]; if(!p) return true; if(p==="events+") return can("events") || state.isLeader; if(p==="records") return can("records"); return can(p); }
 function applyPerms(root){ if(state.isOwner) return; (root||document).querySelectorAll("[data-act]").forEach(el=>{ if(ACT_PERM[el.dataset.act] && !actOk(el.dataset.act)) el.hidden = true; }); }
@@ -3258,7 +3278,7 @@ document.addEventListener("pointerdown", e=>{
   g.addEventListener("pointermove", mv); g.addEventListener("pointerup", up); g.addEventListener("pointercancel", up);
 }, {passive:false});
 /* 大きく見る画面：閉じるを押すまでそのまま。アプリの表示が変わったら図面だけ描き直す */
-function lkBigRefresh(){ const big = document.getElementById("lkBig"); if(!big || !state.lk.plan) return; const inn = big.querySelector(".lk-big-in"); if(inn) inn.innerHTML = lkSvg(true);
+function lkBigRefresh(){ const big = document.getElementById("lkBig"); if(!big || !state.lk.plan || big.querySelector("#clSvgBig")) return; const inn = big.querySelector(".lk-big-in"); if(inn) inn.innerHTML = lkSvg(true);
   const bp = big.querySelector(".lk-bp"); if(bp && bp.dataset.id){ const q = lkPins().find(x=>x.id===bp.dataset.id); if(q) lkBigPanel(q, bp.dataset.k|0); } }
 /* 大きく見る画面でポイントを押したとき：写真を大きく、確認事項・説明、「✅ 完了」でチェック */
 function lkBigPanel(q, k=0){
@@ -3389,6 +3409,179 @@ function photoEditor(src, ops0, onSave){
       catch(e2){ bt.disabled = false; bt.textContent = "保存"; toast(errMsg(e2)); } }
   });
 }
+/* ===== 大掃除：日時（カレンダーにも出る）・参加者・配置割振り・図面に作業場所と担当者 =====
+   meta/cleanmap = {date, from, to, calId, ppl:[{id(memberId or "n:名前"), name}], tasks:[{id, what, place, x, y, need, who:[pplId], done}], tools} */
+state.cl = {doc:undefined, pick:""};
+const CL_PLACES = [["練習場",470,330],["リング",497,535],["鏡（左の壁）",335,540],["更衣室",700,160],["事務所",760,640],["出入口",672,712],["手洗い・洗面場",250,225],["トイレ",230,300],["シャワー室",225,370],["通路",285,330],["カーポート",250,600],["窓（全部）",810,450]];
+function clLoad(){
+  if(!state.lk.plan && !state.lk.loading){ state.lk.loading = true; import("./lockplan.js?v=3").then(m=>{ state.lk.plan = m; render(); }).catch(()=>{ state.lk.loading = false; }); }
+  if(state.cl.doc===undefined && !_mSubs.__clean){ _mSubs.__clean = onSnapshot(doc(db,"meta","cleanmap"), d=>{ state.cl.doc = d.exists() ? d.data() : null; render(); }, ()=>{ state.cl.doc = null; render(); }); dataUnsubs.push(()=>{ _mSubs.__clean(); delete _mSubs.__clean; state.cl.doc = undefined; }); }
+}
+const clDoc = () => JSON.parse(JSON.stringify(state.cl.doc || {ppl:[], tasks:[], tools:""}));
+const clSave = d => setDoc(doc(db,"meta","cleanmap"), {...d, at: serverTimestamp()});
+const clNm = (D, pid) => (D.ppl.find(p=>p.id===pid)||{}).name || "";
+const clShort = n => (n||"").split(/[\s　]/)[0];
+function clSvg(D){
+  const L = state.lk.plan, [x0,y0,w,h] = L.PLAN_VB;
+  const txt = L.PLAN_TEXT.map(([x,y,sz,t,b])=>`<text x="${x}" y="${y}" font-size="${(sz*.86).toFixed(1)}" font-weight="${b?800:400}">${esc(t)}</text>`).join("");
+  const tags = (D.tasks||[]).map((t,i)=>{ if(t.x==null) return ""; const who = (t.who||[]).map(pid=>clShort(clNm(D,pid))).filter(Boolean);
+    const l1 = `${i+1} ${t.what||"作業"}`, l2 = who.length ? who.join("・") : `担当なし（${t.need||0}人）`;
+    const wd = Math.max(l1.length*15, l2.length*12.4) + 18, col = t.done ? "#9e9e9e" : "#1f7a4d";
+    return `<g class="cl-tag ${t.done?"done":""}" data-act="cl-task" data-i="${i}" transform="translate(${t.x},${t.y})"><rect x="${-wd/2}" y="-25" width="${wd}" height="50" rx="9" fill="${t.done?"#f2f2f2":"#fff"}" fill-opacity=".95" stroke="${col}" stroke-width="2.6"/><text y="-5" text-anchor="middle" font-size="16" font-weight="900" fill="${col}">${esc(l1)}${t.done?" ✓":""}</text><text y="16" text-anchor="middle" font-size="13" font-weight="800" fill="${who.length?"#1b1915":"#c62828"}">${esc(l2)}</text></g>`; }).join("");
+  return `<svg class="lk-svg ${state.cl.pick!==""?"mode-add":""}" id="clSvg" viewBox="${x0} ${y0} ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="#fff"/>${L.PLAN_SVG}<g class="lk-txt" opacity=".55">${txt}</g>${tags}</svg>`;
+}
+function cleanHtml(){
+  clLoad();
+  if(!state.lk.plan || state.cl.doc===undefined) return `<div class="card lk-card"><div class="sub">読み込み中…</div></div>`;
+  const D = clDoc(), adm = can("info"), tasks = D.tasks||[], ppl = D.ppl||[];
+  const assigned = new Set(tasks.flatMap(t=>t.who||[])), free = ppl.filter(p=>!assigned.has(p.id));
+  const done = tasks.filter(t=>t.done).length, cal = D.calId ? state.cal.find(c=>c.id===D.calId) : null;
+  const yes = cal ? rsvpOf(cal).filter(r=>r.ans==="出席").length : 0;
+  let h = `<div class="card lk-card cl-date"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:17px">🧹 大掃除の日時</b>${adm?`<button class="btn sm" data-act="cl-date">${D.date?"変更":"日時を決める"}</button>`:""}</div>
+    ${D.date?`<div class="cl-when">${esc(fmtDate(D.date))}<b>${esc(D.from||"")}${D.to?"〜"+esc(D.to):D.from?"〜":""}</b></div>
+      <div class="sub" style="margin:2px 0 0">📅 カレンダーにも出ています${cal&&cal.rsvp?`（出欠：出席 ${yes}人）`:""}　${D.date>=todayStr()?`あと<b>${Math.round((new Date(D.date+"T00:00:00")-new Date(todayStr()+"T00:00:00"))/864e5)}日</b>`:"終わりました"}</div>`
+    :`<div class="sub" style="margin:6px 0 0">まだ決まっていません${adm?"。「日時を決める」で決めると、カレンダーにも出ます":""}</div>`}</div>`;
+  /* 参加者 */
+  h += `<div class="card lk-card"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:16px">👥 参加者 <span class="sub" style="margin:0">${ppl.length}人</span></b>${adm?`<button class="btn sm" data-act="cl-ppl">＋ 選ぶ</button>`:""}</div>
+    ${adm&&cal&&cal.rsvp&&yes?`<button class="btn sm" data-act="cl-rsvp" style="margin-top:6px">📮 出欠の「出席」${yes}人を取り込む</button>`:""}
+    <div class="cl-ppl">${ppl.map(p=>`<span class="cl-pp ${assigned.has(p.id)?"":"free"}">${esc(p.name)}${(()=>{ const ti = tasks.findIndex(t=>(t.who||[]).includes(p.id)); return ti>=0?`<small>${ti+1}</small>`:""; })()}</span>`).join("") || `<span class="sub">まだいません</span>`}</div>
+    ${free.length&&tasks.length?`<div class="sub" style="margin:4px 0 0;color:#c62828">まだ割り振っていない人：${free.length}人</div>`:""}</div>`;
+  /* 配置割振り */
+  h += `<div class="card lk-card"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:16px">📋 配置割振り ${tasks.length?`<span class="sub" style="margin:0">完了 ${done}/${tasks.length}</span>`:""}</b>${adm&&tasks.length&&ppl.length?`<button class="btn sm" data-act="cl-auto">🎲 おまかせ割振り</button>`:""}</div>
+    ${tasks.length?`<div class="cl-tbl"><div class="cl-th"><span>内容</span><span>作業場所</span><span>人数</span><span>担当者</span></div>
+      ${tasks.map((t,i)=>{ const who = (t.who||[]).map(pid=>clNm(D,pid)).filter(Boolean), short = (t.need||0) - who.length;
+        return `<button class="cl-tr ${t.done?"done":""}" data-act="cl-task" data-i="${i}"><span><b class="cl-no">${i+1}</b>${esc(t.what||"")}${t.done?" ✓":""}</span><span>${esc(t.place||"")}</span><span class="${short>0?"short":""}">${who.length}/${t.need||0}</span><span>${who.map(esc).join("、") || `<i>未定</i>`}</span></button>`; }).join("")}</div>`
+      :`<div class="sub" style="margin:6px 0">まだ作業がありません</div>`}
+    ${adm?`<button class="btn" data-act="cl-task" data-i="-1" style="width:100%;margin-top:8px">＋ 作業を追加</button>`:""}
+    ${tasks.length?`<button class="btn sm" data-act="cl-line" style="margin-top:8px">💬 割振りをLINEで送る</button>`:""}</div>`;
+  /* 図面 */
+  h += `<div class="card lk-card"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:16px">🗺 作業場所</b><button class="btn sm" data-act="cl-big">⛶ 大きく見る</button></div>
+    ${state.cl.pick!==""?`<div class="lk-mode">📍 図面の上の、作業する場所をタップしてください <button class="btn sm" data-act="cl-pick-off">やめる</button></div>`:""}
+    <div class="lk-wrap">${clSvg(D)}</div><p class="note" style="margin:6px 0 0">枠を押すと、その作業の内容と担当者が出ます。${adm?"完了した作業はグレーになります。":""}</p></div>`;
+  /* 持ち物・道具 */
+  h += `<div class="card lk-card"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:16px">🧰 持ち物・道具</b>${adm?`<button class="btn sm" data-act="cl-tools">編集</button>`:""}</div>
+    ${D.tools?`<div class="lk-memo" style="margin-bottom:0">${esc(D.tools).replace(/\n/g,"<br>")}</div>`:`<div class="sub" style="margin:6px 0 0">${adm?"雑巾・ゴミ袋・軍手など、持ってくる物を書けます":"まだありません"}</div>`}</div>`;
+  return h;
+}
+/* 図面をタップして作業場所を決める */
+document.addEventListener("click", e=>{
+  const svg = e.target.closest("#clSvg"); if(!svg || state.cl.pick==="") return;
+  const p = lkSvgPoint(svg, e), i = Number(state.cl.pick); state.cl.pick = "";
+  const D = clDoc(); if(D.tasks[i]){ D.tasks[i].x = p.x; D.tasks[i].y = p.y; clSave(D).then(()=>toast("作業場所を決めました")).catch(er=>toast(errMsg(er))); } else render();
+}, true);
+function clDateSheet(){
+  const D = clDoc();
+  openSheet(`<h3>🧹 大掃除の日時</h3>
+    <label class="f">日にち<input type="date" id="clD" value="${esc(D.date||"")}"></label>
+    <div class="row" style="gap:8px;flex-wrap:nowrap"><label class="f grow">始まり<input type="time" id="clF" value="${esc(D.from||"")}"></label><label class="f grow">終わり <small>任意</small><input type="time" id="clT" value="${esc(D.to||"")}"></label></div>
+    <label class="row" style="gap:8px;margin:4px 0 8px"><input type="checkbox" id="clR" ${!D.calId || (state.cal.find(c=>c.id===D.calId)||{}).rsvp!==false?"checked":""} style="width:22px;height:22px"><span>カレンダーで出欠を取る（「出席」の人を参加者に取り込めます）</span></label>
+    <p class="note">保存すると、カレンダーにも「🧹 大掃除」が出ます。日にちを変えると、カレンダーも動きます。</p>
+    <div class="err" id="clErr"></div>
+    <div class="row">${D.date?`<button class="btn danger" id="clDel">日時を消す</button>`:""}<span class="grow"></span><button class="btn primary" id="clSave">保存</button></div>`);
+  $("#clSave").addEventListener("click", async ()=>{
+    const date = $("#clD").value, from = $("#clF").value, to = $("#clT").value, rsvp = $("#clR").checked;
+    if(!date){ $("#clErr").textContent = "日にちを選んでください"; return; }
+    const calId = "clean_" + date, old = D.calId;
+    try{
+      await setDoc(doc(db,"calendar",calId), {date, type:"その他", label:"大掃除", title:"🧹 ジム大掃除", time: from ? from + (to ? "〜"+to : "") : "", place:"", mapQ:"",
+        memo:"配置・担当は手順書の「大掃除」を見てください", memberIds:[], rsvp, deadline:""}, {merge:true});
+      if(old && old!==calId) await deleteDoc(doc(db,"calendar",old)).catch(()=>{});
+      D.date = date; D.from = from; D.to = to; D.calId = calId; await clSave(D); closeSheet(); toast("日時を保存しました。カレンダーにも出ています");
+    }catch(er){ $("#clErr").textContent = errMsg(er); }
+  });
+  $("#clDel")?.addEventListener("click", ()=>confirmSheet("大掃除の日時を消しますか？（カレンダーからも消えます）", "消す", async ()=>{ if(D.calId) await deleteDoc(doc(db,"calendar",D.calId)).catch(()=>{}); D.date = D.from = D.to = D.calId = ""; await clSave(D); }));
+}
+function clPplSheet(){
+  const D = clDoc(), sel = new Set(D.ppl.map(p=>p.id));
+  const ms = state.members.filter(m=>!m.retired).sort((a,b)=>(a.kana||a.sei||"").localeCompare(b.kana||b.sei||"","ja"));
+  const nm = m => [m.sei,m.mei].filter(Boolean).join(" ");
+  openSheet(`<div id="clP"><h3>👥 参加者を選ぶ</h3>
+    <input id="clQ" type="search" placeholder="🔍 名前・ふりがなで探す" style="width:100%;padding:11px 12px;border-radius:12px;border:1px solid #ddd;font-size:16px">
+    <div class="row" style="margin-top:6px;gap:6px"><span class="sub grow" style="margin:0" id="clN"></span><button type="button" class="btn sm" id="clAll">表示中を全員</button><button type="button" class="btn sm" id="clNone">全部外す</button></div>
+    <div id="clL" class="lk-wl"></div>
+    <label class="f" style="margin-top:8px">一覧にいない人 <small>任意・1行に1人</small><textarea id="clO" rows="2" style="font-size:16px">${esc(D.ppl.filter(p=>p.id.startsWith("n:")).map(p=>p.name).join("\n"))}</textarea></label>
+    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="clPS">決定</button></div></div>`);
+  let hit = [];
+  const draw = ()=>{ const q = ($("#clQ").value||"").trim().replace(/\s/g,"");
+    hit = ms.filter(m=>!q || (nm(m)+(m.kana||"")).replace(/\s/g,"").includes(q));
+    $("#clL").innerHTML = hit.map(m=>`<button type="button" class="lk-wi ${sel.has(m.id)?"on":""}" data-mid="${esc(m.id)}">${avatar(m)}<span class="grow">${nameHtml(m)}<small>${esc(catOf(m)||"")}</small></span>${sel.has(m.id)?"✓":""}</button>`).join("") || `<div class="sub">見つかりません</div>`;
+    $("#clN").textContent = `${[...sel].filter(x=>!x.startsWith("n:")).length}人を選択中`; };
+  draw();
+  $("#clQ").addEventListener("input", draw);
+  $("#clL").addEventListener("click", e=>{ const b = e.target.closest("[data-mid]"); if(!b) return; sel.has(b.dataset.mid) ? sel.delete(b.dataset.mid) : sel.add(b.dataset.mid); draw(); });
+  $("#clAll").addEventListener("click", ()=>{ hit.forEach(m=>sel.add(m.id)); draw(); });
+  $("#clNone").addEventListener("click", ()=>{ [...sel].forEach(x=>{ if(!x.startsWith("n:")) sel.delete(x); }); draw(); });
+  $("#clPS").addEventListener("click", async ()=>{
+    const others = $("#clO").value.split("\n").map(x=>x.trim()).filter(Boolean);
+    const ppl = [...ms.filter(m=>sel.has(m.id)).map(m=>({id:m.id, name:nm(m)})), ...others.map(n=>({id:"n:"+n, name:n}))];
+    const ids = new Set(ppl.map(p=>p.id)); D.tasks.forEach(t=>t.who = (t.who||[]).filter(x=>ids.has(x)));
+    D.ppl = ppl; try{ await clSave(D); closeSheet(); toast("参加者を保存しました"); }catch(er){ toast(errMsg(er)); }
+  });
+}
+function clTaskSheet(i){
+  const D = clDoc(), adm = can("info");
+  const isNew = i<0, t = isNew ? {id:"t"+Date.now().toString(36), what:"", place:"", x:null, y:null, need:2, who:[], done:false} : D.tasks[i];
+  if(!t) return;
+  if(!adm){ const who = (t.who||[]).map(pid=>clNm(D,pid)).filter(Boolean);
+    openSheet(`<h3><span class="cl-no">${i+1}</span> ${esc(t.what||"作業")}</h3><div class="cl-info"><div>📍 <b>${esc(t.place||"未定")}</b></div><div>👥 ${who.length}/${t.need||0}人：${who.map(esc).join("、")||"未定"}</div>${t.memo?`<div class="lk-memo">${esc(t.memo).replace(/\n/g,"<br>")}</div>`:""}${t.done?`<div style="color:#1f7a4d;font-weight:800">✓ 完了しました</div>`:""}</div><button class="btn" data-act="close" style="width:100%;margin-top:10px">閉じる</button>`); return; }
+  let who = [...(t.who||[])];
+  const draw = ()=>{
+    openSheet(`<div id="clTk"><h3>${isNew?"＋ 作業を追加":`<span class="cl-no">${i+1}</span> 作業を編集`}</h3>
+      <label class="f">内容<input id="ctW" maxlength="30" value="${esc(t.what||"")}" placeholder="例：窓ふき・床のモップがけ"></label>
+      <label class="f">作業場所<input id="ctP" maxlength="30" value="${esc(t.place||"")}" placeholder="例：練習場"></label>
+      <div class="chips" style="margin:-4px 0 8px">${CL_PLACES.map(([n])=>`<button type="button" class="chip ${t.place===n?"on":""}" data-pl="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+      <div class="row" style="gap:8px;margin-bottom:8px"><span class="sub grow" style="margin:0">${t.x!=null?"📍 図面の位置：決まっています":"📍 図面の位置：まだ（場所を選ぶと自動で置きます）"}</span>${isNew?"":`<button type="button" class="btn sm" id="ctMap">図面で位置を選ぶ</button>`}</div>
+      <label class="f">割振り人数<input id="ctN" type="number" inputmode="numeric" min="0" max="30" value="${t.need||0}" style="width:100px"></label>
+      <div class="f">担当者 <small>${who.length}人選択中・参加者から選ぶ</small></div>
+      <div class="cl-ppl">${D.ppl.map(p=>{ const other = D.tasks.findIndex((x,k)=>k!==i && (x.who||[]).includes(p.id)); return `<button type="button" class="cl-pp sel ${who.includes(p.id)?"on":""} ${other>=0&&!who.includes(p.id)?"busy":""}" data-pp="${esc(p.id)}">${esc(p.name)}${other>=0?`<small>${other+1}</small>`:""}</button>`; }).join("") || `<span class="sub">先に「参加者」を選んでください</span>`}</div>
+      <label class="f" style="margin-top:8px">メモ <small>任意</small><textarea id="ctM" maxlength="200" rows="2" placeholder="例：洗剤は事務所の棚">${esc(t.memo||"")}</textarea></label>
+      ${isNew?"":`<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" id="ctD" ${t.done?"checked":""} style="width:22px;height:22px"><b>✓ この作業は完了</b></label>`}
+      <div class="err" id="ctErr"></div>
+      <div class="row">${isNew?"":`<button type="button" class="btn danger" id="ctDel">削除</button>`}<span class="grow"></span><button type="button" class="btn primary" id="ctS">保存</button></div></div>`);
+    const W = $("#clTk");
+    W.addEventListener("click", e=>{
+      const pl = e.target.closest("[data-pl]"); if(pl){ sync(); t.place = pl.dataset.pl; const c = CL_PLACES.find(x=>x[0]===t.place); if(c){ const n = D.tasks.filter((x,k)=>k!==i && x.place===t.place).length; t.x = c[1] + (n%3)*28 - 28*(n%3?0:0); t.y = c[2] + n*56; } draw(); return; }
+      const pp = e.target.closest("[data-pp]"); if(pp){ sync(); const id = pp.dataset.pp; who = who.includes(id) ? who.filter(x=>x!==id) : [...who, id]; draw(); return; }
+    });
+    $("#ctMap")?.addEventListener("click", async ()=>{ sync(); D.tasks[i] = {...t, who}; await clSave(D).catch(()=>{}); state.cl.pick = String(i); closeSheet(); render(); setTimeout(()=>document.getElementById("clSvg")?.scrollIntoView({block:"center"}), 50); });
+    $("#ctS").addEventListener("click", async ()=>{ sync();
+      if(!t.what){ $("#ctErr").textContent = "内容を入れてください"; return; }
+      if(t.x==null){ const c = CL_PLACES.find(x=>x[0]===t.place) || ["",497,300]; const n = D.tasks.filter((x,k)=>k!==i && x.place===t.place).length; t.x = c[1]; t.y = c[2] + n*56; }
+      const nt = {...t, who}; D.ppl.forEach(p=>{ if(who.includes(p.id)) D.tasks.forEach((x,k)=>{ if(k!==i) x.who = (x.who||[]).filter(y=>y!==p.id); }); });
+      if(isNew) D.tasks.push(nt); else D.tasks[i] = nt;
+      try{ await clSave(D); closeSheet(); toast("保存しました"); }catch(er){ $("#ctErr").textContent = errMsg(er); } });
+    $("#ctDel")?.addEventListener("click", ()=>confirmSheet(`「${t.what||"この作業"}」を削除しますか？`, "削除", ()=>{ D.tasks.splice(i,1); return clSave(D); }));
+  };
+  const sync = ()=>{ if(!$("#ctW")) return; t.what = $("#ctW").value.trim(); t.place = $("#ctP").value.trim(); t.need = Math.max(0, Math.min(30, Number($("#ctN").value)||0)); t.memo = $("#ctM").value.trim(); if($("#ctD")) t.done = $("#ctD").checked; };
+  draw();
+}
+/* おまかせ割振り：まだ割り振っていない人を、足りない作業から順に入れる（全員決まっていれば、人数の比率で全部やり直すか聞く） */
+function clAuto(){
+  const D = clDoc(); if(!D.tasks.length || !D.ppl.length) return;
+  const run = all => { if(all) D.tasks.forEach(t=>t.who = []);
+    const used = new Set(D.tasks.flatMap(t=>t.who||[])), pool = D.ppl.map(p=>p.id).filter(x=>!used.has(x)).sort(()=>Math.random()-.5);
+    while(pool.length){ const open = D.tasks.filter(t=>!t.done).map(t=>({t, gap:(t.need||0)-(t.who||[]).length})).sort((a,b)=>b.gap-a.gap || (a.t.who||[]).length-(b.t.who||[]).length);
+      const tgt = open[0]; if(!tgt) break; tgt.t.who = [...(tgt.t.who||[]), pool.shift()]; }
+    clSave(D).then(()=>toast("割り振りました")).catch(er=>toast(errMsg(er))); };
+  const free = D.ppl.filter(p=>!D.tasks.some(t=>(t.who||[]).includes(p.id))).length;
+  if(free) confirmSheet(`まだ割り振っていない ${free}人を、人数が足りない作業から順に入れます。`, "割り振る", ()=>run(false));
+  else confirmSheet("全員の割り振りを、くじ引きでやり直しますか？", "やり直す", ()=>run(true));
+}
+function clLine(){
+  const D = clDoc();
+  const txt = `🧹 ジム大掃除${D.date?`\n📅 ${fmtDate(D.date)} ${D.from||""}${D.to?"〜"+D.to:D.from?"〜":""}`:""}\n\n【配置割振り】\n` +
+    D.tasks.map((t,i)=>`${i+1}. ${t.what}（${t.place||"場所未定"}）\n　👥 ${(t.who||[]).map(pid=>clNm(D,pid)).filter(Boolean).join("・")||"未定"}`).join("\n") +
+    (D.tools ? `\n\n【持ち物・道具】\n${D.tools}` : "") + `\n\nよろしくお願いします！`;
+  openSheet(`<h3>💬 割振りをLINEで送る</h3><textarea id="clTx" rows="12" style="width:100%;font-size:15px">${esc(txt)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="clCp">📋 コピー</button><span class="grow"></span><a class="btn primary" href="https://line.me/R/share?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">LINEで送る</a></div>`);
+  $("#clCp").addEventListener("click", ()=>navigator.clipboard.writeText($("#clTx").value).then(()=>toast("コピーしました")));
+}
+function clToolsSheet(){
+  const D = clDoc();
+  openSheet(`<h3>🧰 持ち物・道具</h3><textarea id="clTo" rows="6" maxlength="500" style="width:100%;font-size:16px" placeholder="例：雑巾2枚、軍手、汚れてもいい服">${esc(D.tools||"")}</textarea>
+    <div class="row" style="margin-top:8px"><span class="grow"></span><button class="btn primary" id="clToS">保存</button></div>`);
+  $("#clToS").addEventListener("click", async ()=>{ D.tools = $("#clTo").value.trim(); try{ await clSave(D); closeSheet(); }catch(er){ toast(errMsg(er)); } });
+}
 /* ===== 手順書（複数）。「試合サポート」は今までの meta/manual をそのまま使う ===== */
 const BUILTIN_MANUALS = [{id:"support", title:"試合サポート", lead:"試合前から試合後までの流れ"},{id:"lock", title:"ジム戸締り", lead:"帰る前・最後の人がすること"},{id:"clean", title:"大掃除", lead:"年末などの大掃除の手順"}];
 function manualList(){ const L = state.manualList; return L ? L : BUILTIN_MANUALS; }
@@ -3420,6 +3613,8 @@ function viewManual(){
   let h = `<div class="mtabs">${L.map(x=>`<button class="${x.id===id?"on":""}" data-act="manual-pick" data-k="${esc(x.id)}">${esc(x.title)}</button>`).join("")}${can("info")?`<button class="madd" data-act="manual-list-new">＋ 増やす</button>`:""}</div>`;
   h += `<div class="row" style="align-items:flex-end"><div class="grow"><h2 class="sec" style="margin-top:6px">${esc(M.title)}の手順書</h2>${M.lead?`<p class="lead">${esc(M.lead)}</p>`:""}</div>${can("info")?`<button class="btn sm" data-act="manual-list-edit" data-k="${esc(id)}">名前</button>`:""}</div>`;
   if(id==="lock") h += lockMapHtml();
+  if(id==="clean") h += cleanHtml();
+  if(!secs.length && (id==="lock"||id==="clean")) return h;
   if(!secs.length) return h + `<div class="empty">まだ項目がありません。${can("info")?"<br>上の「＋ 項目を追加」から作れます。":""}</div>`;
   h += `<div class="mjump">${secs.map((s,i)=>`<a href="#msec${i}" data-act="mjump" data-i="${i}"><b>${i+1}</b>${esc(s.title)}</a>`).join("")}</div><div class="list manual">`;
   h += secs.map((s,i)=>`<div class="card" id="msec${i}"><div class="mhead"><span class="no">${i+1}</span><h3>${esc(s.title)}</h3></div><div class="mbody">${manualBody(s.body)}</div>
@@ -4013,6 +4208,19 @@ document.addEventListener("click", async e=>{
     case "lk-fix": { const k = lkSeason(); const S = lkSeasons(); setDoc(doc(db,"meta","lockmap"), {season:k, seasons:S, at:serverTimestamp()}).then(()=>{ state.lk.view = ""; toast("みんなの戸締り手順を切りかえました"); }).catch(e2=>toast(errMsg(e2))); break; }
     case "lk-copy": { const S = lkSeasons(); const src = JSON.parse(JSON.stringify((S[t.dataset.k]||{}).pins||[])); lkSave(src).then(()=>toast("コピーしました")).catch(e2=>toast(errMsg(e2))); break; }
     case "lk-who": lkWhoSheet(); break;
+    case "cl-date": clDateSheet(); break;
+    case "cl-ppl": clPplSheet(); break;
+    case "cl-task": if(state.cl.pick!=="") break; if(t.closest("#lkBig")) document.getElementById("lkBig").remove(); clTaskSheet(Number(t.dataset.i)); break;
+    case "cl-auto": clAuto(); break;
+    case "cl-big": { document.getElementById("lkBig")?.remove(); const el = document.createElement("div"); el.id = "lkBig"; el.className = "lk-big";
+      el.innerHTML = `<div class="lk-big-bar"><b class="grow">🗺 作業場所</b><button class="btn sm" data-z="-1">－</button><button class="btn sm" data-z="1">＋</button><button class="btn sm" data-act="lk-big-close">✕ 閉じる</button></div><div class="lk-big-sc"><div class="lk-big-in" style="width:180%">${clSvg(clDoc()).replace('id="clSvg"','id="clSvgBig"')}</div></div>`;
+      document.body.appendChild(el); let z = 180; el.addEventListener("click", ev=>{ const b = ev.target.closest("[data-z]"); if(!b) return; z = Math.max(100, Math.min(400, z + Number(b.dataset.z)*40)); el.querySelector(".lk-big-in").style.width = z + "%"; }); break; }
+    case "cl-line": clLine(); break;
+    case "cl-tools": clToolsSheet(); break;
+    case "cl-pick-off": state.cl.pick = ""; render(); break;
+    case "cl-rsvp": { const D = clDoc(), cal = state.cal.find(c=>c.id===D.calId); if(!cal) break; const have = new Set(D.ppl.map(p=>p.id)); let n = 0;
+      rsvpOf(cal).filter(r=>r.ans==="出席").forEach(r=>{ const m = state.members.find(x=>x.id===r.memberId); if(m && !have.has(m.id)){ D.ppl.push({id:m.id, name:[m.sei,m.mei].filter(Boolean).join(" ")}); n++; } });
+      clSave(D).then(()=>toast(n?`${n}人を参加者に入れました`:"新しく入れる人はいませんでした")).catch(er=>toast(errMsg(er))); break; }
     case "lk-hist": lkHistSheet(); break;
     case "lk-flt": state.lk.flt[t.dataset.k] = !state.lk.flt[t.dataset.k]; render(); break;
     case "lk-chk": lkToggle(id); break;
@@ -4084,11 +4292,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=52"></script>
+<script src="i18n.js?v=53"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261220-2";
+  const APP_VER = "20261220-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

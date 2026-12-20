@@ -559,6 +559,18 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 この月の記録はありません|No records this month|本月没有记录|이번 달 기록이 없습니다
 ✅ 完了|✅ Done|✅ 完成|✅ 완료
 ✓ 完了済み（押すと取り消す）|✓ Done (tap to undo)|✓ 已完成（点击取消）|✓ 완료됨(누르면 취소)
+🧹 大掃除の日時|🧹 Cleaning date|🧹 大扫除日期|🧹 대청소 일시
+👥 参加者|👥 Participants|👥 参加者|👥 참가자
+📋 配置割振り|📋 Assignments|📋 分工|📋 배치 분담
+🗺 作業場所|🗺 Work places|🗺 作业地点|🗺 작업 장소
+🧰 持ち物・道具|🧰 Things to bring|🧰 携带物品・工具|🧰 준비물・도구
+🎲 おまかせ割振り|🎲 Auto assign|🎲 自动分配|🎲 자동 배정
+＋ 作業を追加|＋ Add task|＋ 添加作业|＋ 작업 추가
+💬 割振りをLINEで送る|💬 Send assignments by LINE|💬 用LINE发送分工|💬 배정을 LINE으로 보내기
+日時を決める|Set date|设定日期|일시 정하기
+作業場所|Place|作业地点|작업 장소
+担当者|In charge|负责人|담당자
+割振り人数|People needed|分配人数|배정 인원
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
