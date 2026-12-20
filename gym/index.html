@@ -262,6 +262,18 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .cl-no{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;border-radius:50%;background:#1f7a4d;color:#fff;font-size:11px;font-weight:900;margin-right:5px}
 .cl-tr.done .cl-no{background:#aaa}
 .cl-tag{cursor:pointer}
+.cl-srt{grid-template-columns:1.35fr 1fr auto!important}
+.cl-mvb{display:flex;gap:4px}
+.cl-vh{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.cl-no.big{min-width:40px;height:40px;font-size:20px}
+.cl-vl{font-size:13px;color:var(--muted);font-weight:800;margin-top:12px}
+.cl-vw{font-size:30px;font-weight:900;line-height:1.3}
+.cl-vdone{font-size:16px;background:#1f7a4d;color:#fff;border-radius:999px;padding:2px 10px;vertical-align:middle}
+.cl-vp{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.cl-vp span{font-size:24px;font-weight:900;background:#eef7f1;border:2px solid #1f7a4d;border-radius:12px;padding:4px 14px}
+.cl-vp i{font-size:18px;color:#c62828;font-style:normal;font-weight:800}
+.cl-vs{font-size:22px;font-weight:800}
+.cl-view.done .cl-vw{color:#888}
 .cl-info>div{margin:6px 0;font-size:16px}
 .lk-legend{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .lk-chip{display:inline-flex;align-items:center;gap:5px;border:2px solid var(--c);color:var(--c);background:#fff;border-radius:999px;padding:4px 10px;font-weight:800;font-size:13px}
@@ -1040,7 +1052,7 @@ const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"m
   "cal-new":"calendar","rsvp-new":"calendar","cal-edit":"calendar","cal-del":"calendar","cal-hours":"calendar",
   "event-new":"events","event-edit":"events","event-del":"events","ticket-edit":"events","ticket-new":"events","ticket-types":"events","seed-events":"events","seed-import":"events",
   "support-new":"events+","support-del":"events+","roles-edit":"events+","role-assign":"events+","role-toggle":"events+","plan-edit":"events+","checks-edit":"events+",
-  "ranking-edit":"info","manual-new":"info","lk-add":"info","cl-date":"info","cl-task":"info","cl-ppl":"info","cl-auto":"info","cl-rsvp":"info","cl-done":"info","cl-tools":"info","lk-move":"info","lk-edit":"info","lk-reset":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
+  "ranking-edit":"info","manual-new":"info","lk-add":"info","cl-date":"info","cl-task":"info","cl-ppl":"info","cl-auto":"info","cl-rsvp":"info","cl-done":"info","cl-tools":"info","cl-edit":"info","cl-mv":"info","cl-sort":"info","cl-tdone":"info","lk-move":"info","lk-edit":"info","lk-reset":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
   "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids"};
 function actOk(act){ const p = ACT_PERM[act]; if(!p) return true; if(p==="events+") return can("events") || state.isLeader; if(p==="records") return can("records"); return can(p); }
 function applyPerms(root){ if(state.isOwner) return; (root||document).querySelectorAll("[data-act]").forEach(el=>{ if(ACT_PERM[el.dataset.act] && !actOk(el.dataset.act)) el.hidden = true; }); }
@@ -3411,7 +3423,7 @@ function photoEditor(src, ops0, onSave){
 }
 /* ===== 大掃除：日時（カレンダーにも出る）・参加者・配置割振り・図面に作業場所と担当者 =====
    meta/cleanmap = {date, from, to, calId, ppl:[{id(memberId or "n:名前"), name}], tasks:[{id, what, place, x, y, need, who:[pplId], done}], tools} */
-state.cl = {doc:undefined, pick:""};
+state.cl = {doc:undefined, pick:"", sort:false};
 const CL_PLACES = [["練習場",470,330],["リング",497,535],["鏡（左の壁）",335,540],["更衣室",700,160],["事務所",760,640],["出入口",672,712],["手洗い・洗面場",250,225],["トイレ",230,300],["シャワー室",225,370],["通路",285,330],["カーポート",250,600],["窓（全部）",810,450]];
 function clLoad(){
   if(!state.lk.plan && !state.lk.loading){ state.lk.loading = true; import("./lockplan.js?v=3").then(m=>{ state.lk.plan = m; render(); }).catch(()=>{ state.lk.loading = false; }); }
@@ -3447,9 +3459,10 @@ function cleanHtml(){
     <div class="cl-ppl">${ppl.map(p=>`<span class="cl-pp ${assigned.has(p.id)?"":"free"}">${esc(p.name)}${(()=>{ const ti = tasks.findIndex(t=>(t.who||[]).includes(p.id)); return ti>=0?`<small>${ti+1}</small>`:""; })()}</span>`).join("") || `<span class="sub">まだいません</span>`}</div>
     ${free.length&&tasks.length?`<div class="sub" style="margin:4px 0 0;color:#c62828">まだ割り振っていない人：${free.length}人</div>`:""}</div>`;
   /* 配置割振り */
-  h += `<div class="card lk-card"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:16px">📋 配置割振り ${tasks.length?`<span class="sub" style="margin:0">完了 ${done}/${tasks.length}</span>`:""}</b>${adm&&tasks.length&&ppl.length?`<button class="btn sm" data-act="cl-auto">🎲 おまかせ割振り</button>`:""}</div>
-    ${tasks.length?`<div class="cl-tbl"><div class="cl-th"><span>内容</span><span>作業場所</span><span>人数</span><span>担当者</span></div>
+  h += `<div class="card lk-card"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:16px">📋 配置割振り ${tasks.length?`<span class="sub" style="margin:0">完了 ${done}/${tasks.length}</span>`:""}</b>${adm&&tasks.length>1?`<button class="btn sm ${state.cl.sort?"primary":""}" data-act="cl-sort">${state.cl.sort?"✓ 並べ替え完了":"↕ 並べ替え"}</button>`:""}${adm&&tasks.length&&ppl.length&&!state.cl.sort?`<button class="btn sm" data-act="cl-auto">🎲 おまかせ</button>`:""}</div>
+    ${tasks.length?`<div class="cl-tbl">${state.cl.sort?`<div class="cl-th cl-srt"><span>内容</span><span>作業場所</span><span>順番</span></div>`:`<div class="cl-th"><span>内容</span><span>作業場所</span><span>人数</span><span>担当者</span></div>`}
       ${tasks.map((t,i)=>{ const who = (t.who||[]).map(pid=>clNm(D,pid)).filter(Boolean), short = (t.need||0) - who.length;
+        if(state.cl.sort) return `<div class="cl-tr cl-srt"><span><b class="cl-no">${i+1}</b>${esc(t.what||"")}</span><span>${esc(t.place||"")}</span><span class="cl-mvb"><button class="btn sm" data-act="cl-mv" data-i="${i}" data-d="-1" ${i?"":"disabled"}>▲</button><button class="btn sm" data-act="cl-mv" data-i="${i}" data-d="1" ${i<tasks.length-1?"":"disabled"}>▼</button></span></div>`;
         return `<button class="cl-tr ${t.done?"done":""}" data-act="cl-task" data-i="${i}"><span><b class="cl-no">${i+1}</b>${esc(t.what||"")}${t.done?" ✓":""}</span><span>${esc(t.place||"")}</span><span class="${short>0?"short":""}">${who.length}/${t.need||0}</span><span>${who.map(esc).join("、") || `<i>未定</i>`}</span></button>`; }).join("")}</div>`
       :`<div class="sub" style="margin:6px 0">まだ作業がありません</div>`}
     ${adm?`<button class="btn" data-act="cl-task" data-i="-1" style="width:100%;margin-top:8px">＋ 作業を追加</button>`:""}
@@ -3517,6 +3530,19 @@ function clPplSheet(){
     const ids = new Set(ppl.map(p=>p.id)); D.tasks.forEach(t=>t.who = (t.who||[]).filter(x=>ids.has(x)));
     D.ppl = ppl; try{ await clSave(D); closeSheet(); toast("参加者を保存しました"); }catch(er){ toast(errMsg(er)); }
   });
+}
+/* 作業を押したとき：内容・担当者・場所を大きく。管理者は右上の「編集」 */
+function clTaskView(i){
+  const D = clDoc(), t = D.tasks[i]; if(!t) return; const adm = can("info");
+  const who = (t.who||[]).map(pid=>clNm(D,pid)).filter(Boolean), short = (t.need||0) - who.length;
+  openSheet(`<div class="cl-view ${t.done?"done":""}">
+    <div class="cl-vh"><span class="cl-no big">${i+1}</span><span class="grow"></span>${adm?`<button class="btn sm" data-act="cl-edit" data-i="${i}">✏️ 編集</button>`:""}<button class="btn sm" data-act="close">✕</button></div>
+    <div class="cl-vl">内容</div><div class="cl-vw">${esc(t.what||"作業")}${t.done?` <span class="cl-vdone">✓ 完了</span>`:""}</div>
+    <div class="cl-vl">担当者 <small>${who.length}/${t.need||0}人${short>0?`・<b style="color:#c62828">あと${short}人</b>`:""}</small></div>
+    <div class="cl-vp">${who.map(n=>`<span>${esc(n)}</span>`).join("") || `<i>まだ決まっていません</i>`}</div>
+    <div class="cl-vl">作業場所</div><div class="cl-vs">📍 ${esc(t.place||"未定")}</div>
+    ${t.memo?`<div class="cl-vl">メモ</div><div class="lk-memo" style="font-size:17px">${esc(t.memo).replace(/\n/g,"<br>")}</div>`:""}
+    ${adm?`<button class="btn ${t.done?"":"primary"}" data-act="cl-tdone" data-i="${i}" style="width:100%;margin-top:12px;padding:13px;font-size:17px">${t.done?"✓ 完了（押すと取り消す）":"✅ この作業を完了にする"}</button>`:""}</div>`);
 }
 function clTaskSheet(i){
   const D = clDoc(), adm = can("info");
@@ -4210,7 +4236,11 @@ document.addEventListener("click", async e=>{
     case "lk-who": lkWhoSheet(); break;
     case "cl-date": clDateSheet(); break;
     case "cl-ppl": clPplSheet(); break;
-    case "cl-task": if(state.cl.pick!=="") break; if(t.closest("#lkBig")) document.getElementById("lkBig").remove(); clTaskSheet(Number(t.dataset.i)); break;
+    case "cl-task": { if(state.cl.pick!=="") break; if(t.closest("#lkBig")) document.getElementById("lkBig").remove(); const i = Number(t.dataset.i); if(i<0) clTaskSheet(i); else clTaskView(i); break; }
+    case "cl-edit": clTaskSheet(Number(t.dataset.i)); break;
+    case "cl-tdone": { const D = clDoc(), i = Number(t.dataset.i); if(!D.tasks[i]) break; D.tasks[i].done = !D.tasks[i].done; clSave(D).then(()=>{ closeSheet(); toast(D.tasks[i].done?"✅ 完了にしました":"完了を取り消しました"); }).catch(er=>toast(errMsg(er))); break; }
+    case "cl-sort": state.cl.sort = !state.cl.sort; render(); break;
+    case "cl-mv": { const D = clDoc(), i = Number(t.dataset.i), j = i + Number(t.dataset.d); if(j<0 || j>=D.tasks.length) break; [D.tasks[i], D.tasks[j]] = [D.tasks[j], D.tasks[i]]; state.cl.doc = D; render(); clSave(D).catch(er=>toast(errMsg(er))); break; }
     case "cl-auto": clAuto(); break;
     case "cl-big": { document.getElementById("lkBig")?.remove(); const el = document.createElement("div"); el.id = "lkBig"; el.className = "lk-big";
       el.innerHTML = `<div class="lk-big-bar"><b class="grow">🗺 作業場所</b><button class="btn sm" data-z="-1">－</button><button class="btn sm" data-z="1">＋</button><button class="btn sm" data-act="lk-big-close">✕ 閉じる</button></div><div class="lk-big-sc"><div class="lk-big-in" style="width:180%">${clSvg(clDoc()).replace('id="clSvg"','id="clSvgBig"')}</div></div>`;
@@ -4292,11 +4322,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=53"></script>
+<script src="i18n.js?v=54"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261220-3";
+  const APP_VER = "20261220-4";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

@@ -571,6 +571,11 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 作業場所|Place|作业地点|작업 장소
 担当者|In charge|负责人|담당자
 割振り人数|People needed|分配人数|배정 인원
+↕ 並べ替え|↕ Reorder|↕ 排序|↕ 순서 바꾸기
+✓ 並べ替え完了|✓ Done reordering|✓ 排序完成|✓ 순서 변경 완료
+✏️ 編集|✏️ Edit|✏️ 编辑|✏️ 편집
+✅ この作業を完了にする|✅ Mark this task done|✅ 将此作业设为完成|✅ 이 작업을 완료로
+🎲 おまかせ|🎲 Auto|🎲 自动|🎲 자동
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
