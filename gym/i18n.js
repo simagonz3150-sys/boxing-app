@@ -557,6 +557,8 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 📜 過去の戸締りを見る|📜 Past lock-ups|📜 查看过去的锁门|📜 지난 문단속 보기
 📜 過去の戸締り|📜 Past lock-ups|📜 过去的锁门|📜 지난 문단속
 この月の記録はありません|No records this month|本月没有记录|이번 달 기록이 없습니다
+✅ 完了|✅ Done|✅ 完成|✅ 완료
+✓ 完了済み（押すと取り消す）|✓ Done (tap to undo)|✓ 已完成（点击取消）|✓ 완료됨(누르면 취소)
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
