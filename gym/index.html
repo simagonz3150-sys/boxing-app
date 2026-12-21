@@ -987,6 +987,9 @@ onAuthStateChanged(auth, async user=>{
   state.canEmg = state.isOwner || (state.isManager && ["会長","トレーナー"].includes(state.managerRole||"会長"));
   if(state.canEmg && !unsubEmg){ unsubEmg = onSnapshot(collection(db,"emergency"), snap=>{ state.emg = Object.fromEntries(snap.docs.map(d=>[d.id, d.data().list||[]])); if(state.tab==="members") render(); }, ()=>{}); }
   if(!state.canEmg && unsubEmg){ unsubEmg(); unsubEmg = null; state.emg = {}; }
+  /* プロ選手は自分の緊急連絡先だけ見る・書ける */
+  state.ownEmg = !state.canEmg && state.isManager && state.managerRole==="プロ選手" && state.managerMemberId ? state.managerMemberId : "";
+  if(state.ownEmg && !unsubEmg){ const mid = state.ownEmg; unsubEmg = onSnapshot(doc(db,"emergency",mid), d=>{ state.emg = {[mid]: d.exists() ? (d.data().list||[]) : []}; if(state.tab==="members") render(); }, ()=>{}); }
   if(can("records") && !unsubScores){
     unsubScores = onSnapshot(collection(db,"scorecards"), snap=>{ state.scores = snap.docs.map(d=>({id:d.id,...d.data()})); if(state.tab==="scores"||state.tab==="score") render(); }, ()=>{});
   }
@@ -1210,7 +1213,7 @@ function memberCard(m){
         ${m.note?`<div class="sub">${esc(m.note)}</div>`:""}
       </div>
     </div>
-    ${state.canEmg && !["会長","トレーナー"].includes(catOf(m))?`<div class="emg-row"><button class="btn sm emg-btn" data-act="emg" data-id="${m.id}">🆘 緊急連絡先${(state.emg||{})[m.id]?.length?`<b>${state.emg[m.id].length}件</b>`:`<small>未登録</small>`}</button><span class="emg-note">🔒 会長・トレーナーだけが見られます</span></div>`:""}
+    ${(state.canEmg && !["会長","トレーナー"].includes(catOf(m))) || (state.ownEmg && state.ownEmg===m.id)?`<div class="emg-row"><button class="btn sm emg-btn" data-act="emg" data-id="${m.id}">🆘 緊急連絡先${(state.emg||{})[m.id]?.length?`<b>${state.emg[m.id].length}件</b>`:`<small>未登録</small>`}</button><span class="emg-note">🔒 ${state.ownEmg?"自分と会長・トレーナーだけが見られます":"本人（プロ選手）と会長・トレーナーだけが見られます"}</span></div>`:""}
     ${state.isAdmin?`<div class="admin-actions"><button class="btn sm" data-act="member-edit" data-id="${m.id}">編集</button><button class="btn sm" data-act="member-retire" data-id="${m.id}">辞める</button><button class="btn sm danger" data-act="member-del" data-id="${m.id}">削除</button></div>`:""}
   </div>`;
 }
@@ -1301,7 +1304,7 @@ function viewMemberBox(k){
 
 /* ===== 緊急連絡先（会長・トレーナーだけ。emergency/{所属者ID} に保存） ===== */
 function emgSheet(m){
-  if(!m || !state.canEmg) return;
+  if(!m || !(state.canEmg || (state.ownEmg && state.ownEmg===m.id))) return;
   let list = JSON.parse(JSON.stringify((state.emg||{})[m.id] || []));
   if(!list.length) list.push({rel:"", tel:"", addr:""});
   const draw = ()=>{ $("#emgList").innerHTML = list.map((c,i)=>`<div class="emg-c">
@@ -1311,7 +1314,7 @@ function emgSheet(m){
       <label class="f" style="margin-bottom:0">住所<textarea data-emg="addr" data-i="${i}" maxlength="120" rows="2" placeholder="例：愛知県一宮市〇〇町1-2-3">${esc(c.addr||"")}</textarea></label></div>`).join(""); };
   openSheet(`<div id="emgW"><h3>🆘 緊急連絡先</h3>
     <p class="sub" style="margin-top:0"><b>${nameHtml(m)}</b> さん</p>
-    <div class="emg-lock">🔒 会長・トレーナーだけが見られます。ほかの人のスマホには出ません。</div>
+    <div class="emg-lock">🔒 ${state.ownEmg?"自分と会長・トレーナーだけが見られます。":"本人（プロ選手）と会長・トレーナーだけが見られます。"}ほかの人のスマホには出ません。</div>
     <div id="emgList"></div>
     <button type="button" class="btn" id="emgAdd" style="width:100%;margin-top:8px">＋ 追加</button>
     <div class="err" id="emgErr"></div>
@@ -4322,11 +4325,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=54"></script>
+<script src="i18n.js?v=55"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261220-4";
+  const APP_VER = "20261221-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

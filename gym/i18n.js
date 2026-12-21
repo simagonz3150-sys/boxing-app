@@ -576,6 +576,8 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 ✏️ 編集|✏️ Edit|✏️ 编辑|✏️ 편집
 ✅ この作業を完了にする|✅ Mark this task done|✅ 将此作业设为完成|✅ 이 작업을 완료로
 🎲 おまかせ|🎲 Auto|🎲 自动|🎲 자동
+🔒 自分と会長・トレーナーだけが見られます|🔒 Only you, the chairman and trainers can see this|🔒 仅本人和会长・教练可以查看|🔒 본인과 회장・트레이너만 볼 수 있습니다
+🔒 本人（プロ選手）と会長・トレーナーだけが見られます|🔒 Only the boxer, the chairman and trainers can see this|🔒 仅本人（职业选手）和会长・教练可以查看|🔒 본인(프로 선수)과 회장・트레이너만 볼 수 있습니다
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
