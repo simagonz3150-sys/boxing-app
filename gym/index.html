@@ -315,6 +315,7 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .pe-c{width:30px;height:30px;border-radius:50%;border:3px solid #555}
 .pe-c.on{border-color:#fff;box-shadow:0 0 0 2px #0aa5c9}
 .pe-hint{text-align:center;font-size:12px;color:#bbb;padding:2px 10px max(10px,env(safe-area-inset-bottom))}
+.howto-help{margin-top:10px;font-size:12.5px;color:var(--muted);line-height:2}
 .emg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .emg-btn{border-color:#c62828;color:#c62828;font-weight:800}
 .emg-btn b{margin-left:6px;background:#c62828;color:#fff;border-radius:999px;padding:0 7px;font-size:11px}
@@ -1092,16 +1093,36 @@ function idMessage(code, label, perms, withInstall, gen){
   if(withInstall) t += `\n\n▼アプリをまだ入れていない方\n①このリンクを開く\n${APP_URL}\n②アプリを開く合言葉：${vc || "（会長に聞いてください）"}\n③ホーム画面に追加する方法（画像つき）\n${APP_URL}start.html`;
   return t;
 }
+/* ホーム画面に入れる手順画像（iPhone・Android）。送るときに一緒に付ける */
+let _howtoFiles = null, _howtoLoading = null;
+function howtoPreload(){ if(_howtoFiles || _howtoLoading) return; _howtoLoading = Promise.all([["iphone","iPhone"],["android","Android"]].map(async ([k,n])=>{ const b = await (await fetch(`guide/howto-${k}.jpg?v=1`)).blob(); return new File([b], `MBGアプリ_ホーム画面に入れる方法_${n}.jpg`, {type:"image/jpeg"}); })).then(f=>{ _howtoFiles = f; }).catch(()=>{ _howtoLoading = null; }); }
+const howtoLinks = () => `\n\n▼ホーム画面に入れる方法（画像）\niPhone：${APP_URL}guide/howto-iphone.jpg\nAndroid：${APP_URL}guide/howto-android.jpg`;
+/* 文章＋手順画像を送る（スマホの共有画面でLINEを選ぶ）。画像を付けられない端末では、画像のリンクを文章に入れてLINEへ */
+function sendWithHowto(text){
+  if(_howtoFiles && navigator.canShare && navigator.canShare({files:_howtoFiles})){
+    navigator.share({files:_howtoFiles, text}).catch(e=>{ if(e && e.name!=="AbortError") window.open("https://line.me/R/share?text=" + encodeURIComponent(text + howtoLinks()), "_blank"); });
+    return;
+  }
+  window.open("https://line.me/R/share?text=" + encodeURIComponent(text + howtoLinks()), "_blank");
+}
+function shareHowtoOnly(){ if(_howtoFiles && navigator.canShare && navigator.canShare({files:_howtoFiles})) navigator.share({files:_howtoFiles}).catch(()=>{}); else window.open("https://line.me/R/share?text=" + encodeURIComponent(howtoLinks().trim()), "_blank"); }
+const HOWTO_ROW = (id, on) => `<label class="perm-row" style="background:#eaf7ef"><input type="checkbox" id="${id}" ${on?"checked":""}><span><b>📱 ホーム画面に入れる手順画像も送る</b><small>iPhone用・Android用の2枚の画像を一緒に送ります</small></span></label>`;
+const HOWTO_HELP = `<div class="howto-help" hidden>画像だけ届いて文章が届かない時は → <button type="button" class="btn sm" data-howto="text">文章だけLINEで送る</button> <button type="button" class="btn sm" data-howto="img">画像だけ送る</button></div>`;
 function idDoneSheet(code, label, perms, gen){
-  const draw = ()=>{ const inst = $("#idInst")?.checked ?? true, txt = idMessage(code, label, perms, inst, gen);
-    $("#idMsg").value = txt; $("#idLine").href = "https://line.me/R/share?text=" + encodeURIComponent(txt); };
+  howtoPreload();
+  const draw = ()=>{ const inst = $("#idInst")?.checked ?? true, how = $("#idHow")?.checked, txt = idMessage(code, label, perms, inst, gen);
+    $("#idMsg").value = txt; $("#idLine").href = "https://line.me/R/share?text=" + encodeURIComponent(txt);
+    $("#idLine").textContent = how ? "📤 送る（文章＋手順画像）" : "LINEで送る"; document.querySelector("#sheet .howto-help")?.toggleAttribute("hidden", !how); };
   openSheet(`<h3>専用IDができました</h3><div class="sub" style="text-align:center">${esc(label)} さん</div>
     <div style="font-size:28px;font-weight:900;letter-spacing:.08em;text-align:center;margin:10px 0 8px;font-family:ui-monospace,Menlo,monospace;word-break:break-all">${esc(code)}</div>
     <div style="text-align:center;margin-bottom:10px">${gen ? GEN_CHIP : permChips(perms)}</div>
     <label class="perm-row" style="background:#fff8e6"><input type="checkbox" id="idInst" checked><span><b>アプリのインストール案内もつける</b><small>アプリのリンク・合言葉・ホーム画面に追加する方法</small></span></label>
+    ${HOWTO_ROW("idHow", true)}
     <textarea id="idMsg" rows="9" readonly style="width:100%;box-sizing:border-box;margin-top:8px;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px;background:#faf8f4"></textarea>
-    <div class="row" style="margin-top:8px;gap:6px"><a class="btn" id="idLine" style="background:#06c755;color:#fff;border-color:#06c755;text-decoration:none" target="_blank" rel="noopener">LINEで送る</a><button class="btn" id="idCopy">📋 コピー</button><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>`);
-  $("#idInst").addEventListener("change", draw); draw();
+    <div class="row" style="margin-top:8px;gap:6px"><a class="btn" id="idLine" style="background:#06c755;color:#fff;border-color:#06c755;text-decoration:none" target="_blank" rel="noopener">LINEで送る</a><button class="btn" id="idCopy">📋 コピー</button><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>${HOWTO_HELP}`);
+  $("#idInst").addEventListener("change", draw); $("#idHow").addEventListener("change", draw); draw();
+  $("#idLine").addEventListener("click", e=>{ if(!$("#idHow").checked) return; e.preventDefault(); sendWithHowto($("#idMsg").value); });
+  document.querySelector("#sheet .howto-help").addEventListener("click", e=>{ const b = e.target.closest("[data-howto]"); if(!b) return; if(b.dataset.howto==="text") window.open("https://line.me/R/share?text=" + encodeURIComponent($("#idMsg").value), "_blank"); else shareHowtoOnly(); });
   $("#idCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText($("#idMsg").value).then(()=>toast("コピーしました"),()=>{}); });
 }
 function render(){
@@ -3791,8 +3812,9 @@ function inviteSection(){
     <div class="seg wide" style="margin-bottom:8px">${INVITE_LANGS.map(([k,l])=>`<button type="button" class="${lang===k?"on":""}" data-act="inv-lang" data-k="${k}">${l}</button>`).join("")}</div>
     ${codes.length>1?`<label class="f" style="margin-bottom:8px">使う合言葉<select id="invCode">${codes.map(c=>`<option value="${esc(c.id)}" ${c.id===code?"selected":""}>${esc(c.id)}${c.label?`（${esc(c.label)}）`:""}</option>`).join("")}</select></label>`:""}
     <textarea id="invText" readonly style="width:100%;min-height:300px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;line-height:1.55;background:#faf9f6;font-family:inherit">${esc(inviteText(lang, code))}</textarea>
+    ${(howtoPreload(), HOWTO_ROW("invHow", state.invHow!==false))}
     <div class="invsend">
-      <a class="btn" style="background:#06c755;color:#fff;border-color:#06c755" href="https://line.me/R/share?text=${encodeURIComponent(inviteText(lang, code))}" target="_blank" rel="noopener">LINEで送る</a>
+      <a class="btn" id="invLine" style="background:#06c755;color:#fff;border-color:#06c755" href="https://line.me/R/share?text=${encodeURIComponent(inviteText(lang, code))}" target="_blank" rel="noopener" ${state.invHow!==false?`data-act="inv-howto"`:""}>${state.invHow!==false?"📤 送る（文章＋手順画像）":"LINEで送る"}</a>
       <a class="btn" href="sms:?&body=${encodeURIComponent(inviteText(lang, code))}">💬 SMS</a>
       <a class="btn" href="mailto:?subject=${encodeURIComponent(lang==="en"?"Matsuda Gym: MBG App registration":lang==="zh"?"松田拳馆：MBG应用注册":lang==="ko"?"마쓰다 체육관: MBG 앱 등록":"【松田ジム】MBGアプリ登録のお願い")}&body=${encodeURIComponent(inviteText(lang, code))}">✉️ メール</a>
       <button class="btn" data-act="inv-share">📤 その他</button>
@@ -4073,6 +4095,7 @@ function confirmSheet(msg, okLabel, fn, sub){
 }
 
 /* ---------- actions ---------- */
+document.addEventListener("change", e=>{ if(e.target.id==="invHow"){ state.invHow = e.target.checked; render(); } });
 document.addEventListener("click", async e=>{
   const t = e.target.closest("[data-tab],[data-act]"); if(!t) return;
   if(t.dataset.tab){ state.tab = t.dataset.tab; state.memBox = ""; render(); window.scrollTo(0,0); return; }
@@ -4127,6 +4150,7 @@ document.addEventListener("click", async e=>{
     case "vcode-new": vcodeForm(); break;
     case "inv-share": { const v = $("#invText").value; if(navigator.share){ try{ await navigator.share({text:v}); }catch(e){} } else { try{ await navigator.clipboard.writeText(v); toast("この端末では共有が使えないのでコピーしました"); }catch(e){} } break; }
     case "inv-lang": state.inviteLang = t.dataset.k; render(); break;
+    case "inv-howto": e.preventDefault(); sendWithHowto($("#invText").value); break;
     case "inv-copy": { const v = $("#invText").value; try{ await navigator.clipboard.writeText(v); toast("コピーしました。LINEなどに貼り付けてください"); }catch(e){ const ta=$("#invText"); ta.removeAttribute("readonly"); ta.select(); document.execCommand("copy"); ta.setAttribute("readonly",""); toast("コピーしました"); } break; }
     case "mcode-new": mcodeForm(); break;
     case "mcode-perm": { const c = state.managerCodes.find(x=>x.id===id); if(c) permSheet(c); break; }
@@ -4325,11 +4349,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=56"></script>
+<script src="i18n.js?v=57"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261221-2";
+  const APP_VER = "20261222-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

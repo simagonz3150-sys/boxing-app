@@ -579,6 +579,11 @@ IDでログインしました|Signed in with ID|已用ID登录|ID로 로그인�
 🔒 自分と会長・トレーナーだけが見られます|🔒 Only you, the chairman and trainers can see this|🔒 仅本人和会长・教练可以查看|🔒 본인과 회장・트레이너만 볼 수 있습니다
 🔒 本人（プロ選手）と会長・トレーナーだけが見られます|🔒 Only the boxer, the chairman and trainers can see this|🔒 仅本人（职业选手）和会长・教练可以查看|🔒 본인(프로 선수)과 회장・트레이너만 볼 수 있습니다
 🔒 本人と会長・トレーナーだけが見られます|🔒 Only the person, the chairman and trainers can see this|🔒 仅本人和会长・教练可以查看|🔒 본인과 회장・트레이너만 볼 수 있습니다
+📱 ホーム画面に入れる手順画像も送る|📱 Also send home-screen how-to images|📱 同时发送添加到主屏幕的步骤图片|📱 홈 화면 추가 방법 이미지도 보내기
+iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images (iPhone and Android) together|同时发送iPhone用・Android用两张图片|iPhone용・Android용 이미지 2장을 함께 보냅니다
+📤 送る（文章＋手順画像）|📤 Send (text + how-to images)|📤 发送（文字＋步骤图片）|📤 보내기(문장＋방법 이미지)
+文章だけLINEで送る|Send text only by LINE|仅用LINE发送文字|문장만 LINE으로 보내기
+画像だけ送る|Send images only|仅发送图片|이미지만 보내기
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
