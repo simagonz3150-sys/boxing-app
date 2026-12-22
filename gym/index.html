@@ -316,6 +316,11 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .pe-c.on{border-color:#fff;box-shadow:0 0 0 2px #0aa5c9}
 .pe-hint{text-align:center;font-size:12px;color:#bbb;padding:2px 10px max(10px,env(safe-area-inset-bottom))}
 .howto-help{margin-top:10px;font-size:12.5px;color:var(--muted);line-height:2}
+.rej-box{margin-top:18px;background:#f3f1ec;border-radius:14px;padding:4px 12px 8px}
+.rej-box summary{cursor:pointer;padding:10px 2px;font-weight:800;list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.rej-box summary::-webkit-details-marker{display:none}
+.rej-box summary small{font-weight:400;color:var(--muted);font-size:12px}
+.rej-card{opacity:.85}
 .emg-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .emg-btn{border-color:#c62828;color:#c62828;font-weight:800}
 .emg-btn b{margin-left:6px;background:#c62828;color:#fff;border-radius:999px;padding:0 7px;font-size:11px}
@@ -1012,7 +1017,8 @@ onAuthStateChanged(auth, async user=>{
   $("#mgrBtn").hidden = state.isAdmin || state.isGeneral;
   if((state.isOwner || (state.isManager && can("members"))) && !unsubPending){
     unsubPending = onSnapshot(collection(db,"pending"), snap=>{
-      state.pending = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.submittedAt?.seconds||0)-(b.submittedAt?.seconds||0));
+      const all = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.submittedAt?.seconds||0)-(b.submittedAt?.seconds||0));
+      state.pending = all.filter(p=>!p.rejected); state.rejected = all.filter(p=>p.rejected).sort((a,b)=>(b.rejectedAt?.seconds||0)-(a.rejectedAt?.seconds||0));
       render();
     }, e=>toast(errMsg(e)));
   }
@@ -1052,7 +1058,7 @@ const PERM_KEYS = PERMS.map(p=>p[0]);
 /* 保存されている権限（perms がない古いIDは今までどおり：会長は全部、それ以外はID管理以外ぜんぶ） */
 function permsOf(c){ if(!c) return []; if(Array.isArray(c.perms)) return c.perms.filter(k=>PERM_KEYS.includes(k)); return PERM_KEYS.filter(k=>k!=="ids" || (c.role||"会長")==="会長"); }
 function can(p){ if(state.isOwner) return true; if(!state.isManager) return false; return permsOf({perms: state.mperms, role: state.managerRole}).includes(p); }
-const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"members","member-retire":"members","mbox":"members","mbox-restore":"members","mbox-trash":"members","mbox-purge":"members","lm-edit":"members","pending-approve":"members","pending-edit":"members","pending-reject":"members",
+const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"members","member-retire":"members","mbox":"members","mbox-restore":"members","mbox-trash":"members","mbox-purge":"members","lm-edit":"members","pending-approve":"members","pending-edit":"members","pending-reject":"members","rej-restore":"members","rej-del":"members",
   "cal-new":"calendar","rsvp-new":"calendar","cal-edit":"calendar","cal-del":"calendar","cal-hours":"calendar",
   "event-new":"events","event-edit":"events","event-del":"events","ticket-edit":"events","ticket-new":"events","ticket-types":"events","seed-events":"events","seed-import":"events",
   "support-new":"events+","support-del":"events+","roles-edit":"events+","role-assign":"events+","role-toggle":"events+","plan-edit":"events+","checks-edit":"events+",
@@ -3847,7 +3853,14 @@ function vcodeForm(){
 function viewPending(){
   if(!can("members")) return viewCodesSection();
   let h = `<h2 class="sec">登録の申請</h2><p class="lead">「そのまま登録」か「編集して登録」で所属者の一覧に載ります</p>`;
-  if(!state.pending.length) return h + `<div class="empty">新しい申請はありません。</div>` + viewCodesSection();
+  const rej = state.rejected || [];
+  const rejH = rej.length ? `<details class="rej-box" ${state.rejOpen?"open":""}><summary data-act="rej-toggle">🗂 却下履歴 <b>${rej.length}件</b><small>削除しない限り、ここから元に戻せます</small></summary>
+    <div class="list">${rej.map(p=>{ const w = p.rejectedAt?.toDate ? p.rejectedAt.toDate().toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+      return `<div class="card rej-card"><div class="member">${avatar(p)}<div class="grow"><div class="kana">${esc(p.kana||"")}</div><div class="name">${nameHtml(p)}</div>
+        <div class="tags">${catOf(p)?`<span class="tag">${esc(gradeLabel(p)||catOf(p))}</span>`:""}${p.weightClass?`<span class="tag">${esc(p.weightClass)}</span>`:""}</div>
+        ${p.note?`<div class="sub">${esc(p.note)}</div>`:""}<div class="sub" style="font-size:11px">${esc(w)} 却下</div></div></div>
+        <div class="admin-actions"><button class="btn sm danger" data-act="rej-del" data-id="${p.id}">削除</button><button class="btn sm ok" data-act="rej-restore" data-id="${p.id}">↩ 申請に戻す</button></div></div>`; }).join("")}</div></details>` : "";
+  if(!state.pending.length) return h + `<div class="empty">新しい申請はありません。</div>` + rejH + viewCodesSection();
   return h + `<div class="list">${state.pending.map(p=>{
     const when = p.submittedAt?.toDate ? p.submittedAt.toDate().toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
     return `<div class="card"><div class="member">${avatar(p)}<div class="grow">
@@ -3857,7 +3870,7 @@ function viewPending(){
       ${p.note?`<div class="sub">${esc(p.note)}</div>`:""}
       <div class="sub" style="font-size:11px">${esc(when)} 送信</div></div></div>
       <div class="admin-actions"><button class="btn sm danger" data-act="pending-reject" data-id="${p.id}">却下</button><button class="btn sm" data-act="pending-edit" data-id="${p.id}">編集して登録</button><button class="btn sm ok" data-act="pending-approve" data-id="${p.id}">そのまま登録</button></div></div>`;
-  }).join("")}</div>` + viewCodesSection();
+  }).join("")}</div>` + rejH + viewCodesSection();
 }
 
 /* ---------- sheets ---------- */
@@ -4325,7 +4338,10 @@ document.addEventListener("click", async e=>{
       break;
     }
     case "pending-edit": memberForm(find(state.pending), "approve"); break;
-    case "pending-reject": { const p=find(state.pending); confirmSheet(`${p.sei}さんの申請を却下しますか？`, "却下", ()=>deleteDoc(doc(db,"pending",id))); break; }
+    case "pending-reject": { const p=find(state.pending); confirmSheet(`${p.sei}さんの申請を却下しますか？（「却下履歴」に残り、あとで元に戻せます）`, "却下", ()=>updateDoc(doc(db,"pending",id), {rejected:true, rejectedAt:serverTimestamp()}).then(()=>toast("却下しました。却下履歴から元に戻せます"))); break; }
+    case "rej-toggle": e.preventDefault(); state.rejOpen = !state.rejOpen; render(); break;
+    case "rej-restore": { const p = (state.rejected||[]).find(x=>x.id===id); if(!p) break; updateDoc(doc(db,"pending",id), {rejected:deleteField(), rejectedAt:deleteField()}).then(()=>toast(`${p.sei}さんの申請を元に戻しました`)).catch(er=>toast(errMsg(er))); break; }
+    case "rej-del": { const p = (state.rejected||[]).find(x=>x.id===id); if(!p) break; confirmSheet(`${p.sei}さんの申請を完全に削除しますか？（もう元に戻せません）`, "削除", ()=>deleteDoc(doc(db,"pending",id))); break; }
   }
 });
 $("#fab").addEventListener("click", e=>{ /* handled by data-act */ });
@@ -4352,11 +4368,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=58"></script>
+<script src="i18n.js?v=59"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261222-2";
+  const APP_VER = "20261222-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

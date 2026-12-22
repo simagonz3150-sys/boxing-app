@@ -585,6 +585,9 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 文章だけLINEで送る|Send text only by LINE|仅用LINE发送文字|문장만 LINE으로 보내기
 画像だけ送る|Send images only|仅发送图片|이미지만 보내기
 📱 手順画像だけ送る|📱 Send how-to images only|📱 仅发送步骤图片|📱 방법 이미지만 보내기
+↩ 申請に戻す|↩ Restore request|↩ 恢复申请|↩ 신청으로 되돌리기
+🗂 却下履歴|🗂 Rejected history|🗂 驳回记录|🗂 거절 기록
+削除しない限り、ここから元に戻せます|You can restore from here unless deleted|只要不删除，可在此恢复|삭제하지 않는 한 여기서 되돌릴 수 있습니다
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
