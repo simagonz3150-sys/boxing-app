@@ -584,6 +584,7 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 📤 送る（文章＋手順画像）|📤 Send (text + how-to images)|📤 发送（文字＋步骤图片）|📤 보내기(문장＋방법 이미지)
 文章だけLINEで送る|Send text only by LINE|仅用LINE发送文字|문장만 LINE으로 보내기
 画像だけ送る|Send images only|仅发送图片|이미지만 보내기
+📱 手順画像だけ送る|📱 Send how-to images only|📱 仅发送步骤图片|📱 방법 이미지만 보내기
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
