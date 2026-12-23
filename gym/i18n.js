@@ -596,6 +596,9 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 🔑 専用IDでログイン|🔑 Log in with your ID|🔑 用专用ID登录|🔑 전용 ID로 로그인
 専用IDをもらった人|People who received an ID|收到专用ID的人|전용 ID를 받은 사람
 は、ここからログインできます|can log in here|可以从这里登录|은 여기서 로그인할 수 있습니다
+👤 指定者のみ|👤 Designated only|👤 仅限指定者|👤 지정자만
+（参加する人をこちらで決めます）|(we choose who takes part)|（由这里决定参加的人）|(참가할 사람을 여기서 정합니다)
+指定者を1人以上選んでください|Choose at least one person|请至少选择1人|한 명 이상 고르세요
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

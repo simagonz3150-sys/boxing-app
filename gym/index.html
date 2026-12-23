@@ -245,6 +245,7 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .lk-bp-done{width:100%;padding:14px;font-size:18px}
 .cl-when{font-size:20px;font-weight:900;margin-top:6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .cl-when b{color:#1f7a4d}
+.cl-only{margin-top:6px;font-size:14px;font-weight:700;background:#eef4ff;border:1px solid #c6d8ff;border-radius:10px;padding:6px 10px;line-height:1.5}
 .cl-ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .cl-pp{display:inline-flex;align-items:center;gap:4px;border:1px solid #cfe5d8;background:#eef7f1;border-radius:999px;padding:4px 10px;font-size:14px;font-weight:700;color:inherit}
 .cl-pp small{background:#1f7a4d;color:#fff;border-radius:999px;padding:0 6px;font-size:11px}
@@ -3500,6 +3501,8 @@ function cleanHtml(){
   const yes = cal ? rsvpOf(cal).filter(r=>r.ans==="出席").length : 0;
   let h = `<div class="card lk-card cl-date"><div class="row" style="flex-wrap:nowrap"><b class="grow" style="font-size:17px">🧹 大掃除の日時</b>${adm?`<button class="btn sm" data-act="cl-date">${D.date?"変更":"日時を決める"}</button>`:""}</div>
     ${D.date?`<div class="cl-when">${esc(fmtDate(D.date))}<b>${esc(D.from||"")}${D.to?"〜"+esc(D.to):D.from?"〜":""}</b></div>
+      ${D.only?`<div class="cl-only">👤 指定者のみ（${(D.onlyIds||[]).length}人）：${(D.onlyIds||[]).map(id=>{ const m = state.members.find(x=>x.id===id); return m?esc(m.sei):""; }).filter(Boolean).join("・")}</div>`:""}
+      ${D.memo?`<div class="lk-memo" style="margin:6px 0 2px">📝 ${esc(D.memo).replace(/\n/g,"<br>")}</div>`:""}
       <div class="sub" style="margin:2px 0 0">📅 カレンダーにも出ています${cal&&cal.rsvp?`（出欠：出席 ${yes}人）`:""}　${D.date>=todayStr()?`あと<b>${Math.round((new Date(D.date+"T00:00:00")-new Date(todayStr()+"T00:00:00"))/864e5)}日</b>`:"終わりました"}</div>`
     :`<div class="sub" style="margin:6px 0 0">まだ決まっていません${adm?"。「日時を決める」で決めると、カレンダーにも出ます":""}</div>`}</div>`;
   /* 参加者 */
@@ -3531,26 +3534,53 @@ document.addEventListener("click", e=>{
   const p = lkSvgPoint(svg, e), i = Number(state.cl.pick); state.cl.pick = "";
   const D = clDoc(); if(D.tasks[i]){ D.tasks[i].x = p.x; D.tasks[i].y = p.y; clSave(D).then(()=>toast("作業場所を決めました")).catch(er=>toast(errMsg(er))); } else render();
 }, true);
+/* 大掃除の「指定者のみ」を選べるのは、会長・トレーナー・プロ選手の権限がある人 */
+const clCanPick = () => state.isOwner || (state.isManager && can("info") && ["会長","トレーナー","プロ選手"].includes(state.managerRole||"会長"));
 function clDateSheet(){
   const D = clDoc();
+  const ms = state.members.filter(m=>!m.retired).sort((a,b)=>(a.kana||a.sei||"").localeCompare(b.kana||b.sei||"","ja"));
+  const nm = m => m ? [m.sei,m.mei].filter(Boolean).join(" ") : "";
+  const osel = new Set(D.only ? (D.onlyIds||[]) : D.ppl.filter(p=>!p.id.startsWith("n:")).map(p=>p.id));
   openSheet(`<h3>🧹 大掃除の日時</h3>
     <label class="f">日にち<input type="date" id="clD" value="${esc(D.date||"")}"></label>
     <div class="row" style="gap:8px;flex-wrap:nowrap"><label class="f grow">始まり<input type="time" id="clF" value="${esc(D.from||"")}"></label><label class="f grow">終わり <small>任意</small><input type="time" id="clT" value="${esc(D.to||"")}"></label></div>
+    <label class="f">メモ <small>任意</small><textarea id="clM" rows="3" placeholder="例：汚れてもいい服装で来てください" style="font-size:16px">${esc(D.memo||"")}</textarea></label>
     <label class="row" style="gap:8px;margin:4px 0 8px"><input type="checkbox" id="clR" ${!D.calId || (state.cal.find(c=>c.id===D.calId)||{}).rsvp!==false?"checked":""} style="width:22px;height:22px"><span>カレンダーで出欠を取る（「出席」の人を参加者に取り込めます）</span></label>
+    ${clCanPick() ? `<label class="row" style="gap:8px;margin:4px 0 4px"><input type="checkbox" id="clO1" ${D.only?"checked":""} style="width:22px;height:22px"><span><b>👤 指定者のみ</b>（参加する人をこちらで決めます）</span></label>
+    <div id="clOW" ${D.only?"":"hidden"} style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px;background:#fff">
+      <input id="clOQ" type="search" placeholder="🔍 名前・ふりがなで探す" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid #ddd;font-size:16px">
+      <div class="row" style="margin-top:6px;gap:6px"><span class="sub grow" style="margin:0" id="clON"></span><button type="button" class="btn sm" id="clONone">全部外す</button></div>
+      <div id="clOL" class="lk-wl" style="max-height:260px"></div></div>`
+    : D.only ? `<div class="note" style="margin:4px 0 8px">👤 指定者のみ（${(D.onlyIds||[]).length}人）<br><small>指定者を変えられるのは、会長・トレーナー・プロ選手の権限がある人です</small></div>` : ""}
     <p class="note">保存すると、カレンダーにも「🧹 大掃除」が出ます。日にちを変えると、カレンダーも動きます。</p>
     <div class="err" id="clErr"></div>
     <div class="row">${D.date?`<button class="btn danger" id="clDel">日時を消す</button>`:""}<span class="grow"></span><button class="btn primary" id="clSave">保存</button></div>`);
   $("#clSave").addEventListener("click", async ()=>{
-    const date = $("#clD").value, from = $("#clF").value, to = $("#clT").value, rsvp = $("#clR").checked;
+    const date = $("#clD").value, from = $("#clF").value, to = $("#clT").value, rsvp = $("#clR").checked, memo = $("#clM").value.trim();
     if(!date){ $("#clErr").textContent = "日にちを選んでください"; return; }
+    const only = $("#clO1") ? $("#clO1").checked : !!D.only, onlyIds = $("#clO1") ? ms.filter(m=>osel.has(m.id)).map(m=>m.id) : (D.onlyIds||[]);
+    if(only && !onlyIds.length){ $("#clErr").textContent = "指定者を1人以上選んでください"; return; }
     const calId = "clean_" + date, old = D.calId;
     try{
       await setDoc(doc(db,"calendar",calId), {date, type:"その他", label:"大掃除", title:"🧹 ジム大掃除", time: from ? from + (to ? "〜"+to : "") : "", place:"", mapQ:"",
-        memo:"配置・担当は手順書の「大掃除」を見てください", memberIds:[], rsvp, deadline:""}, {merge:true});
+        memo:(memo ? memo + "\n" : "") + (only ? "👤 指定者のみ\n" : "") + "配置・担当は手順書の「大掃除」を見てください", memberIds: only ? onlyIds : [], rsvp, deadline:""}, {merge:true});
       if(old && old!==calId) await deleteDoc(doc(db,"calendar",old)).catch(()=>{});
-      D.date = date; D.from = from; D.to = to; D.calId = calId; await clSave(D); closeSheet(); toast("日時を保存しました。カレンダーにも出ています");
+      if(only && $("#clO1")){ const keep = D.ppl.filter(p=>p.id.startsWith("n:")); D.ppl = [...onlyIds.map(id=>{ const m = state.members.find(x=>x.id===id); return {id, name:nm(m)}; }), ...keep];
+        const ids = new Set(D.ppl.map(p=>p.id)); D.tasks.forEach(t=>t.who = (t.who||[]).filter(x=>ids.has(x))); }
+      D.date = date; D.from = from; D.to = to; D.calId = calId; D.memo = memo; D.only = only; D.onlyIds = only ? onlyIds : []; await clSave(D); closeSheet(); toast("日時を保存しました。カレンダーにも出ています");
     }catch(er){ $("#clErr").textContent = errMsg(er); }
   });
+  if($("#clO1")){
+    const draw = ()=>{ const q = ($("#clOQ").value||"").trim().replace(/\s/g,"");
+      const hit = ms.filter(m=>!q || (nm(m)+(m.kana||"")).replace(/\s/g,"").includes(q)).sort((a,b)=>(osel.has(b.id)?1:0)-(osel.has(a.id)?1:0));
+      $("#clOL").innerHTML = hit.map(m=>`<button type="button" class="lk-wi ${osel.has(m.id)?"on":""}" data-mid="${esc(m.id)}">${avatar(m)}<span class="grow">${nameHtml(m)}<small>${esc(catOf(m)||"")}</small></span>${osel.has(m.id)?"✓":""}</button>`).join("") || `<div class="sub">見つかりません</div>`;
+      $("#clON").textContent = `${osel.size}人を指定中`; };
+    draw();
+    $("#clO1").addEventListener("change", ()=>{ $("#clOW").hidden = !$("#clO1").checked; });
+    $("#clOQ").addEventListener("input", draw);
+    $("#clOL").addEventListener("click", e=>{ const b = e.target.closest("[data-mid]"); if(!b) return; osel.has(b.dataset.mid) ? osel.delete(b.dataset.mid) : osel.add(b.dataset.mid); draw(); });
+    $("#clONone").addEventListener("click", ()=>{ osel.clear(); draw(); });
+  }
   $("#clDel")?.addEventListener("click", ()=>confirmSheet("大掃除の日時を消しますか？（カレンダーからも消えます）", "消す", async ()=>{ if(D.calId) await deleteDoc(doc(db,"calendar",D.calId)).catch(()=>{}); D.date = D.from = D.to = D.calId = ""; await clSave(D); }));
 }
 function clPplSheet(){
@@ -4388,11 +4418,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=61"></script>
+<script src="i18n.js?v=62"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261223-3";
+  const APP_VER = "20261224-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
