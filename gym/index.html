@@ -750,6 +750,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 .gate p{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 16px}
 .gate input{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px;font-size:18px;text-align:center;letter-spacing:.08em;background:#fff;margin-bottom:6px}
 .loading{color:var(--muted);text-align:center;padding:40px 0;font-size:14px}
+.idlogin{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff6dc;border:2px solid #e8c766;border-radius:14px;padding:10px 12px;margin:0 0 12px}.idlogin span{flex:1;min-width:180px;font-size:14px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -1095,14 +1096,14 @@ function permSheet(c){
 function idMessage(code, label, perms, withInstall, gen){
   const can = gen ? "・イベントの出欠回答（自分の分）：カレンダーや「出欠」から、自分の出席・欠席を回答できます" : perms.map(k=>PERMS.find(p=>p[0]===k)).filter(Boolean).map(p=>`・${p[1].replace(/^\S+\s/,"")}：${p[2]}`).join("\n") || "・見るだけ";
   const vc = (state.viewCodes||[])[0]?.id;
-  let t = `【松田ジム】MBGアプリの専用IDです🥊\n${label} さん用\n\n▼専用ID\n${code}\n\n▼できること\n${can}\n\n▼入れ方\nアプリを開いて、一番下の「専用IDを入力」にこのIDを入れてください。\n※このIDは他の人に教えないでください。`;
+  let t = `【松田ジム】MBGアプリの専用IDです🥊\n${label} さん用\n\n▼専用ID\n${code}\n\n▼できること\n${can}\n\n▼入れ方\nアプリを開いて「所属者」を押し、いちばん上の「🔑 専用IDでログイン」からこのIDを入れてください。\n※このIDは他の人に教えないでください。`;
   if(withInstall) t += `\n\n▼アプリをまだ入れていない方\n①このリンクを開く\n${APP_URL}\n②アプリを開く合言葉：${vc || "（会長に聞いてください）"}\n③ホーム画面に追加する方法（画像つき）\n${APP_URL}start.html`;
   return t;
 }
 /* ホーム画面に入れる手順画像（iPhone・Android）。送るときに一緒に付ける */
 let _howtoFiles = null, _howtoLoading = null;
 const HOWTO_IMGS = {iphone:["iPhone","ホーム画面に入れる方法_iPhone"], android:["Android","ホーム画面に入れる方法_Android"], login:["専用ID","専用IDでログインする方法"]};
-function howtoPreload(){ if(_howtoFiles || _howtoLoading) return; _howtoLoading = Promise.all(Object.entries(HOWTO_IMGS).map(async ([k,[,n]])=>{ const b = await (await fetch(`guide/howto-${k}.jpg?v=2`)).blob(); return [k, new File([b], `MBGアプリ_${n}.jpg`, {type:"image/jpeg"})]; })).then(f=>{ _howtoFiles = Object.fromEntries(f); }).catch(()=>{ _howtoLoading = null; }); }
+function howtoPreload(){ if(_howtoFiles || _howtoLoading) return; _howtoLoading = Promise.all(Object.entries(HOWTO_IMGS).map(async ([k,[,n]])=>{ const b = await (await fetch(`guide/howto-${k}.jpg?v=3`)).blob(); return [k, new File([b], `MBGアプリ_${n}.jpg`, {type:"image/jpeg"})]; })).then(f=>{ _howtoFiles = Object.fromEntries(f); }).catch(()=>{ _howtoLoading = null; }); }
 const howtoLinks = (keys=["iphone","android"]) => (keys.some(k=>k!=="login") ? `\n\n▼ホーム画面に入れる方法（画像）${keys.includes("iphone")?`\niPhone：${APP_URL}guide/howto-iphone.jpg`:""}${keys.includes("android")?`\nAndroid：${APP_URL}guide/howto-android.jpg`:""}` : "") + (keys.includes("login") ? `\n\n▼専用IDでログインする方法（画像）\n${APP_URL}guide/howto-login.jpg` : "");
 const howtoSel = keys => _howtoFiles ? keys.map(k=>_howtoFiles[k]).filter(Boolean) : null;
 /* 文章＋画像を送る（スマホの共有画面でLINEを選ぶ）。画像を付けられない端末では、画像のリンクを文章に入れてLINEへ */
@@ -1702,6 +1703,7 @@ function viewMembers(){
   const f = state.memberFilter || "すべて";
   const shown = sortByMode(f==="すべて" ? state.members : state.members.filter(m=>catOf(m)===f), state.memberSort);
   let h = `<h2 class="sec">所属者</h2><p class="lead">${state.members.length}人</p>`;
+  if(!state.isOwner && !state.isManager && !state.isLeader) h += `<div class="idlogin"><span>🔑 <b>専用IDをもらった人</b>は、ここからログインできます</span><button type="button" class="btn primary" data-act="id-login">🔑 専用IDでログイン</button></div>`;
   h += `<div class="chips">${["すべて",...CATEGORIES].map(c=>{ const n = c==="すべて"?state.members.length:state.members.filter(m=>catOf(m)===c).length;
     return `<button class="chip ${c===f?"on":""}" data-act="filter" data-cat="${esc(c)}">${esc(c)}<span>${n}</span></button>`; }).join("")}</div>`;
   { const isDef = state.memberSort===msortDefault();
@@ -4181,6 +4183,7 @@ document.addEventListener("click", async e=>{
     case "vcode-new": vcodeForm(); break;
     case "inv-share": { const v = $("#invText").value; if(navigator.share){ try{ await navigator.share({text:v}); }catch(e){} } else { try{ await navigator.clipboard.writeText(v); toast("この端末では共有が使えないのでコピーしました"); }catch(e){} } break; }
     case "inv-lang": state.inviteLang = t.dataset.k; render(); break;
+    case "id-login": $("#mgrBtn").click(); break;
     case "inv-howto": e.preventDefault(); sendWithHowto($("#invText").value); break;
     case "mcode-resend": { const c = state.managerCodes.find(x=>x.id===id); if(c) idDoneSheet(c.id, c.label||"", permsOf(c), c.role==="一般", true); break; }
     case "inv-howto-img": howtoPreload(); if(_howtoFiles) shareHowtoOnly(); else { toast("画像を読み込み中です。もう一度押してください"); } break;
@@ -4385,11 +4388,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=60"></script>
+<script src="i18n.js?v=61"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261223-2";
+  const APP_VER = "20261223-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

@@ -593,6 +593,9 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 🔑 専用IDでログインする方法の画像も送る|🔑 Also send the ID login how-to image|🔑 同时发送用专用ID登录的方法图片|🔑 전용 ID 로그인 방법 이미지도 보내기
 「専用IDを入力」からログインする手順の画像を1枚つけます|Adds one image showing how to log in from "専用IDを入力"|附上一张从“専用IDを入力”登录的步骤图片|"専用IDを入力"에서 로그인하는 방법 이미지 1장을 붙입니다
 📤 送る（文章＋画像）|📤 Send (text + images)|📤 发送（文字＋图片）|📤 보내기(문장＋이미지)
+🔑 専用IDでログイン|🔑 Log in with your ID|🔑 用专用ID登录|🔑 전용 ID로 로그인
+専用IDをもらった人|People who received an ID|收到专用ID的人|전용 ID를 받은 사람
+は、ここからログインできます|can log in here|可以从这里登录|은 여기서 로그인할 수 있습니다
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
