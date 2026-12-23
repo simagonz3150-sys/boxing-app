@@ -1063,7 +1063,7 @@ const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"m
   "event-new":"events","event-edit":"events","event-del":"events","ticket-edit":"events","ticket-new":"events","ticket-types":"events","seed-events":"events","seed-import":"events",
   "support-new":"events+","support-del":"events+","roles-edit":"events+","role-assign":"events+","role-toggle":"events+","plan-edit":"events+","checks-edit":"events+",
   "ranking-edit":"info","manual-new":"info","lk-add":"info","cl-date":"info","cl-task":"info","cl-ppl":"info","cl-auto":"info","cl-rsvp":"info","cl-done":"info","cl-tools":"info","cl-edit":"info","cl-mv":"info","cl-sort":"info","cl-tdone":"info","lk-move":"info","lk-edit":"info","lk-reset":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
-  "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids"};
+  "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids","mcode-resend":"ids"};
 function actOk(act){ const p = ACT_PERM[act]; if(!p) return true; if(p==="events+") return can("events") || state.isLeader; if(p==="records") return can("records"); return can(p); }
 function applyPerms(root){ if(state.isOwner) return; (root||document).querySelectorAll("[data-act]").forEach(el=>{ if(ACT_PERM[el.dataset.act] && !actOk(el.dataset.act)) el.hidden = true; }); }
 const permChips = keys => keys.length ? keys.map(k=>{ const p = PERMS.find(x=>x[0]===k); return `<span class="perm-chip">${p?p[1]:k}</span>`; }).join("") : `<span class="perm-chip none">権限なし（見るだけ）</span>`;
@@ -1101,35 +1101,42 @@ function idMessage(code, label, perms, withInstall, gen){
 }
 /* ホーム画面に入れる手順画像（iPhone・Android）。送るときに一緒に付ける */
 let _howtoFiles = null, _howtoLoading = null;
-function howtoPreload(){ if(_howtoFiles || _howtoLoading) return; _howtoLoading = Promise.all([["iphone","iPhone"],["android","Android"]].map(async ([k,n])=>{ const b = await (await fetch(`guide/howto-${k}.jpg?v=1`)).blob(); return new File([b], `MBGアプリ_ホーム画面に入れる方法_${n}.jpg`, {type:"image/jpeg"}); })).then(f=>{ _howtoFiles = f; }).catch(()=>{ _howtoLoading = null; }); }
-const howtoLinks = () => `\n\n▼ホーム画面に入れる方法（画像）\niPhone：${APP_URL}guide/howto-iphone.jpg\nAndroid：${APP_URL}guide/howto-android.jpg`;
-/* 文章＋手順画像を送る（スマホの共有画面でLINEを選ぶ）。画像を付けられない端末では、画像のリンクを文章に入れてLINEへ */
-function sendWithHowto(text){
-  if(_howtoFiles && navigator.canShare && navigator.canShare({files:_howtoFiles})){
-    navigator.share({files:_howtoFiles, text}).catch(e=>{ if(e && e.name!=="AbortError") window.open("https://line.me/R/share?text=" + encodeURIComponent(text + howtoLinks()), "_blank"); });
+const HOWTO_IMGS = {iphone:["iPhone","ホーム画面に入れる方法_iPhone"], android:["Android","ホーム画面に入れる方法_Android"], login:["専用ID","専用IDでログインする方法"]};
+function howtoPreload(){ if(_howtoFiles || _howtoLoading) return; _howtoLoading = Promise.all(Object.entries(HOWTO_IMGS).map(async ([k,[,n]])=>{ const b = await (await fetch(`guide/howto-${k}.jpg?v=2`)).blob(); return [k, new File([b], `MBGアプリ_${n}.jpg`, {type:"image/jpeg"})]; })).then(f=>{ _howtoFiles = Object.fromEntries(f); }).catch(()=>{ _howtoLoading = null; }); }
+const howtoLinks = (keys=["iphone","android"]) => (keys.some(k=>k!=="login") ? `\n\n▼ホーム画面に入れる方法（画像）${keys.includes("iphone")?`\niPhone：${APP_URL}guide/howto-iphone.jpg`:""}${keys.includes("android")?`\nAndroid：${APP_URL}guide/howto-android.jpg`:""}` : "") + (keys.includes("login") ? `\n\n▼専用IDでログインする方法（画像）\n${APP_URL}guide/howto-login.jpg` : "");
+const howtoSel = keys => _howtoFiles ? keys.map(k=>_howtoFiles[k]).filter(Boolean) : null;
+/* 文章＋画像を送る（スマホの共有画面でLINEを選ぶ）。画像を付けられない端末では、画像のリンクを文章に入れてLINEへ */
+function sendWithHowto(text, keys=["iphone","android"]){
+  const files = howtoSel(keys);
+  if(files && files.length && navigator.canShare && navigator.canShare({files})){
+    navigator.share({files, text}).catch(e=>{ if(e && e.name!=="AbortError") window.open("https://line.me/R/share?text=" + encodeURIComponent(text + howtoLinks(keys)), "_blank"); });
     return;
   }
-  window.open("https://line.me/R/share?text=" + encodeURIComponent(text + howtoLinks()), "_blank");
+  window.open("https://line.me/R/share?text=" + encodeURIComponent(text + howtoLinks(keys)), "_blank");
 }
-function shareHowtoOnly(){ if(_howtoFiles && navigator.canShare && navigator.canShare({files:_howtoFiles})) navigator.share({files:_howtoFiles}).catch(()=>{}); else window.open("https://line.me/R/share?text=" + encodeURIComponent(howtoLinks().trim()), "_blank"); }
+function shareHowtoOnly(keys=["iphone","android"]){ const files = howtoSel(keys); if(files && files.length && navigator.canShare && navigator.canShare({files})) navigator.share({files}).catch(()=>{}); else window.open("https://line.me/R/share?text=" + encodeURIComponent(howtoLinks(keys).trim()), "_blank"); }
 const HOWTO_ROW = (id, on) => `<label class="perm-row" style="background:#eaf7ef"><input type="checkbox" id="${id}" ${on?"checked":""}><span><b>📱 ホーム画面に入れる手順画像も送る</b><small>iPhone用・Android用の2枚の画像を一緒に送ります</small></span></label>`;
+const LOGIN_ROW = (id, on) => `<label class="perm-row" style="background:#fff6dc"><input type="checkbox" id="${id}" ${on?"checked":""}><span><b>🔑 専用IDでログインする方法の画像も送る</b><small>「専用IDを入力」からログインする手順の画像を1枚つけます</small></span></label>`;
 const HOWTO_HELP = `<div class="howto-help" hidden>画像だけ届いて文章が届かない時は → <button type="button" class="btn sm" data-howto="text">文章だけLINEで送る</button></div>`;
-function idDoneSheet(code, label, perms, gen){
+function idDoneSheet(code, label, perms, gen, resend){
   howtoPreload();
-  const draw = ()=>{ const inst = $("#idInst")?.checked ?? true, how = $("#idHow")?.checked, txt = idMessage(code, label, perms, inst, gen);
+  const keys = ()=>[...($("#idHow")?.checked ? ["iphone","android"] : []), ...($("#idLog")?.checked ? ["login"] : [])];
+  const draw = ()=>{ const inst = $("#idInst")?.checked ?? true, k = keys(), txt = idMessage(code, label, perms, inst, gen);
     $("#idMsg").value = txt; $("#idLine").href = "https://line.me/R/share?text=" + encodeURIComponent(txt);
-    $("#idLine").textContent = how ? "📤 送る（文章＋手順画像）" : "LINEで送る"; document.querySelector("#sheet .howto-help")?.toggleAttribute("hidden", !how); };
-  openSheet(`<h3>専用IDができました</h3><div class="sub" style="text-align:center">${esc(label)} さん</div>
+    $("#idLine").textContent = k.length ? "📤 送る（文章＋画像）" : "LINEで送る"; $("#idImg").hidden = !k.length; $("#idImg").textContent = `🖼 画像だけ送る（${k.length}枚）`;
+    document.querySelector("#sheet .howto-help")?.toggleAttribute("hidden", !k.length); };
+  openSheet(`<h3>${resend?"📤 専用IDを再送する":"専用IDができました"}</h3><div class="sub" style="text-align:center">${esc(label)} さん</div>
     <div style="font-size:28px;font-weight:900;letter-spacing:.08em;text-align:center;margin:10px 0 8px;font-family:ui-monospace,Menlo,monospace;word-break:break-all">${esc(code)}</div>
     <div style="text-align:center;margin-bottom:10px">${gen ? GEN_CHIP : permChips(perms)}</div>
     <label class="perm-row" style="background:#fff8e6"><input type="checkbox" id="idInst" checked><span><b>アプリのインストール案内もつける</b><small>アプリのリンク・合言葉・ホーム画面に追加する方法</small></span></label>
     ${HOWTO_ROW("idHow", true)}
+    ${LOGIN_ROW("idLog", true)}
     <textarea id="idMsg" rows="9" readonly style="width:100%;box-sizing:border-box;margin-top:8px;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px;background:#faf8f4"></textarea>
-    <div class="row" style="margin-top:8px;gap:6px"><a class="btn" id="idLine" style="background:#06c755;color:#fff;border-color:#06c755;text-decoration:none" target="_blank" rel="noopener">LINEで送る</a><button class="btn" id="idCopy">📋 コピー</button><button class="btn" id="idImg">📱 手順画像だけ送る</button><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>${HOWTO_HELP}`);
-  $("#idInst").addEventListener("change", draw); $("#idHow").addEventListener("change", draw); draw();
-  $("#idImg").addEventListener("click", ()=>{ if(_howtoFiles) shareHowtoOnly(); else { howtoPreload(); toast("画像を読み込み中です。もう一度押してください"); } });
-  $("#idLine").addEventListener("click", e=>{ if(!$("#idHow").checked) return; e.preventDefault(); sendWithHowto($("#idMsg").value); });
-  document.querySelector("#sheet .howto-help").addEventListener("click", e=>{ const b = e.target.closest("[data-howto]"); if(!b) return; if(b.dataset.howto==="text") window.open("https://line.me/R/share?text=" + encodeURIComponent($("#idMsg").value), "_blank"); else shareHowtoOnly(); });
+    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><a class="btn" id="idLine" style="background:#06c755;color:#fff;border-color:#06c755;text-decoration:none" target="_blank" rel="noopener">LINEで送る</a><button class="btn" id="idCopy">📋 コピー</button><button class="btn" id="idImg">🖼 画像だけ送る</button><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>${HOWTO_HELP}`);
+  ["idInst","idHow","idLog"].forEach(x=>$("#"+x).addEventListener("change", draw)); draw();
+  $("#idImg").addEventListener("click", ()=>{ if(_howtoFiles) shareHowtoOnly(keys()); else { howtoPreload(); toast("画像を読み込み中です。もう一度押してください"); } });
+  $("#idLine").addEventListener("click", e=>{ const k = keys(); if(!k.length) return; e.preventDefault(); sendWithHowto($("#idMsg").value, k); });
+  document.querySelector("#sheet .howto-help").addEventListener("click", e=>{ const b = e.target.closest("[data-howto]"); if(!b) return; if(b.dataset.howto==="text") window.open("https://line.me/R/share?text=" + encodeURIComponent($("#idMsg").value), "_blank"); });
   $("#idCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText($("#idMsg").value).then(()=>toast("コピーしました"),()=>{}); });
 }
 function render(){
@@ -3730,7 +3737,7 @@ function managerSection(){
     <div class="perm-chips">${permChips(PERM_KEYS)}<span class="perm-chip">🔐 合言葉・リーダーIDの管理</span></div></div>`;
   h += state.managerCodes.length ? `<div class="list">${state.managerCodes.map(c=>{ const n=state.managerDevices.filter(d=>d.code===c.id).length;
     return `<div class="card perm-card"><div class="row"><div class="grow"><div class="perm-id">${esc(fmtCode(c.id))}</div><div class="sub">${c.role?`<b>${esc(c.role)}</b> `:""}${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div>
-      ${c.role==="一般"?"":`<button class="btn sm" data-act="mcode-perm" data-id="${esc(c.id)}">権限</button>`}<button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div>
+      <button class="btn sm" data-act="mcode-resend" data-id="${esc(c.id)}">📤 再送</button>${c.role==="一般"?"":`<button class="btn sm" data-act="mcode-perm" data-id="${esc(c.id)}">権限</button>`}<button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div>
       <div class="perm-chips">${c.role==="一般" ? GEN_CHIP : permChips(permsOf(c))}</div></div>`; }).join("")}</div>` : `<div class="empty">まだIDはありません。</div>`;
   h += `<div style="margin-top:10px"><button class="btn primary" data-act="mcode-new">＋ 専用IDを作る</button></div>`;
   h += `<div class="perm-legend"><b>そのほかの入り方</b><span>👥 リーダーID（試合予定→サポート）：見る＋サポートメンバーの編集</span><span>👀 閲覧用の合言葉：見る・登録申請・出欠回答・採点</span></div>`;
@@ -3939,7 +3946,7 @@ function memberForm(m, mode){
   const drawIdBox = ()=>{ const el = $("#idBox"); if(!el) return;
     const mine = state.managerCodes.filter(c=>c.memberId===m.id);
     el.innerHTML = `<div class="facer-h">🔑 この人の専用ID</div>
-      ${mine.length?mine.map(c=>`<div style="margin:4px 0 8px"><div class="row" style="margin:0"><b style="font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.06em">${esc(c.id)}</b><span class="sub" style="margin:0">使用中 ${state.managerDevices.filter(d=>d.code===c.id).length}台</span><span class="grow"></span><button type="button" class="btn sm" data-act="mcode-perm" data-id="${esc(c.id)}">権限を変更</button></div><div class="perm-chips">${permChips(permsOf(c))}</div></div>`).join(""):`<div class="sub" style="margin:0 0 6px">まだありません</div>`}
+      ${mine.length?mine.map(c=>`<div style="margin:4px 0 8px"><div class="row" style="margin:0"><b style="font-family:ui-monospace,Menlo,monospace;font-size:17px;letter-spacing:.06em">${esc(c.id)}</b><span class="sub" style="margin:0">使用中 ${state.managerDevices.filter(d=>d.code===c.id).length}台</span><span class="grow"></span><button type="button" class="btn sm" data-act="mcode-resend" data-id="${esc(c.id)}">📤 再送</button><button type="button" class="btn sm" data-act="mcode-perm" data-id="${esc(c.id)}">権限を変更</button></div><div class="perm-chips">${permChips(permsOf(c))}</div></div>`).join(""):`<div class="sub" style="margin:0 0 6px">まだありません</div>`}
       ${isGenM(m) ? `<div class="note" style="margin:6px 0 4px">一般の人のIDは、<b>イベントの出欠回答（自分の分）</b>だけができます。</div><div id="mIdPerms"></div>` : `<div class="f" style="margin:8px 0 4px">新しく作るIDの権限 <small>✅を付けた操作ができます</small></div><div id="mIdPerms">${permChecks(defaultPerms(m))}</div>`}
       <div class="row" style="gap:6px;flex-wrap:nowrap;margin-top:6px"><input id="mIdCode" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="例：SATO2026" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;font-family:ui-monospace,Menlo,monospace"><button type="button" class="btn sm" id="mIdRand">おまかせ</button><button type="button" class="btn sm primary" id="mIdMake">作る</button></div>
       <div class="err" id="mIdErr" style="margin:4px 0 0"></div>`;
@@ -4175,6 +4182,7 @@ document.addEventListener("click", async e=>{
     case "inv-share": { const v = $("#invText").value; if(navigator.share){ try{ await navigator.share({text:v}); }catch(e){} } else { try{ await navigator.clipboard.writeText(v); toast("この端末では共有が使えないのでコピーしました"); }catch(e){} } break; }
     case "inv-lang": state.inviteLang = t.dataset.k; render(); break;
     case "inv-howto": e.preventDefault(); sendWithHowto($("#invText").value); break;
+    case "mcode-resend": { const c = state.managerCodes.find(x=>x.id===id); if(c) idDoneSheet(c.id, c.label||"", permsOf(c), c.role==="一般", true); break; }
     case "inv-howto-img": howtoPreload(); if(_howtoFiles) shareHowtoOnly(); else { toast("画像を読み込み中です。もう一度押してください"); } break;
     case "inv-copy": { const v = $("#invText").value; try{ await navigator.clipboard.writeText(v); toast("コピーしました。LINEなどに貼り付けてください"); }catch(e){ const ta=$("#invText"); ta.removeAttribute("readonly"); ta.select(); document.execCommand("copy"); ta.setAttribute("readonly",""); toast("コピーしました"); } break; }
     case "mcode-new": mcodeForm(); break;
@@ -4377,11 +4385,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=59"></script>
+<script src="i18n.js?v=60"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261223-1";
+  const APP_VER = "20261223-2";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
