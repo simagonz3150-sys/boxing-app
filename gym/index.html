@@ -3174,7 +3174,12 @@ function viewRanking(){
 /* 手順書の本文を、行の書き方に合わせて見やすく表示する（本文そのものは変えない） */
 state.imgs = {};
 function manualImg(id){
-  if(state.imgs[id]===undefined){ state.imgs[id]=null; getDoc(doc(db,"meta","img_"+id)).then(d=>{ state.imgs[id] = d.exists()? d.data().data : ""; render(); }).catch(()=>{ state.imgs[id]=""; }); }
+  if(state.imgs[id]===undefined){ state.imgs[id]=null; getDoc(doc(db,"meta","img_"+id)).then(d=>{ const D = d.exists() ? d.data() : null; state.imgs[id] = D ? D.data : "";
+      /* 開いている画面（シートなど）の「読み込み中」も、その場で写真に差しかえる */
+      document.querySelectorAll(`[data-img-pid="${id}"]`).forEach(el=>{ el.innerHTML = state.imgs[id] ? `<img src="${esc(state.imgs[id])}" alt="">` : `<div class="ph">写真が見つかりません</div>`; });
+      /* 元の写真（印を付ける前）が同じ所に入っている古い写真は、別の所に移して次から軽くする（管理者が開いたとき） */
+      if(D && D.orig && can("info")) setDoc(doc(db,"meta","img_"+id+"_o"), {orig:D.orig}).then(()=>updateDoc(doc(db,"meta","img_"+id), {orig:deleteField(), hasOrig:true})).catch(()=>{});
+      render(); }).catch(()=>{ state.imgs[id]=""; }); }
   const src = state.imgs[id];
   return `<div class="mimg">${src?`<img src="${esc(src)}" alt="">`:`<div class="ph">${src===""?"写真が見つかりません":"写真を読み込み中…"}</div>`}</div>`;
 }
@@ -3222,6 +3227,7 @@ function lkSvg(big){
 }
 function lockMapHtml(){
   lkLoad(); lkChecksClean(); setTimeout(lkBigRefresh, 0);
+  if(state.lk.plan && state.lk.doc!==undefined && !state.lk.prefetched){ state.lk.prefetched = true; setTimeout(()=>lkPins().forEach(q=>(q.photos||[]).forEach(pid=>manualImg(pid))), 800); }
   const L = state.lk.plan; if(!L || state.lk.doc===undefined) return `<div class="card lk-card"><div class="sub">戸締りマップを読み込み中…</div></div>`;
   const T = L.PIN_TYPES, pins = lkPins(), ck = lkChecks(), adm = can("info");
   const act = pins.filter(q=>!q.unused), cnt = k => act.filter(q=>q.type===k).length, done = act.filter(q=>ck[q.id]).length;
@@ -3353,7 +3359,10 @@ function lkBig(){
   document.body.appendChild(el);
   let z = 180; el.addEventListener("click", ev=>{ const b = ev.target.closest("[data-z]"); if(!b) return; z = Math.max(100, Math.min(400, z + Number(b.dataset.z)*40)); el.querySelector(".lk-big-in").style.width = z + "%"; });
 }
-function lkPhotoThumb(pid){ manualImg(pid); const src = state.imgs[pid]; return src ? `<img src="${esc(src)}" alt="">` : `<div class="ph">読み込み中…</div>`; }
+function lkPhotoThumb(pid){ manualImg(pid); const src = state.imgs[pid]; return `<span data-img-pid="${esc(pid)}" style="display:contents">${src ? `<img src="${esc(src)}" alt="">` : `<div class="ph">${src===""?"写真が見つかりません":"読み込み中…"}</div>`}</span>`; }
+/* 元の写真は img_<ID>_o に分けて保存（ふだん見るのは印入りの写真だけなので、読み込みが軽い） */
+async function lkPhotoSave(pid, out, orig, ops){ await setDoc(doc(db,"meta","img_"+pid+"_o"), {orig}); await setDoc(doc(db,"meta","img_"+pid), {data:out, ops, hasOrig:true}); state.imgs[pid] = out; }
+async function lkPhotoOrig(pid, D){ if(D.orig) return D.orig; if(D.hasOrig){ const o = await getDoc(doc(db,"meta","img_"+pid+"_o")).catch(()=>null); if(o && o.exists()) return o.data().orig; } return D.data; }
 function lkPinSheet(q0, isNew){
   const L = state.lk.plan, T = L.PIN_TYPES, adm = can("info");
   let q = JSON.parse(JSON.stringify(q0)); const pins = lkPins(), no = pins.findIndex(x=>x.id===q.id)+1;
@@ -3378,14 +3387,14 @@ function lkPinSheet(q0, isNew){
       const v = ev.target.closest("[data-view]"); if(v){ const pid = q.photos[Number(v.dataset.view)]; if(state.imgs[pid]) lkViewer(state.imgs[pid]); return; }
       const ty = ev.target.closest("[data-ty]"); if(ty){ sync(); q.type = ty.dataset.ty; draw(); return; }
       const pe = ev.target.closest("[data-ped]"); if(pe){ sync(); const pid = q.photos[Number(pe.dataset.ped)]; const d = await getDoc(doc(db,"meta","img_"+pid)).catch(()=>null); const D = d && d.exists() ? d.data() : {data:state.imgs[pid]};
-        photoEditor(D.orig || D.data, D.ops || [], async (out, orig, ops)=>{ await setDoc(doc(db,"meta","img_"+pid), {data:out, orig, ops}); state.imgs[pid] = out; draw(); }); return; }
+        photoEditor(await lkPhotoOrig(pid, D), D.ops || [], async (out, orig, ops)=>{ await lkPhotoSave(pid, out, orig, ops); draw(); }); return; }
       const pd = ev.target.closest("[data-pdel]"); if(pd){ sync(); q.photos.splice(Number(pd.dataset.pdel),1); await persist(false); draw(); return; }
     });
     $("#lkTg")?.addEventListener("click", ()=>{ lkToggle(q.id); draw(); });
     $("#lkFile")?.addEventListener("change", async ev=>{ const f = ev.target.files[0]; if(!f) return; sync();
       try{ const orig = await shrinkPhoto(f, 1200, 0.82);
         photoEditor(orig, [], async (out, o2, ops)=>{ const pid = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-          await setDoc(doc(db,"meta","img_"+pid), {data:out, orig:o2, ops}); state.imgs[pid] = out; q.photos = [...(q.photos||[]), pid]; await persist(false); draw(); }); }
+          await lkPhotoSave(pid, out, o2, ops); q.photos = [...(q.photos||[]), pid]; await persist(false); draw(); }); }
       catch(e2){ toast(e2.message||"写真を読み込めませんでした"); } });
     $("#lkSave")?.addEventListener("click", async ()=>{ sync(); try{ await persist(true); closeSheet(); toast("保存しました"); }catch(e2){ $("#lkErr").textContent = errMsg(e2); } });
     $("#lkDel")?.addEventListener("click", ()=>confirmSheet(`「${q.label||"このポイント"}」を削除しますか？`, "削除", ()=>lkSave(lkPins().filter(x=>x.id!==q.id))));
@@ -4372,7 +4381,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261222-3";
+  const APP_VER = "20261223-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
