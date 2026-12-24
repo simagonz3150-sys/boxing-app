@@ -2640,7 +2640,8 @@ function calEventCard(c){
   let h = `<div class="card cal-item" style="border-left:5px solid #1f7a4d"><div class="ci-type" style="color:#1f7a4d">🎉 ${esc(c.label||"イベント")}${c.time?`<span class="ci-time">${esc(c.time)} 開始</span>`:""}</div>
     ${c.title&&c.title!==c.label?`<div style="font-weight:900">${esc(c.title)}</div>`:""}
     ${c.place?`<div class="sub" style="margin:0">📍 ${esc(c.place)}</div>`:""}
-    ${c.memo?`<div class="sub">${esc(c.memo)}</div>`:""}
+    ${c.memo?`<div class="sub">${esc(c.memo.replace(/^👤 指定者のみ\n?/m,""))}</div>`:""}
+    ${(c.memberIds||[]).length?`<div class="cl-only" style="margin:6px 0 2px">👤 指定者のみ（${c.memberIds.length}人）<div class="tags" style="margin-top:4px">${c.memberIds.map(mchip).join("")}</div></div>`:""}
     ${mapEmbed(c.mapQ || c.place)}`;
   if(c.rsvp){
     h += `<div class="rsvp"><div class="rsvp-h">📮 出欠${c.deadline?`<span class="sub" style="margin:0 0 0 6px">回答期限 ${esc(fmtDate(c.deadline))}${closed?"（締切済み）":""}</span>`:""}</div>${rsvpSummary(c)}
@@ -3037,6 +3038,14 @@ function calForm(c, opts={}){
   let type = opts.hoursOnly ? "なし" : (c.type==="休み" ? "なし" : (c.type || "スパーリング"));
   let spars = (c.spars||[]).length ? JSON.parse(JSON.stringify(c.spars)) : ((c.memberIds||[]).length ? c.memberIds.map(id=>({memberId:id, opponents:[]})) : [{memberId:"", opponents:[{kind:"gym", gym:"", name:"", rounds:""}]}]);
   const inp = 'style="width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;font-size:16px"';
+  /* 指定者のみ（その他の予定）：会長・トレーナー・プロ選手の権限がある人が選ぶ */
+  let only = c.type==="その他" && (c.memberIds||[]).length > 0, oIds = c.type==="その他" ? [...(c.memberIds||[])] : [], oOpen = false;
+  if(c.memo) c.memo = c.memo.replace(/^👤 指定者のみ\n?/m, "");
+  const oPick = pickOk();
+  const oNm = id => { const m = state.members.find(x=>x.id===id); return m ? [m.sei,m.mei].filter(Boolean).join(" ") : ""; };
+  const drawOList = ()=>{ const el = $("#cOL"); if(!el) return; const q = ($("#cOQ")?.value||"").trim().replace(/\s/g,"");
+    const ms = state.members.filter(m=>!m.retired && (!q || ([m.sei,m.mei].join("")+(m.kana||"")).replace(/\s/g,"").includes(q)));
+    el.innerHTML = ms.map(m=>`<button type="button" class="lk-wi ${oIds.includes(m.id)?"on":""}" data-oadd="${esc(m.id)}">${avatar(m)}<span class="grow">${nameHtml(m)}<small>${esc(catOf(m)||"")}</small></span>${oIds.includes(m.id)?"✓":""}</button>`).join("") || `<div class="sub">見つかりません</div>`; };
   openSheet(`<div id="cfWrap"><h3>${opts.hoursOnly?"営業時間・会長不在":isNew?"予定を追加":"予定を編集"}</h3>
     <div id="absWrap"></div>
     <label class="f">日付<input type="date" id="cDate" value="${esc(date0)}"></label>
@@ -3105,9 +3114,15 @@ function calForm(c, opts={}){
           <p class="note" style="margin:6px 0 0">💡 漢字のあとに《よみがな》と書くと、アプリではふりがなが付きます。例：練習《れんしゅう》。メモは1行ずつ「・」の箇条書きで表示されます。</p>
           ${(c.skip||[]).length?`<div style="margin-top:8px"><b style="font-size:13px">お休みにした日</b><div class="tags" style="margin-top:4px">${c.skip.map((d,i)=>`<button type="button" class="btn sm" data-skipdel="${i}">${esc(fmtDate(d))} ✕</button>`).join("")}</div><div class="sub" style="margin:2px 0 0">✕ で、その日もクラスありに戻ります（保存で反映）</div></div>`:""}`:""}</div>
 ${c.repeat==="weekly"?"":`        <div class="fsec" style="border-color:#1f7a4d"><div class="row"><div class="fsec-h" style="color:#1f7a4d;margin:0">📮 出欠を取る</div><span class="grow"></span><span class="seg"><button type="button" data-rsvp="1" class="${c.rsvp?"on":""}">取る</button><button type="button" data-rsvp="0" class="${c.rsvp?"":"on"}">取らない</button></span></div>
-        ${c.rsvp?`<label class="f" style="margin:10px 0 0">回答期限 <small>カレンダーにも「〆」で出ます</small><input type="date" id="cDeadline" value="${esc(c.deadline||"")}"></label>`:""}</div>`}`;
+        ${c.rsvp?`<label class="f" style="margin:10px 0 0">回答期限 <small>カレンダーにも「〆」で出ます</small><input type="date" id="cDeadline" value="${esc(c.deadline||"")}"></label>`:""}</div>`}
+${c.repeat==="weekly"?"":`        <div class="fsec" style="border-color:#2a64c9"><div class="row"><div class="fsec-h" style="color:#2a64c9;margin:0">👤 指定する</div><span class="grow"></span>${oPick?`<span class="seg"><button type="button" data-only="1" class="${only?"on":""}">する</button><button type="button" data-only="0" class="${only?"":"on"}">しない</button></span>`:`<b>${only?"指定者のみ":"しない"}</b>`}</div>
+        ${only?`<div class="sub" style="margin:6px 0 4px">指定した人だけが参加します（${oIds.length}人）${oPick?"。✕ で外せます":""}</div>
+          <div class="tags">${oIds.map(id=>oPick?`<button type="button" class="btn sm" data-odel="${esc(id)}">${esc(oNm(id)||"（削除された人）")} ✕</button>`:mchip(id)).join("") || `<span class="sub" style="margin:0">まだいません</span>`}</div>
+          ${oPick?(oOpen?`<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;background:#fff"><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="cOQ" type="search" placeholder="🔍 名前・ふりがなで探す" ${inp}><button type="button" class="btn sm" data-oclose="1">完了</button></div><div id="cOL" class="lk-wl" style="max-height:260px;margin-top:6px"></div></div>`
+            :`<button type="button" class="btn sm" data-oopen="1" style="margin-top:8px">＋ 指定する人を追加</button>`):`<div class="note" style="margin:6px 0 0">指定する人を変えられるのは、会長・トレーナー・プロ選手の権限がある人です</div>`}`:""}</div>`}`;
     }
     $("#tBody").innerHTML = h;
+    if($("#cOL")){ drawOList(); $("#cOQ").addEventListener("input", drawOList); }
   };
   $("#cfWrap").addEventListener("click", e=>{
     const t = e.target.closest("button"); if(!t) return;
@@ -3116,6 +3131,11 @@ ${c.repeat==="weekly"?"":`        <div class="fsec" style="border-color:#1f7a4d"
     if(t.dataset.rep!==undefined){ c.repeat = t.dataset.rep==="1" ? "weekly" : ""; drawType(); return; }
     if(t.dataset.skipdel!==undefined){ c.skip = (c.skip||[]).filter((_,i)=>i!==Number(t.dataset.skipdel)); drawType(); return; }
     if(t.dataset.rsvp!==undefined){ c.rsvp = t.dataset.rsvp==="1"; drawType(); return; }
+    if(t.dataset.only!==undefined){ only = t.dataset.only==="1"; if(only && !oIds.length) oOpen = true; drawType(); return; }
+    if(t.dataset.oopen){ oOpen = true; drawType(); $("#cOQ")?.focus(); return; }
+    if(t.dataset.oclose){ oOpen = false; drawType(); return; }
+    if(t.dataset.odel){ oIds = oIds.filter(x=>x!==t.dataset.odel); drawType(); return; }
+    if(t.dataset.oadd){ const id = t.dataset.oadd; oIds = oIds.includes(id) ? oIds.filter(x=>x!==id) : [...oIds, id]; const q = $("#cOQ")?.value||""; drawType(); if($("#cOQ")){ $("#cOQ").value = q; drawOList(); } return; }
     if(t.dataset.abs){ absAll = t.dataset.abs==="1"; drawAbs(); return; }
     if(t.dataset.h){ hMode = t.dataset.h; drawHours(); return; }
     if(t.id==="rAdd"){ ranges.push({from:"",to:""}); drawHours(); return; }
@@ -3160,11 +3180,17 @@ ${c.repeat==="weekly"?"":`        <div class="fsec" style="border-color:#1f7a4d"
           if(c.repeat==="weekly"){ const en = $("#cTimeEnd")?.value || ""; if(en) data.time = (data.time||"") + "〜" + en;
             data.repeat = "weekly"; data.target = ($("#cTarget")?.value||"").trim(); data.notice = ($("#cNotice")?.value||"").trim(); data.until = $("#cUntil")?.value || ""; data.skip = c.skip||[]; data.color = c.color || "#d6336c"; data.rsvp = false; data.deadline = ""; }
           if(data.rsvp && data.deadline && data.deadline > date){ $("#cErr").textContent="回答期限はイベントの日より前にしてください"; return; }
+          if(c.repeat!=="weekly" && only){ if(!oIds.length){ $("#cErr").textContent="指定する人を1人以上選んでください"; return; } data.memberIds = oIds; }
         }
         if(!data.skip){ b.set(ref, data); n++; }
       }
     }
-    try{ if(n) await b.commit(); state.calDay = date; state.calMonth = date.slice(0,7); closeSheet(); toast("保存しました"); render(); }
+    try{ if(n) await b.commit();
+      if(!opts.hoursOnly && !isNew && String(c.id).startsWith("clean_") && type==="その他"){ try{ const cs = await getDoc(doc(db,"meta","cleanmap")); if(cs.exists() && cs.data().calId===c.id){ const D = cs.data(); D.ppl = D.ppl||[]; D.tasks = D.tasks||[];
+        const ids = only ? oIds : []; D.only = !!ids.length; D.onlyIds = ids;
+        if(ids.length){ const keep = D.ppl.filter(p=>String(p.id).startsWith("n:")); D.ppl = [...ids.map(id=>({id, name:oNm(id)})), ...keep]; const set = new Set(D.ppl.map(p=>p.id)); D.tasks.forEach(t=>t.who = (t.who||[]).filter(x=>set.has(x))); }
+        delete D.at; await clSave(D); } }catch(_){} }
+      state.calDay = date; state.calMonth = date.slice(0,7); closeSheet(); toast("保存しました"); render(); }
     catch(e){ $("#cErr").textContent = errMsg(e); }
   });
 }
@@ -3535,7 +3561,8 @@ document.addEventListener("click", e=>{
   const D = clDoc(); if(D.tasks[i]){ D.tasks[i].x = p.x; D.tasks[i].y = p.y; clSave(D).then(()=>toast("作業場所を決めました")).catch(er=>toast(errMsg(er))); } else render();
 }, true);
 /* 大掃除の「指定者のみ」を選べるのは、会長・トレーナー・プロ選手の権限がある人 */
-const clCanPick = () => state.isOwner || (state.isManager && can("info") && ["会長","トレーナー","プロ選手"].includes(state.managerRole||"会長"));
+const pickOk = () => state.isOwner || (state.isManager && ["会長","トレーナー","プロ選手"].includes(state.managerRole||"会長"));
+const clCanPick = () => pickOk() && (state.isOwner || can("info"));
 function clDateSheet(){
   const D = clDoc();
   const ms = state.members.filter(m=>!m.retired).sort((a,b)=>(a.kana||a.sei||"").localeCompare(b.kana||b.sei||"","ja"));
@@ -3563,7 +3590,7 @@ function clDateSheet(){
     const calId = "clean_" + date, old = D.calId;
     try{
       await setDoc(doc(db,"calendar",calId), {date, type:"その他", label:"大掃除", title:"🧹 ジム大掃除", time: from ? from + (to ? "〜"+to : "") : "", place:"", mapQ:"",
-        memo:(memo ? memo + "\n" : "") + (only ? "👤 指定者のみ\n" : "") + "配置・担当は手順書の「大掃除」を見てください", memberIds: only ? onlyIds : [], rsvp, deadline:""}, {merge:true});
+        memo:(memo ? memo + "\n" : "") + "配置・担当は手順書の「大掃除」を見てください", memberIds: only ? onlyIds : [], rsvp, deadline:""}, {merge:true});
       if(old && old!==calId) await deleteDoc(doc(db,"calendar",old)).catch(()=>{});
       if(only && $("#clO1")){ const keep = D.ppl.filter(p=>p.id.startsWith("n:")); D.ppl = [...onlyIds.map(id=>{ const m = state.members.find(x=>x.id===id); return {id, name:nm(m)}; }), ...keep];
         const ids = new Set(D.ppl.map(p=>p.id)); D.tasks.forEach(t=>t.who = (t.who||[]).filter(x=>ids.has(x))); }
@@ -4418,11 +4445,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=62"></script>
+<script src="i18n.js?v=63"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261224-1";
+  const APP_VER = "20261224-2";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
