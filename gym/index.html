@@ -588,7 +588,7 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 .lm-help{font-size:12px;color:var(--muted);line-height:1.6;margin:6px 0 8px}
 .lm-donemsg{font-size:13px;color:#2f7a5a;background:#effaf4;font-weight:700}
 .cal-hint{text-align:center;font-size:11.5px;color:var(--muted);margin:-4px 0 8px}
-.cal-tip{display:flex;align-items:center;gap:8px;background:#fff6dc;border:1.5px solid #f0c24b;border-radius:12px;padding:7px 10px;font-size:13px;line-height:1.45;font-weight:600;margin:10px 0 8px}.cal-tip.above{margin:12px 0 0}.cal-tip b{color:#c62828}.cal-tip .ct-ic{font-size:18px;flex:none}.cal-tip small{display:block;font-size:11px;font-weight:400;color:#7a6a3a}.share-bar.above{margin-top:12px}
+.cal-tip{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff6dc;border:1.5px solid #f0c24b;border-radius:12px;padding:8px 12px;margin:10px 0 8px}.cal-tip.above{margin:12px 0 0}.cal-tip .ct-ic{font-size:20px;flex:none}.cal-tip .ct-tx{font-size:14px;line-height:1.55;font-weight:700;color:#3a3326;text-align:left}.cal-tip .nw{display:inline-block;white-space:nowrap}.cal-tip b{color:#c62828;font-weight:900}.cal-tip small{display:block;margin-top:3px;font-size:11.5px;line-height:1.5;font-weight:400;color:#7a6a3a}.share-bar.above{margin-top:12px}
 #calZoom{position:fixed;inset:0;z-index:15;background:rgba(27,25,21,.28);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));animation:czIn .16s ease-out}
 @keyframes czIn{from{opacity:0}to{opacity:1}}
 #calZoom .cz-box{position:relative;width:100%;max-width:560px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:rgba(246,243,238,.96);border-radius:20px;padding:6px 14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:16.5px;animation:czUp .18s ease-out}
@@ -2931,7 +2931,7 @@ function viewCalendar(){
   const [y,mo] = state.calMonth.split("-").map(Number);
   const first = new Date(y, mo-1, 1), start = new Date(y, mo-1, 1 - first.getDay());
   const tipPos = setVal("calTip"), sharePos = setVal("calShare");
-  const tipH = tipPos==="off" ? "" : `<div class="cal-tip ${tipPos}"><span class="ct-ic">👆</span><span>日付を<b>ダブルタップ</b>すると、その日の予定が<b>大きく</b>出ます${state.isAdmin?`<small>予定の追加も、ダブルタップ →「＋ この日に予定を追加」</small>`:""}</span></div>`;
+  const tipH = tipPos==="off" ? "" : `<div class="cal-tip ${tipPos}"><span class="ct-ic">👆</span><span class="ct-tx"><span class="nw">日付を<b>ダブルタップ</b>すると、</span><span class="nw">その日の予定が<b>大きく</b>出ます</span>${state.isAdmin?`<small><span class="nw">予定を追加するときも、</span><span class="nw">ダブルタップ →「＋ この日に予定を追加」</span></small>`:""}</span></div>`;
   const shareH = canShareCal() ? `<div class="share-bar ${sharePos==="above"?"above":""}"><span class="sb-l">📤 予定を送る</span>${SHARE_RANGES.map(([n,l])=>`<button type="button" data-act="share-cal" data-n="${n}">${l}</button>`).join("")}</div>` : "";
   let h = `${tipPos==="above"?tipH:""}${sharePos==="above"?shareH:""}<div class="row" style="margin-top:14px"><button class="btn sm" data-act="cal-move" data-d="-1">◀</button><h2 class="sec" style="margin:0;flex:1;text-align:center">${y}年${mo}月</h2>${state.calMonth!==today.slice(0,7)?`<button class="btn sm" data-act="cal-today" style="padding:4px 10px;margin-right:6px">今日</button>`:""}<button class="btn sm" data-act="cal-move" data-d="1">▶</button></div>
     <div class="cal">${(WD_L[curLang()]||WD).map((w,i)=>`<div class="cw notranslate ${i===0?"sun":i===6?"sat":""}" translate="no">${w}</div>`).join("")}`;
@@ -4505,7 +4505,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261224-7";
+  const APP_VER = "20261224-8";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
