@@ -603,6 +603,8 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 ＋ 指定する人を追加|＋ Add people|＋ 添加指定的人|＋ 지정할 사람 추가
 指定する人を1人以上選んでください|Choose at least one person|请至少选择1人|한 명 이상 고르세요
 指定者のみ|Designated only|仅限指定者|지정자만
+✍️ 作成：|✍️ Created: |✍️ 创建：|✍️ 작성: 
+✏️ 編集：|✏️ Edited: |✏️ 编辑：|✏️ 편집: 
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
