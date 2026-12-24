@@ -3118,7 +3118,7 @@ ${c.repeat==="weekly"?"":`        <div class="fsec" style="border-color:#1f7a4d"
 ${c.repeat==="weekly"?"":`        <div class="fsec" style="border-color:#2a64c9"><div class="row"><div class="fsec-h" style="color:#2a64c9;margin:0">👤 指定する</div><span class="grow"></span>${oPick?`<span class="seg"><button type="button" data-only="1" class="${only?"on":""}">する</button><button type="button" data-only="0" class="${only?"":"on"}">しない</button></span>`:`<b>${only?"指定者のみ":"しない"}</b>`}</div>
         ${only?`<div class="sub" style="margin:6px 0 4px">指定した人だけが参加します（${oIds.length}人）${oPick?"。✕ で外せます":""}</div>
           <div class="tags">${oIds.map(id=>oPick?`<button type="button" class="btn sm" data-odel="${esc(id)}">${esc(oNm(id)||"（削除された人）")} ✕</button>`:mchip(id)).join("") || `<span class="sub" style="margin:0">まだいません</span>`}</div>
-          ${oPick?(oOpen?`<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;background:#fff"><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="cOQ" type="search" placeholder="🔍 名前・ふりがなで探す" ${inp}><button type="button" class="btn sm" data-oclose="1">完了</button></div><div id="cOL" class="lk-wl" style="max-height:260px;margin-top:6px"></div></div>`
+          ${oPick?(oOpen?`<div style="border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px;background:#fff"><div class="row" style="gap:6px;flex-wrap:nowrap"><input id="cOQ" type="search" placeholder="🔍 名前・ふりがなで探す" ${inp}><button type="button" class="btn sm" data-oclose="1" style="white-space:nowrap;flex:none">完了</button></div><div id="cOL" class="lk-wl" style="max-height:260px;margin-top:6px"></div></div>`
             :`<button type="button" class="btn sm" data-oopen="1" style="margin-top:8px">＋ 指定する人を追加</button>`):`<div class="note" style="margin:6px 0 0">指定する人を変えられるのは、会長・トレーナー・プロ選手の権限がある人です</div>`}`:""}</div>`}`;
     }
     $("#tBody").innerHTML = h;
@@ -4449,7 +4449,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261224-2";
+  const APP_VER = "20261224-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
