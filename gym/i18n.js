@@ -613,6 +613,10 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 オフのときは日にちだけ出ます|When off, only the date is shown|关闭时只显示日期|끄면 날짜만 나옵니다
 オンにしました|Turned on|已开启|켰습니다
 オフにしました|Turned off|已关闭|껐습니다
+2回タップ（ダブルタップ）|tap twice (double-tap)|点两下（双击）|두 번 탭(더블 탭)
+その日の予定が|that day's events are|当天的日程会|그날의 일정이
+表示されます|shown|显示|표시됩니다
+予定を追加するときも、ダブルタップして「＋ この日に予定を追加」|To add an event, also double-tap and press "＋ この日に予定を追加"|添加日程时也双击，然后按“＋ この日に予定を追加”|일정을 추가할 때도 더블 탭하고 "＋ この日に予定を追加"
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

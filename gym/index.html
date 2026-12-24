@@ -588,6 +588,7 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 .lm-help{font-size:12px;color:var(--muted);line-height:1.6;margin:6px 0 8px}
 .lm-donemsg{font-size:13px;color:#2f7a5a;background:#effaf4;font-weight:700}
 .cal-hint{text-align:center;font-size:11.5px;color:var(--muted);margin:-4px 0 8px}
+.cal-tip{display:flex;align-items:center;gap:10px;margin-top:12px;background:#fff6dc;border:2px solid #f0c24b;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.5;font-weight:600}.cal-tip b{color:#c62828}.cal-tip .ct-ic{font-size:24px;flex:none;letter-spacing:-6px;padding-right:6px}.cal-tip small{display:block;font-size:12px;font-weight:400;color:#7a6a3a;margin-top:2px}
 #calZoom{position:fixed;inset:0;z-index:15;background:rgba(27,25,21,.28);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));animation:czIn .16s ease-out}
 @keyframes czIn{from{opacity:0}to{opacity:1}}
 #calZoom .cz-box{position:relative;width:100%;max-width:560px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:rgba(246,243,238,.96);border-radius:20px;padding:6px 14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:16.5px;animation:czUp .18s ease-out}
@@ -2918,7 +2919,7 @@ function viewCalendar(){
   if(!state.calDay) state.calDay = today;
   const [y,mo] = state.calMonth.split("-").map(Number);
   const first = new Date(y, mo-1, 1), start = new Date(y, mo-1, 1 - first.getDay());
-  let h = `<div class="row" style="margin-top:14px"><button class="btn sm" data-act="cal-move" data-d="-1">◀</button><h2 class="sec" style="margin:0;flex:1;text-align:center">${y}年${mo}月</h2>${state.calMonth!==today.slice(0,7)?`<button class="btn sm" data-act="cal-today" style="padding:4px 10px;margin-right:6px">今日</button>`:""}<button class="btn sm" data-act="cal-move" data-d="1">▶</button></div>
+  let h = `<div class="cal-tip"><span class="ct-ic">👆👆</span><span>日付を<b>2回タップ（ダブルタップ）</b>すると、<br>その日の予定が<b>大きく</b>表示されます${state.isAdmin?`<small>予定を追加するときも、ダブルタップして「＋ この日に予定を追加」</small>`:""}</span></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="cal-move" data-d="-1">◀</button><h2 class="sec" style="margin:0;flex:1;text-align:center">${y}年${mo}月</h2>${state.calMonth!==today.slice(0,7)?`<button class="btn sm" data-act="cal-today" style="padding:4px 10px;margin-right:6px">今日</button>`:""}<button class="btn sm" data-act="cal-move" data-d="1">▶</button></div>
     <div class="cal">${(WD_L[curLang()]||WD).map((w,i)=>`<div class="cw notranslate ${i===0?"sun":i===6?"sat":""}" translate="no">${w}</div>`).join("")}`;
   for(let i=0;i<42;i++){
     const d = new Date(start); d.setDate(start.getDate()+i); const ds = ymd(d);
@@ -2941,7 +2942,6 @@ function viewCalendar(){
       ${CAL_FILTERS.map(([k,col])=>`<button type="button" class="cflt ${calShow(k)?"on":""}" data-act="cal-flt" data-k="${k}" style="--c:${col}"><i class="cbox">${calShow(k)?"✓":""}</i>${k}</button>`).join("")}
       ${CAL_FILTERS.some(([k])=>!calShow(k))?`<button type="button" class="cflt all" data-act="cal-flt" data-k="*">全部表示</button>`:""}
 </div>
-    <div class="cal-hint">💡 日付を<b>ダブルタップ</b>すると、その日の予定を大きく表示します。${state.isAdmin?"予定を追加するときも、日付をダブルタップして<b>「＋ この日に予定を追加」</b>を押します。":""}</div>
     <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b class="notranslate" translate="no">${(HRS_L[curLang()]||["平日"])[0]}</b><span>17:00〜21:00</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,"土"])[1]}</b><span>16:00〜 一斉練習</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,"日"])[2]}</b><span>定休日</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,0,"祝日"])[3]}</b><span>プロのみ（練習希望者要相談）<small class="bh-x">※日曜と重なる日は休み</small></span>${classRows()}</div>${state.cal.some(c=>c.repeat==="weekly" && c.label==="キッズ" && (!c.until||c.until>=todayStr()))?`<div class="bh-kn">${KIDS_NOTE}</div>`:""}</div>
     </div>`;   // カレンダーを一番上に。その日の予定はダブルタップで見る
   return h;
@@ -4487,11 +4487,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=65"></script>
+<script src="i18n.js?v=66"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261224-5";
+  const APP_VER = "20261224-6";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
