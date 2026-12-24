@@ -245,7 +245,7 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .lk-bp-done{width:100%;padding:14px;font-size:18px}
 .cl-when{font-size:20px;font-weight:900;margin-top:6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .cl-when b{color:#1f7a4d}
-.set-sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin-bottom:10px}.set-h{font-weight:900;font-size:14px;padding:8px 0 4px;color:#555}.set-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f0ece4;cursor:pointer}.set-row small{display:block;color:#8a857c;font-size:12px;font-weight:400}.set-sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:#ccc;position:relative;flex:none;cursor:pointer;transition:.2s}.set-sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}.set-sw:checked{background:#1f7a4d}.set-sw:checked::after{left:23px}
+.set-sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin-bottom:10px}.set-h{font-weight:900;font-size:14px;padding:8px 0 4px;color:#555}.set-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f0ece4;cursor:pointer}.set-row small{display:block;color:#8a857c;font-size:12px;font-weight:400}.set-sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:#ccc;position:relative;flex:none;cursor:pointer;transition:.2s}.set-sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}.set-sw:checked{background:#1f7a4d}.set-sw:checked::after{left:23px}.set-sel{flex-wrap:wrap;cursor:default}.set-sel .seg{flex-wrap:wrap}.set-sel .seg button{font-size:13px}
 .cal-stamp{margin-top:8px;font-size:11.5px;color:#8a857c;display:flex;flex-wrap:wrap;gap:2px 12px}.cal-stamp-all{flex-basis:100%;display:flex;flex-direction:column;gap:1px}.linkish{background:none;border:0;padding:0 0 0 2px;color:#2a64c9;font-size:11.5px;text-decoration:underline;cursor:pointer}
 .cl-only{margin-top:6px;font-size:14px;font-weight:700;background:#eef4ff;border:1px solid #c6d8ff;border-radius:10px;padding:6px 10px;line-height:1.5}
 .cl-ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -588,7 +588,7 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 .lm-help{font-size:12px;color:var(--muted);line-height:1.6;margin:6px 0 8px}
 .lm-donemsg{font-size:13px;color:#2f7a5a;background:#effaf4;font-weight:700}
 .cal-hint{text-align:center;font-size:11.5px;color:var(--muted);margin:-4px 0 8px}
-.cal-tip{display:flex;align-items:center;gap:10px;margin-top:12px;background:#fff6dc;border:2px solid #f0c24b;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.5;font-weight:600}.cal-tip b{color:#c62828}.cal-tip .ct-ic{font-size:24px;flex:none;letter-spacing:-6px;padding-right:6px}.cal-tip small{display:block;font-size:12px;font-weight:400;color:#7a6a3a;margin-top:2px}
+.cal-tip{display:flex;align-items:center;gap:8px;background:#fff6dc;border:1.5px solid #f0c24b;border-radius:12px;padding:7px 10px;font-size:13px;line-height:1.45;font-weight:600;margin:10px 0 8px}.cal-tip.above{margin:12px 0 0}.cal-tip b{color:#c62828}.cal-tip .ct-ic{font-size:18px;flex:none}.cal-tip small{display:block;font-size:11px;font-weight:400;color:#7a6a3a}.share-bar.above{margin-top:12px}
 #calZoom{position:fixed;inset:0;z-index:15;background:rgba(27,25,21,.28);-webkit-backdrop-filter:blur(1.5px);backdrop-filter:blur(1.5px);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));animation:czIn .16s ease-out}
 @keyframes czIn{from{opacity:0}to{opacity:1}}
 #calZoom .cz-box{position:relative;width:100%;max-width:560px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:rgba(246,243,238,.96);border-radius:20px;padding:6px 14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:16.5px;animation:czUp .18s ease-out}
@@ -808,20 +808,31 @@ function calStamp(c){
 }
 /* 管理者の設定（meta/settings）。項目はここに足していけばオンオフできる */
 const SETTINGS = [
+  {sec:"🗓 カレンダーの画面", items:[
+    {k:"calTab", l:"カレンダーのタブの場所", t:"sel", d:"2", opts:[["1","いちばん左"],["2","2番目（所属者の右）"]]},
+    {k:"calTip", l:"「ダブルタップ」の案内", t:"sel", d:"below", opts:[["below","カレンダーの下"],["above","カレンダーの上"],["off","出さない"]]},
+    {k:"calShare", l:"「📤 予定を送る」の場所", t:"sel", d:"below", opts:[["below","カレンダーの下"],["above","カレンダーの上"]]},
+  ]},
   {sec:"📅 カレンダーの予定", items:[
     {k:"stampCreate", l:"予定を作った人を表示する", d:true},
     {k:"stampEdit", l:"予定を編集した人を表示する", d:true},
     {k:"stampTime", l:"作成・編集の時刻も表示する", d:false, n:"オフのときは日にちだけ出ます"},
   ]},
 ];
+const setVal = k => { const v = (state.settings||{})[k]; for(const g of SETTINGS){ const it = g.items.find(x=>x.k===k); if(it) return (v!==undefined && v!==null && (!it.opts || it.opts.some(o=>o[0]===v))) ? v : it.d; } return v; };
 const setOn = k => { const v = (state.settings||{})[k]; if(typeof v==="boolean") return v; for(const g of SETTINGS){ const it = g.items.find(x=>x.k===k); if(it) return it.d; } return false; };
 function settingsSheet(){
-  const draw = ()=>SETTINGS.map(g=>`<div class="set-sec"><div class="set-h">${g.sec}</div>${g.items.map(it=>`<label class="set-row"><span class="grow"><b>${esc(it.l)}</b>${it.n?`<small>${esc(it.n)}</small>`:""}</span><input type="checkbox" class="set-sw" data-set="${it.k}" ${setOn(it.k)?"checked":""}></label>`).join("")}</div>`).join("");
+  const draw = ()=>SETTINGS.map(g=>`<div class="set-sec"><div class="set-h">${g.sec}</div>${g.items.map(it=>it.t==="sel"
+    ? `<div class="set-row set-sel"><span class="grow"><b>${esc(it.l)}</b>${it.n?`<small>${esc(it.n)}</small>`:""}</span><span class="seg">${it.opts.map(([v,l])=>`<button type="button" class="${setVal(it.k)===v?"on":""}" data-setv="${it.k}" data-v="${esc(v)}">${esc(l)}</button>`).join("")}</span></div>`
+    : `<label class="set-row"><span class="grow"><b>${esc(it.l)}</b>${it.n?`<small>${esc(it.n)}</small>`:""}</span><input type="checkbox" class="set-sw" data-set="${it.k}" ${setOn(it.k)?"checked":""}></label>`).join("")}</div>`).join("");
   openSheet(`<h3>⚙️ 管理者の設定</h3><p class="note" style="margin:0 0 10px">オン・オフはすぐにみんなのアプリに反映されます。この画面は管理者だけが開けます。</p><div id="setList">${draw()}</div>
     <div class="row" style="margin-top:10px"><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>`);
   $("#setList").addEventListener("change", async e=>{ const el = e.target.closest("[data-set]"); if(!el) return;
     try{ await setDoc(doc(db,"meta","settings"), {[el.dataset.set]: el.checked, at: serverTimestamp()}, {merge:true}); toast(el.checked?"オンにしました":"オフにしました"); }
     catch(er){ el.checked = !el.checked; toast(errMsg(er)); } });
+  $("#setList").addEventListener("click", async e=>{ const b = e.target.closest("[data-setv]"); if(!b) return;
+    b.parentElement.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b));
+    try{ await setDoc(doc(db,"meta","settings"), {[b.dataset.setv]: b.dataset.v, at: serverTimestamp()}, {merge:true}); toast("変更しました"); }catch(er){ toast(errMsg(er)); } });
 }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-stamp]"); if(!b) return; e.stopPropagation(); const a = b.closest(".cal-stamp")?.querySelector(".cal-stamp-all"); if(a) a.hidden = !a.hidden; }, true);
 const GRADES = {"大学生":4,"高校生":3,"中学生":3,"小学生":6};
@@ -1079,7 +1090,7 @@ function updateBadge(){
 function renderTabs(){
   updateBadge();
   { const hb = document.querySelector(".hreq"); if(hb){ hb.hidden = !auth.currentUser; const dd = $("#hReqDot"); const n = state.isOwner ? reqNew() : 0; dd.hidden = !n; dd.textContent = n; } }
-  const tabs = [["members","所属者"],["calendar","カレンダー"],["events","試合予定"],["ranking","ランキング"],["manual","手順書"],["knowledge","知識"]];
+  const tabs = setVal("calTab")==="1" ? [["calendar","カレンダー"],["members","所属者"],["events","試合予定"],["ranking","ランキング"],["manual","手順書"],["knowledge","知識"]] : [["members","所属者"],["calendar","カレンダー"],["events","試合予定"],["ranking","ランキング"],["manual","手順書"],["knowledge","知識"]];
   if(state.isOwner || can("members") || state.canIds) tabs.push(["pending","申請"]);
   tabs.push(["rsvp","出欠"]);
   $("#tabs").style.setProperty("--tcols", Math.ceil(tabs.length/2));
@@ -2919,7 +2930,10 @@ function viewCalendar(){
   if(!state.calDay) state.calDay = today;
   const [y,mo] = state.calMonth.split("-").map(Number);
   const first = new Date(y, mo-1, 1), start = new Date(y, mo-1, 1 - first.getDay());
-  let h = `<div class="cal-tip"><span class="ct-ic">👆👆</span><span>日付を<b>2回タップ（ダブルタップ）</b>すると、<br>その日の予定が<b>大きく</b>表示されます${state.isAdmin?`<small>予定を追加するときも、ダブルタップして「＋ この日に予定を追加」</small>`:""}</span></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="cal-move" data-d="-1">◀</button><h2 class="sec" style="margin:0;flex:1;text-align:center">${y}年${mo}月</h2>${state.calMonth!==today.slice(0,7)?`<button class="btn sm" data-act="cal-today" style="padding:4px 10px;margin-right:6px">今日</button>`:""}<button class="btn sm" data-act="cal-move" data-d="1">▶</button></div>
+  const tipPos = setVal("calTip"), sharePos = setVal("calShare");
+  const tipH = tipPos==="off" ? "" : `<div class="cal-tip ${tipPos}"><span class="ct-ic">👆</span><span>日付を<b>ダブルタップ</b>すると、その日の予定が<b>大きく</b>出ます${state.isAdmin?`<small>予定の追加も、ダブルタップ →「＋ この日に予定を追加」</small>`:""}</span></div>`;
+  const shareH = canShareCal() ? `<div class="share-bar ${sharePos==="above"?"above":""}"><span class="sb-l">📤 予定を送る</span>${SHARE_RANGES.map(([n,l])=>`<button type="button" data-act="share-cal" data-n="${n}">${l}</button>`).join("")}</div>` : "";
+  let h = `${tipPos==="above"?tipH:""}${sharePos==="above"?shareH:""}<div class="row" style="margin-top:14px"><button class="btn sm" data-act="cal-move" data-d="-1">◀</button><h2 class="sec" style="margin:0;flex:1;text-align:center">${y}年${mo}月</h2>${state.calMonth!==today.slice(0,7)?`<button class="btn sm" data-act="cal-today" style="padding:4px 10px;margin-right:6px">今日</button>`:""}<button class="btn sm" data-act="cal-move" data-d="1">▶</button></div>
     <div class="cal">${(WD_L[curLang()]||WD).map((w,i)=>`<div class="cw notranslate ${i===0?"sun":i===6?"sat":""}" translate="no">${w}</div>`).join("")}`;
   for(let i=0;i<42;i++){
     const d = new Date(start); d.setDate(start.getDate()+i); const ds = ymd(d);
@@ -2937,7 +2951,7 @@ function viewCalendar(){
       <span class="cn notranslate" translate="no">${d.getDate()}</span>${tags.slice(0,3).join("")}${tags.length>3?`<span class="cmore">+${tags.length-3}</span>`:""}</button>`;
   }
   h += `</div>`;
-  h += `<div class="cal-below">${canShareCal()?`<div class="share-bar"><span class="sb-l">📤 予定を送る</span>${SHARE_RANGES.map(([n,l])=>`<button type="button" data-act="share-cal" data-n="${n}">${l}</button>`).join("")}</div>`:""}
+  h += `<div class="cal-below">${tipPos==="below"?tipH:""}${sharePos==="above"?"":shareH}
     <div class="row" style="justify-content:center;margin:8px 0 10px;gap:4px 10px;font-size:11px;color:var(--muted)">
       ${CAL_FILTERS.map(([k,col])=>`<button type="button" class="cflt ${calShow(k)?"on":""}" data-act="cal-flt" data-k="${k}" style="--c:${col}"><i class="cbox">${calShow(k)?"✓":""}</i>${k}</button>`).join("")}
       ${CAL_FILTERS.some(([k])=>!calShow(k))?`<button type="button" class="cflt all" data-act="cal-flt" data-k="*">全部表示</button>`:""}
@@ -4487,11 +4501,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=66"></script>
+<script src="i18n.js?v=67"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261224-6";
+  const APP_VER = "20261224-7";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

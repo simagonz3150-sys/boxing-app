@@ -617,6 +617,19 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 その日の予定が|that day's events are|当天的日程会|그날의 일정이
 表示されます|shown|显示|표시됩니다
 予定を追加するときも、ダブルタップして「＋ この日に予定を追加」|To add an event, also double-tap and press "＋ この日に予定を追加"|添加日程时也双击，然后按“＋ この日に予定を追加”|일정을 추가할 때도 더블 탭하고 "＋ この日に予定を追加"
+🗓 カレンダーの画面|🗓 Calendar screen|🗓 日历画面|🗓 캘린더 화면
+カレンダーのタブの場所|Calendar tab position|日历标签的位置|캘린더 탭 위치
+いちばん左|Far left|最左边|맨 왼쪽
+2番目（所属者の右）|2nd (right of 所属者)|第2个（所属者右边）|두 번째(所属者 오른쪽)
+「ダブルタップ」の案内|Double-tap hint|“双击”提示|"더블 탭" 안내
+カレンダーの下|Below the calendar|日历下方|캘린더 아래
+カレンダーの上|Above the calendar|日历上方|캘린더 위
+出さない|Hide|不显示|표시 안 함
+「📤 予定を送る」の場所|Position of "📤 予定を送る"|“📤 予定を送る”的位置|"📤 予定を送る" 위치
+変更しました|Changed|已更改|변경했습니다
+すると、その日の予定が|to see that day's events|，当天的日程会|하면 그날의 일정이
+出ます|shown large|大显示|크게 나옵니다
+予定の追加も、ダブルタップ →「＋ この日に予定を追加」|To add: double-tap →「＋ この日に予定を追加」|添加日程：双击 →「＋ この日に予定を追加」|일정 추가도 더블 탭 →「＋ この日に予定を追加」
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
