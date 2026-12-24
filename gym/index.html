@@ -245,6 +245,7 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .lk-bp-done{width:100%;padding:14px;font-size:18px}
 .cl-when{font-size:20px;font-weight:900;margin-top:6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .cl-when b{color:#1f7a4d}
+.set-sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin-bottom:10px}.set-h{font-weight:900;font-size:14px;padding:8px 0 4px;color:#555}.set-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f0ece4;cursor:pointer}.set-row small{display:block;color:#8a857c;font-size:12px;font-weight:400}.set-sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:#ccc;position:relative;flex:none;cursor:pointer;transition:.2s}.set-sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}.set-sw:checked{background:#1f7a4d}.set-sw:checked::after{left:23px}
 .cal-stamp{margin-top:8px;font-size:11.5px;color:#8a857c;display:flex;flex-wrap:wrap;gap:2px 12px}.cal-stamp-all{flex-basis:100%;display:flex;flex-direction:column;gap:1px}.linkish{background:none;border:0;padding:0 0 0 2px;color:#2a64c9;font-size:11.5px;text-decoration:underline;cursor:pointer}
 .cl-only{margin-top:6px;font-size:14px;font-weight:700;background:#eef4ff;border:1px solid #c6d8ff;border-radius:10px;padding:6px 10px;line-height:1.5}
 .cl-ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -633,6 +634,8 @@ button.hguide{font:inherit;font-size:12px;cursor:pointer;position:relative;backg
 .langbar .hreload,.hreload{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid #555;background:none;color:#fff;font-size:17px;line-height:1;padding:0;margin-left:auto;display:inline-flex;align-items:center;justify-content:center}
 .langbar .hreload.spin{animation:hspin .8s linear infinite}
 @keyframes hspin{to{transform:rotate(360deg)}}
+.langbar #hSet{margin-left:6px;font-size:15px}
+.langbar #hSet + .hreq{margin-left:6px}
 .langbar .hreload + .hreq{margin-left:6px}
 .idst{display:inline-flex;align-items:center;gap:4px;margin-left:8px;vertical-align:middle;font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 9px;border:1.5px solid;white-space:nowrap;letter-spacing:0}
 .idst small{font-weight:600;font-size:10.5px}
@@ -759,7 +762,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 <header class="top">
   <div class="wrap">
     <div class="brand"><img class="blogo" src="apple-touch-icon.png?v=1" alt=""><h1>松田ジム</h1><span class="badge" id="adminBadge" hidden>管理者</span><span class="grow"></span><a class="hguide" href="guide.html?v=3">📘 使い方</a><a class="hguide kids" href="guide-kids.html?v=3">🔰 こども</a></div>
-    <div class="langbar notranslate" translate="no"><span class="lg-ic">🌐</span><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="zh-CN">中文</button><button type="button" data-lang="ko">한국어</button><button type="button" class="hreload" id="hReload" aria-label="読み込み直す" title="読み込み直す">↻</button><button type="button" class="hguide hreq" data-tab="req" hidden>💌 要望<span class="dot" id="hReqDot" hidden></span></button></div>
+    <div class="langbar notranslate" translate="no"><span class="lg-ic">🌐</span><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="zh-CN">中文</button><button type="button" data-lang="ko">한국어</button><button type="button" class="hreload" id="hReload" aria-label="読み込み直す" title="読み込み直す">↻</button><button type="button" class="hreload" id="hSet" data-act="settings" aria-label="管理者の設定" title="管理者の設定" hidden>⚙️</button><button type="button" class="hguide hreq" data-tab="req" hidden>💌 要望<span class="dot" id="hReqDot" hidden></span></button></div>
     <nav class="tabs" id="tabs"></nav>
   </div>
 </header>
@@ -795,11 +798,29 @@ const byRole = ids => [...(ids||[])].sort((a,b)=>roleOrd(a)-roleOrd(b));
 /* 予定を作った人・編集した人 */
 const editorName = () => { if(state.isOwner) return "管理者"; const m = state.members.find(x=>x.id===state.managerMemberId); return m ? `${m.sei} ${m.mei||""}`.trim() : (state.managerLabel || state.managerRole || ""); };
 const stampNow = () => { const d = new Date(), p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
-const stampFmt = t => { const m = String(t||"").match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/); if(!m) return ""; const wd = "日月火水木金土"[new Date(+m[1], m[2]-1, +m[3]).getDay()]; return `${+m[2]}/${+m[3]}(${wd}) ${m[4]}`; };
+const stampFmt = t => { const m = String(t||"").match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})/); if(!m) return ""; const wd = "日月火水木金土"[new Date(+m[1], m[2]-1, +m[3]).getDay()]; return `${+m[2]}/${+m[3]}(${wd})${setOn("stampTime")?" "+m[4]:""}`; };
 function calStamp(c){
-  const ed = c.edits || [], last = ed[ed.length-1];
-  if(!c.createdBy && !last) return "";
-  return `<div class="cal-stamp">${c.createdBy?`<span>✍️ 作成：${esc(stampFmt(c.createdAt))} ${esc(c.createdBy)}</span>`:""}${last?`<span>✏️ 編集：${esc(stampFmt(last.at))} ${esc(last.by)}${ed.length>1?`<button type="button" class="linkish" data-stamp="1">（ほか${ed.length-1}回）</button>`:""}</span>`:""}${ed.length>1?`<div class="cal-stamp-all" hidden>${ed.slice(0,-1).reverse().map(e=>`<span>✏️ ${esc(stampFmt(e.at))} ${esc(e.by)}</span>`).join("")}</div>`:""}</div>`;
+  const showC = setOn("stampCreate"), showE = setOn("stampEdit");
+  const ed = showE ? (c.edits || []) : [], last = ed[ed.length-1];
+  if(!(showC && c.createdBy) && !last) return "";
+  return `<div class="cal-stamp">${showC&&c.createdBy?`<span>✍️ 作成：${esc(stampFmt(c.createdAt))} ${esc(c.createdBy)}</span>`:""}${last?`<span>✏️ 編集：${esc(stampFmt(last.at))} ${esc(last.by)}${ed.length>1?`<button type="button" class="linkish" data-stamp="1">（ほか${ed.length-1}回）</button>`:""}</span>`:""}${ed.length>1?`<div class="cal-stamp-all" hidden>${ed.slice(0,-1).reverse().map(e=>`<span>✏️ ${esc(stampFmt(e.at))} ${esc(e.by)}</span>`).join("")}</div>`:""}</div>`;
+}
+/* 管理者の設定（meta/settings）。項目はここに足していけばオンオフできる */
+const SETTINGS = [
+  {sec:"📅 カレンダーの予定", items:[
+    {k:"stampCreate", l:"予定を作った人を表示する", d:true},
+    {k:"stampEdit", l:"予定を編集した人を表示する", d:true},
+    {k:"stampTime", l:"作成・編集の時刻も表示する", d:false, n:"オフのときは日にちだけ出ます"},
+  ]},
+];
+const setOn = k => { const v = (state.settings||{})[k]; if(typeof v==="boolean") return v; for(const g of SETTINGS){ const it = g.items.find(x=>x.k===k); if(it) return it.d; } return false; };
+function settingsSheet(){
+  const draw = ()=>SETTINGS.map(g=>`<div class="set-sec"><div class="set-h">${g.sec}</div>${g.items.map(it=>`<label class="set-row"><span class="grow"><b>${esc(it.l)}</b>${it.n?`<small>${esc(it.n)}</small>`:""}</span><input type="checkbox" class="set-sw" data-set="${it.k}" ${setOn(it.k)?"checked":""}></label>`).join("")}</div>`).join("");
+  openSheet(`<h3>⚙️ 管理者の設定</h3><p class="note" style="margin:0 0 10px">オン・オフはすぐにみんなのアプリに反映されます。この画面は管理者だけが開けます。</p><div id="setList">${draw()}</div>
+    <div class="row" style="margin-top:10px"><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>`);
+  $("#setList").addEventListener("change", async e=>{ const el = e.target.closest("[data-set]"); if(!el) return;
+    try{ await setDoc(doc(db,"meta","settings"), {[el.dataset.set]: el.checked, at: serverTimestamp()}, {merge:true}); toast(el.checked?"オンにしました":"オフにしました"); }
+    catch(er){ el.checked = !el.checked; toast(errMsg(er)); } });
 }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-stamp]"); if(!b) return; e.stopPropagation(); const a = b.closest(".cal-stamp")?.querySelector(".cal-stamp-all"); if(a) a.hidden = !a.hidden; }, true);
 const GRADES = {"大学生":4,"高校生":3,"中学生":3,"小学生":6};
@@ -958,6 +979,7 @@ function startData(){
   dataUnsubs.push(onSnapshot(collection(db,"calendar"), snap=>{
     state.cal = snap.docs.map(d=>({id:d.id,...d.data()})); state.ready.cal = true; render(); seedKids();
   }, ()=>{ state.ready.cal = true; render(); }));
+  dataUnsubs.push(onSnapshot(doc(db,"meta","settings"), d=>{ state.settings = d.exists() ? d.data() : {}; render(); }, ()=>{}));
   dataUnsubs.push(onSnapshot(collection(db,"rsvp"), snap=>{ state.rsvp = snap.docs.map(d=>({id:d.id,...d.data()})); if(state.tab==="calendar"||state.tab==="rsvp") render(); }, ()=>{}));
   dataUnsubs.push(onSnapshot(collection(db,"events"), snap=>{
     state.events = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.date||"").localeCompare(b.date||"")||(a.time||"").localeCompare(b.time||""));
@@ -1028,6 +1050,7 @@ onAuthStateChanged(auth, async user=>{
   }
   if(!state.isOwner && unsubCodes){ unsubCodes(); unsubLeaders(); unsubCodes=unsubLeaders=null; state.leaderCodes=[]; state.leaderDevices=[]; }
   $("#adminBadge").hidden = !(state.isAdmin || state.isGeneral);
+  $("#hSet").hidden = !state.isOwner;
   updateBadge();
   $("#adminBtn").textContent = state.isOwner ? "ログアウト" : state.isManager ? "このスマホの権限をやめる" : "管理者ログイン";
   $("#mgrBtn").hidden = state.isAdmin || state.isGeneral;
@@ -4373,6 +4396,7 @@ document.addEventListener("click", async e=>{
     case "lk-copy": { const S = lkSeasons(); const src = JSON.parse(JSON.stringify((S[t.dataset.k]||{}).pins||[])); lkSave(src).then(()=>toast("コピーしました")).catch(e2=>toast(errMsg(e2))); break; }
     case "lk-who": lkWhoSheet(); break;
     case "cl-date": clDateSheet(); break;
+    case "settings": if(state.isOwner) settingsSheet(); break;
     case "cl-ppl": clPplSheet(); break;
     case "cl-task": { if(state.cl.pick!=="") break; if(t.closest("#lkBig")) document.getElementById("lkBig").remove(); const i = Number(t.dataset.i); if(i<0) clTaskSheet(i); else clTaskView(i); break; }
     case "cl-edit": clTaskSheet(Number(t.dataset.i)); break;
@@ -4463,11 +4487,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=64"></script>
+<script src="i18n.js?v=65"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261224-4";
+  const APP_VER = "20261224-5";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

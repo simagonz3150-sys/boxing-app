@@ -605,6 +605,14 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 指定者のみ|Designated only|仅限指定者|지정자만
 ✍️ 作成：|✍️ Created: |✍️ 创建：|✍️ 작성: 
 ✏️ 編集：|✏️ Edited: |✏️ 编辑：|✏️ 편집: 
+⚙️ 管理者の設定|⚙️ Admin settings|⚙️ 管理员设置|⚙️ 관리자 설정
+📅 カレンダーの予定|📅 Calendar events|📅 日历日程|📅 캘린더 일정
+予定を作った人を表示する|Show who created events|显示日程的创建者|일정 작성자 표시
+予定を編集した人を表示する|Show who edited events|显示日程的编辑者|일정 편집자 표시
+作成・編集の時刻も表示する|Also show the time|也显示创建・编辑的时间|작성・편집 시각도 표시
+オフのときは日にちだけ出ます|When off, only the date is shown|关闭时只显示日期|끄면 날짜만 나옵니다
+オンにしました|Turned on|已开启|켰습니다
+オフにしました|Turned off|已关闭|껐습니다
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
