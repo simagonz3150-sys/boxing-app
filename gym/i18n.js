@@ -630,6 +630,12 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 すると、その日の予定が|to see that day's events|，当天的日程会|하면 그날의 일정이
 出ます|shown large|大显示|크게 나옵니다
 予定の追加も、ダブルタップ →「＋ この日に予定を追加」|To add: double-tap →「＋ この日に予定を追加」|添加日程：双击 →「＋ この日に予定を追加」|일정 추가도 더블 탭 →「＋ この日に予定を追加」
+予定の中の並び順|Order inside an event|日程中的顺序|일정 안의 순서
+↑↓ で入れ替えられます（イベントの予定に出ます）|Swap with ↑↓ (applies to event entries)|用 ↑↓ 调换（用于活动日程）|↑↓로 바꿀 수 있습니다(이벤트 일정에 적용)
+📝 メモ|📝 Memo|📝 备注|📝 메모
+👤 指定者|👤 Designated|👤 指定者|👤 지정자
+🗺 地図|🗺 Map|🗺 地图|🗺 지도
+指定した人|Designated people|指定的人|지정한 사람
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
