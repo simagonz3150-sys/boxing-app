@@ -636,6 +636,12 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 👤 指定者|👤 Designated|👤 指定者|👤 지정자
 🗺 地図|🗺 Map|🗺 地图|🗺 지도
 指定した人|Designated people|指定的人|지정한 사람
+の回答|'s answer|的回答|의 회답
+👤 回答する人を変える|👤 Answer as someone else|👤 更换回答的人|👤 회답할 사람 바꾸기
+いまの回答：|Current answer: |当前回答：|현재 회답: 
+押し直すと変えられます（同じボタンでとりけし）|Tap another to change (same button to clear)|再按可更改（按同一按钮取消）|다시 눌러 바꿀 수 있습니다(같은 버튼은 취소)
+まだ回答していません。下から選んでください 👇|Not answered yet. Choose below 👇|还没有回答。请从下面选择 👇|아직 회답하지 않았습니다. 아래에서 고르세요 👇
+回答期限が過ぎました|The deadline has passed|回答期限已过|회답 기한이 지났습니다
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
