@@ -246,6 +246,7 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .lk-bp-done{width:100%;padding:14px;font-size:18px}
 .cl-when{font-size:20px;font-weight:900;margin-top:6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .cl-when b{color:#1f7a4d}
+.gh-tg{background:none;border:0;padding:4px 0;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-align:left}.gh-ar{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;background:#e9e4da;font-size:11px;color:#555;flex:none}.gh-tg small{font-size:11px;color:#9a948a;font-weight:400;margin-left:4px}.gh-fold.shut{opacity:.85}
 .perm-row label{display:block;cursor:pointer}.perm-det{margin-top:4px}.perm-det summary{list-style:none;cursor:pointer;color:#2a64c9;font-size:12.5px;font-weight:700;padding:2px 0;display:inline-block}.perm-det summary::-webkit-details-marker{display:none}.perm-det[open] summary{color:#555}.perm-det[open] summary::before{content:"▲ ";}.perm-det[open] summary{font-size:0}.perm-det[open] summary::before{font-size:12.5px}.perm-det[open] summary::after{content:"閉じる";font-size:12.5px}.perm-det ul{margin:4px 0 2px;padding:6px 8px 6px 22px;background:#fff;border-radius:8px;border:1px solid #e8e2d6;font-size:12.5px;line-height:1.6;color:#444}
 .mg-grp{margin-top:14px}.mg-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 4px;border-bottom:2px solid #e3ddd1;margin-bottom:6px}.mg-t{font-weight:900;font-size:16px}.mg-n{font-size:12px;color:#fff;background:#8a857c;border-radius:99px;padding:1px 8px}
 .set-sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin-bottom:10px}.set-h{font-weight:900;font-size:14px;padding:8px 0 4px;color:#555}.set-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f0ece4;cursor:pointer}.set-row small{display:block;color:#8a857c;font-size:12px;font-weight:400}.set-sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:#ccc;position:relative;flex:none;cursor:pointer;transition:.2s}.set-sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}.set-sw:checked{background:#1f7a4d}.set-sw:checked::after{left:23px}.set-sel{flex-wrap:wrap;cursor:default}.set-sel .seg{flex-wrap:wrap}.set-sel .seg button{font-size:13px}.set-ord{flex-basis:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px}.so-i{display:flex;align-items:center;gap:8px;background:#faf8f4;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-weight:700}.so-n{width:22px;height:22px;border-radius:50%;background:#1f7a4d;color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none}.so-i .btn[disabled]{opacity:.3}
@@ -797,6 +798,8 @@ const auth = getAuth(app);
 
 const CATEGORIES = ["会長","トレーナー","プロ選手","練習生（プロ志望）","一般会員","大学生","高校生","中学生","小学生"];
 /* 選んだ所属者は 会長 → トレーナー → 選手… の順に並べる */
+/* 所属者の項目をたたむ（この端末に覚える） */
+const mFold = () => { try{ return JSON.parse(localStorage.getItem("mbgFold")||"[]"); }catch(_){ return []; } };
 const roleOrd = id => { const i = state.members.findIndex(m=>m.id===id); if(i<0) return 1e9; const ci = CATEGORIES.indexOf(catOf(state.members[i])); return (ci<0?CATEGORIES.length:ci)*1e5 + i; };
 const byRole = ids => [...(ids||[])].sort((a,b)=>roleOrd(a)-roleOrd(b));
 /* 予定を作った人・編集した人 */
@@ -1821,7 +1824,9 @@ function viewMembers(){
   const licBtn = `<button class="btn sm lic-btn" data-act="open-license">🪪 ライセンス発行・更新</button>`;
   if(state.isAdmin){ const all = state.allMembers||[], nt = all.filter(m=>m.deletedAt).length, nr = all.filter(m=>m.retiredAt&&!m.deletedAt).length;
     h += `<div class="mbox-btns"><button class="btn sm" data-act="mbox" data-k="retired">📁 辞めた人 <b>${nr}</b></button><button class="btn sm" data-act="mbox" data-k="trash">🗑 削除箱 <b>${nt}</b></button></div>`; }
-  Object.keys(groups).forEach(k=>{ h += `<div class="group-h ${k==="プロ選手"?"gh-row":""}"><span>${esc(k)}（${groups[k].length}）</span>${k==="プロ選手"?licBtn:""}</div><div class="list">${groups[k].map(memberCard).join("")}</div>`; });
+  const fold = mFold();
+  Object.keys(groups).forEach(k=>{ const shut = fold.includes(k);
+    h += `<div class="group-h gh-fold ${k==="プロ選手"?"gh-row":""} ${shut?"shut":""}"><button type="button" class="gh-tg" data-act="m-fold" data-k="${esc(k)}" aria-expanded="${!shut}"><span class="gh-ar">${shut?"▶":"▼"}</span>${esc(k)}（${groups[k].length}）${shut?`<small>タップで開く</small>`:""}</button>${k==="プロ選手"?licBtn:""}</div>${shut?"":`<div class="list">${groups[k].map(memberCard).join("")}</div>`}`; });
   return h;
 }
 
@@ -4371,6 +4376,7 @@ document.addEventListener("click", async e=>{
     case "vcode-new": vcodeForm(); break;
     case "inv-share": { const v = $("#invText").value; if(navigator.share){ try{ await navigator.share({text:v}); }catch(e){} } else { try{ await navigator.clipboard.writeText(v); toast("この端末では共有が使えないのでコピーしました"); }catch(e){} } break; }
     case "inv-lang": state.inviteLang = t.dataset.k; render(); break;
+    case "m-fold": { const k = t.dataset.k, f = mFold(); const n = f.includes(k) ? f.filter(x=>x!==k) : [...f, k]; try{ localStorage.setItem("mbgFold", JSON.stringify(n)); }catch(_){} render(); break; }
     case "id-login": closeSheet(); $("#mgrBtn").click(); break;
     case "inv-howto": e.preventDefault(); sendWithHowto($("#invText").value); break;
     case "mcode-resend": { const c = state.managerCodes.find(x=>x.id===id); if(c) idDoneSheet(c.id, c.label||"", permsOf(c), c.role==="一般", true); break; }
@@ -4579,11 +4585,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=74"></script>
+<script src="i18n.js?v=75"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261225-7";
+  const APP_VER = "20261225-8";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
