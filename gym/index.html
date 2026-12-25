@@ -246,6 +246,7 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .lk-bp-done{width:100%;padding:14px;font-size:18px}
 .cl-when{font-size:20px;font-weight:900;margin-top:6px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .cl-when b{color:#1f7a4d}
+.mg-grp{margin-top:14px}.mg-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 4px;border-bottom:2px solid #e3ddd1;margin-bottom:6px}.mg-t{font-weight:900;font-size:16px}.mg-n{font-size:12px;color:#fff;background:#8a857c;border-radius:99px;padding:1px 8px}
 .set-sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 12px;margin-bottom:10px}.set-h{font-weight:900;font-size:14px;padding:8px 0 4px;color:#555}.set-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #f0ece4;cursor:pointer}.set-row small{display:block;color:#8a857c;font-size:12px;font-weight:400}.set-sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:#ccc;position:relative;flex:none;cursor:pointer;transition:.2s}.set-sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}.set-sw:checked{background:#1f7a4d}.set-sw:checked::after{left:23px}.set-sel{flex-wrap:wrap;cursor:default}.set-sel .seg{flex-wrap:wrap}.set-sel .seg button{font-size:13px}.set-ord{flex-basis:100%;display:flex;flex-direction:column;gap:6px;margin-top:4px}.so-i{display:flex;align-items:center;gap:8px;background:#faf8f4;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-weight:700}.so-n{width:22px;height:22px;border-radius:50%;background:#1f7a4d;color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:none}.so-i .btn[disabled]{opacity:.3}
 .cal-stamp{margin-top:8px;font-size:11.5px;color:#8a857c;display:flex;flex-wrap:wrap;gap:2px 12px}.cal-stamp-all{flex-basis:100%;display:flex;flex-direction:column;gap:1px}.linkish{background:none;border:0;padding:0 0 0 2px;color:#2a64c9;font-size:11.5px;text-decoration:underline;cursor:pointer}
 .cl-only{margin-top:6px;font-size:14px;font-weight:700;background:#eef4ff;border:1px solid #c6d8ff;border-radius:10px;padding:6px 10px;line-height:1.5}
@@ -1124,13 +1125,40 @@ const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"m
   "event-new":"events","event-edit":"events","event-del":"events","ticket-edit":"events","ticket-new":"events","ticket-types":"events","seed-events":"events","seed-import":"events",
   "support-new":"events+","support-del":"events+","roles-edit":"events+","role-assign":"events+","role-toggle":"events+","plan-edit":"events+","checks-edit":"events+",
   "ranking-edit":"info","manual-new":"info","lk-add":"info","cl-date":"info","cl-task":"info","cl-ppl":"info","cl-auto":"info","cl-rsvp":"info","cl-done":"info","cl-tools":"info","cl-edit":"info","cl-mv":"info","cl-sort":"info","cl-tdone":"info","lk-move":"info","lk-edit":"info","lk-reset":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
-  "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids","mcode-resend":"ids"};
+  "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids","mcode-group":"ids","mcode-resend":"ids"};
 function actOk(act){ const p = ACT_PERM[act]; if(!p) return true; if(p==="events+") return can("events") || state.isLeader; if(p==="records") return can("records"); return can(p); }
 function applyPerms(root){ if(state.isOwner) return; (root||document).querySelectorAll("[data-act]").forEach(el=>{ if(ACT_PERM[el.dataset.act] && !actOk(el.dataset.act)) el.hidden = true; }); }
 const permChips = keys => keys.length ? keys.map(k=>{ const p = PERMS.find(x=>x[0]===k); return `<span class="perm-chip">${p?p[1]:k}</span>`; }).join("") : `<span class="perm-chip none">権限なし（見るだけ）</span>`;
 function permChecks(sel){ return `<div class="perm-list">${PERMS.map(([k,t,d])=>`<label class="perm-row"><input type="checkbox" value="${k}" ${sel.includes(k)?"checked":""}><span><b>${t}</b><small>${d}</small></span></label>`).join("")}</div>`; }
 const readChecks = root => [...root.querySelectorAll(".perm-list input:checked")].map(i=>i.value);
 const defaultPerms = m => PERM_KEYS.filter(k=>k!=="ids" || (m && catOf(m)==="会長"));
+const MCODE_GROUPS = ["会長","トレーナー","プロ選手","練習生","スタッフ","一般"];
+/* 役割ごとに、まとめて同じ権限にする */
+function groupPermSheet(g, pre){
+  const list = state.managerCodes.filter(c=>g==="その他" ? !MCODE_GROUPS.includes(c.role||"会長") : (c.role||"会長")===g);
+  if(!list.length) return;
+  const cnt = {}; list.forEach(c=>{ const k = JSON.stringify([...permsOf(c)].sort()); cnt[k] = (cnt[k]||0)+1; });
+  const cur = pre || JSON.parse(Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0]);
+  const who = list.map(c=>esc(c.label||fmtCode(c.id))).join("・");
+  openSheet(`<h3>🔑 「${esc(g)}」の権限をまとめて変更</h3><div class="sub" style="margin-top:0">${list.length}人：${who}</div>
+    <p class="note">✅を付けた操作ができるようになります。保存すると、<b>この${list.length}人全員</b>が同じ権限になります。${Object.keys(cnt).length>1?"<br>⚠️ いまは人によって権限が違います（いちばん多い組み合わせを表示しています）。":""}</p>
+    ${permChecks(cur)}<div class="err" id="gpErr"></div>
+    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="gpSave">保存</button></div>`);
+  $("#gpSave").addEventListener("click", ()=>{
+    const sel = readChecks($("#sheet"));
+    openSheet(`<h3>「${esc(g)}」${list.length}人をこの権限にしますか？</h3><div class="sub" style="margin-top:0">${who}</div>
+      <div style="margin:10px 0 14px">${permChips(sel) || "見るだけ"}</div>
+      <p class="note">このIDを使っているスマホは、次にアプリを開いたときから新しい権限になります。</p>
+      <div class="err" id="gpErr2"></div>
+      <div class="row"><button class="btn" id="gpBack">戻る</button><span class="grow"></span><button class="btn primary" id="gpOk">OK</button></div>`);
+    $("#gpBack").addEventListener("click", ()=>groupPermSheet(g, sel));
+    $("#gpOk").addEventListener("click", async ()=>{
+      $("#gpOk").disabled = true;
+      try{ const b = writeBatch(db); list.forEach(c=>b.update(doc(db,"managerCodes",c.id), {perms: sel})); await b.commit(); closeSheet(); toast(`${list.length}人の権限を保存しました`); }
+      catch(e){ $("#gpOk").disabled = false; $("#gpErr2").textContent = errMsg(e); }
+    });
+  });
+}
 function permSheet(c){
   const cur = permsOf(c);
   openSheet(`<h3>🔑 権限を決める</h3><div class="sub" style="margin-top:0"><b style="font-family:ui-monospace,Menlo,monospace">${esc(fmtCode(c.id))}</b>　${esc(c.label||"")}</div>
@@ -3877,10 +3905,15 @@ function managerSection(){
   let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">🔑 IDと権限</h3><p class="note" style="margin-top:0">会長・トレーナー・選手など、一人ずつ専用のIDを作り、<b>✅で権限を決められます</b>。一般会員・学生など一般の人のIDは、<b>イベントの出欠回答（自分の分）</b>だけができます。「権限」ボタンで後から変更もできます。IDを削除すると、すぐに権限がなくなります。</p>`;
   h += `<div class="card perm-card admin"><div class="row"><div class="grow"><div class="perm-id">👑 管理者</div><div class="sub">${state.isOwner?"あなた（Googleアカウントでログイン）":"ジムのオーナー（Googleアカウント）"}</div></div><span class="perm-fixed">変更できません</span></div>
     <div class="perm-chips">${permChips(PERM_KEYS)}<span class="perm-chip">🔐 合言葉・リーダーIDの管理</span></div></div>`;
-  h += state.managerCodes.length ? `<div class="list">${state.managerCodes.map(c=>{ const n=state.managerDevices.filter(d=>d.code===c.id).length;
+  const card = c=>{ const n=state.managerDevices.filter(d=>d.code===c.id).length;
     return `<div class="card perm-card"><div class="row"><div class="grow"><div class="perm-id">${esc(fmtCode(c.id))}</div><div class="sub">${c.role?`<b>${esc(c.role)}</b> `:""}${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div>
       <button class="btn sm" data-act="mcode-resend" data-id="${esc(c.id)}">📤 再送</button>${c.role==="一般"?"":`<button class="btn sm" data-act="mcode-perm" data-id="${esc(c.id)}">権限</button>`}<button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div>
-      <div class="perm-chips">${c.role==="一般" ? GEN_CHIP : permChips(permsOf(c))}</div></div>`; }).join("")}</div>` : `<div class="empty">まだIDはありません。</div>`;
+      <div class="perm-chips">${c.role==="一般" ? GEN_CHIP : permChips(permsOf(c))}</div></div>`; };
+  /* 所属者の項目（役割）ごとにまとめる。役割の中は所属者の並び順 */
+  const gs = MCODE_GROUPS.map(g=>({g, list: state.managerCodes.filter(c=>(c.role||"会長")===g).sort((a,b)=>roleOrd(a.memberId)-roleOrd(b.memberId))}));
+  const other = state.managerCodes.filter(c=>!MCODE_GROUPS.includes(c.role||"会長"));
+  if(other.length) gs.push({g:"その他", list: other});
+  h += state.managerCodes.length ? gs.filter(x=>x.list.length).map(({g,list})=>`<div class="mg-grp"><div class="mg-h"><span class="mg-t">${esc(g)}</span><span class="mg-n">${list.length}人</span><span class="grow"></span>${g==="一般"?`<span class="sub" style="margin:0;font-size:12px">出欠の回答だけ（変更なし）</span>`:`<button class="btn sm" data-act="mcode-group" data-g="${esc(g)}">🔑 まとめて権限を変更</button>`}</div><div class="list">${list.map(card).join("")}</div></div>`).join("") : `<div class="empty">まだIDはありません。</div>`;
   h += `<div style="margin-top:10px"><button class="btn primary" data-act="mcode-new">＋ 専用IDを作る</button></div>`;
   h += `<div class="perm-legend"><b>そのほかの入り方</b><span>👥 リーダーID（試合予定→サポート）：見る＋サポートメンバーの編集</span><span>👀 閲覧用の合言葉：見る・登録申請・出欠回答・採点</span></div>`;
   return h;
@@ -4329,6 +4362,7 @@ document.addEventListener("click", async e=>{
     case "inv-howto-img": howtoPreload(); if(_howtoFiles) shareHowtoOnly(); else { toast("画像を読み込み中です。もう一度押してください"); } break;
     case "inv-copy": { const v = $("#invText").value; try{ await navigator.clipboard.writeText(v); toast("コピーしました。LINEなどに貼り付けてください"); }catch(e){ const ta=$("#invText"); ta.removeAttribute("readonly"); ta.select(); document.execCommand("copy"); ta.setAttribute("readonly",""); toast("コピーしました"); } break; }
     case "mcode-new": mcodeForm(); break;
+    case "mcode-group": groupPermSheet(t.dataset.g); break;
     case "mcode-perm": { const c = state.managerCodes.find(x=>x.id===id); if(c) permSheet(c); break; }
     case "mcode-old": { const code = makeCode();
       try{ await setDoc(doc(db,"managerCodes",code), {label:"会長", createdAt: serverTimestamp()});
@@ -4530,11 +4564,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=71"></script>
+<script src="i18n.js?v=72"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261225-4";
+  const APP_VER = "20261225-5";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
