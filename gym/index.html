@@ -162,7 +162,7 @@ p.lead{color:var(--muted);font-size:13px;margin:0 0 14px}
 .rsvp-h{font-weight:900;font-size:13px;color:#1f7a4d}
 .rsvp-sum{display:flex;gap:14px;font-size:13px;margin:4px 0}
 .rsvp-me{display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:#f3f8f4;border-radius:10px;padding:8px;margin:6px 0}
-.rsvp-me .rm-h{flex-basis:100%;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:15px}.rsvp-me .rm-who{margin-left:auto;background:none;border:0;color:#2a64c9;font-size:12.5px;text-decoration:underline;padding:2px 0;cursor:pointer}.rsvp-me .rm-st{flex-basis:100%;font-size:13px;color:#6b665c;background:#fff;border-radius:8px;padding:6px 10px;border:1px dashed #cfd8d0}.rsvp-me .rm-st.done{border:1.5px solid var(--c);color:#333}.rsvp-me .rm-st b{color:var(--c);font-size:15px}.rsvp-me .rm-st small{display:block;font-size:11px;color:#8a857c}.rsvp-me .rm-bts{flex-basis:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.rsvp-me .rm-b{font-size:15px;font-weight:800;padding:10px 4px;border:2px solid var(--line);background:#fff;color:var(--c)}.rsvp-me .rm-bts .rm-b.on{background:var(--c);border-color:var(--c);color:#fff}
+.rsvp-me .rm-h{flex-basis:100%;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:15px}.rsvp-me .nw{display:inline-block;white-space:nowrap}.rsvp-me .rm-who{margin-left:auto;background:none;border:0;color:#2a64c9;font-size:12.5px;text-decoration:underline;padding:2px 0;cursor:pointer}.rsvp-me .rm-st{flex-basis:100%;font-size:13px;color:#6b665c;background:#fff;border-radius:8px;padding:6px 10px;border:1px dashed #cfd8d0}.rsvp-me .rm-st.done{border:1.5px solid var(--c);color:#333}.rsvp-me .rm-st b{color:var(--c);font-size:15px}.rsvp-me .rm-st small{display:block;font-size:11px;color:#8a857c}.rsvp-me .rm-bts{flex-basis:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.rsvp-me .rm-b{font-size:15px;font-weight:800;padding:10px 4px;border:2px solid var(--line);background:#fff;color:var(--c)}.rsvp-me .rm-bts .rm-b.on{background:var(--c);border-color:var(--c);color:#fff}
 .rsvp-me>.sub{flex-basis:100%;margin-bottom:2px!important}
 .rsvp-me .btn.on{background:#141414;color:#fff;border-color:#141414}
 .rsvp-list{display:flex;gap:8px;align-items:flex-start;margin-top:6px}.rsvp-k{flex:none;font-size:12px;font-weight:800;width:56px;padding-top:4px}
@@ -2707,9 +2707,10 @@ function calEventCard(c){
   B.rsvp = "";
   if(c.rsvp){
     B.rsvp = `<div class="rsvp"><div class="rsvp-h">📮 出欠${c.deadline?`<span class="sub" style="margin:0 0 0 6px">回答期限 ${esc(fmtDate(c.deadline))}${closed?"（締切済み）":""}</span>`:""}</div>${rsvpSummary(c)}
-      <div class="rsvp-me">${meM?`<div class="rm-h">✍️ <b>${nameHtml(meM)} さん</b>の回答${state.isGeneral?"":`<button type="button" class="rm-who" data-act="rsvp-who">👤 回答する人を変える</button>`}</div>
-        <div class="rm-st ${mine?.ans?"done":""}" style="${mine?.ans?`--c:${(RSVP.find(r=>r[0]===mine.ans)||[])[2]}`:""}">${mine?.ans?`いまの回答：<b>${esc((RSVP.find(r=>r[0]===mine.ans)||[,mine.ans])[1])}</b><small>押し直すと変えられます（同じボタンでとりけし）</small>`:closed?"回答期限が過ぎました":"まだ回答していません。下から選んでください 👇"}</div>
-        <div class="rm-bts">${RSVP.map(([k,l,col])=>`<button class="btn rm-b ${mine?.ans===k?"on":""}" style="--c:${col}" data-act="rsvp" data-id="${c.id}" data-v="${k}" ${closed&&!state.isAdmin?"disabled":""}>${l}</button>`).join("")}</div>`
+      <div class="rsvp-me">${meM?`${mine?.ans?`<div class="rm-st done" style="--c:${(RSVP.find(r=>r[0]===mine.ans)||[])[2]}"><span class="nw">✍️ ${nameHtml(meM)} さんの回答：</span><b class="nw">${esc((RSVP.find(r=>r[0]===mine.ans)||[,mine.ans])[1])}</b><small>押し直すと変えられます（同じボタンでとりけし）</small></div>`
+          : `<div class="rm-st">${closed?"回答期限が過ぎました":`<span class="nw">まだ回答していません。</span><span class="nw">下から選んでください 👇</span>`}</div>`}
+        <div class="rm-bts">${RSVP.map(([k,l,col])=>`<button class="btn rm-b ${mine?.ans===k?"on":""}" style="--c:${col}" data-act="rsvp" data-id="${c.id}" data-v="${k}" ${closed&&!state.isAdmin?"disabled":""}>${l}</button>`).join("")}</div>
+        ${state.isGeneral?"":`<button type="button" class="rm-who" data-act="rsvp-who">👤 回答する人を変える</button>`}`
         : `<span style="font-weight:700">回答する人を選んでください</span><span class="grow"></span><button class="btn sm primary" data-act="rsvp-who">👤 選ぶ</button>`}</div>
       ${RSVP.map(([k,l])=>{ const ids = byRole(rs.filter(r=>r.ans===k).map(r=>r.memberId)); return ids.length?`<div class="rsvp-list"><span class="rsvp-k">${l}</span><div class="tags">${ids.map(mchip).join("")}</div></div>`:""; }).join("")}</div>`;
   }
@@ -4517,11 +4518,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=69"></script>
+<script src="i18n.js?v=70"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261225-2";
+  const APP_VER = "20261225-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
