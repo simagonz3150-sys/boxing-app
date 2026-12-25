@@ -652,6 +652,8 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 代わりに回答する人を選んでください|Choose who to answer for|请选择代为回答的人|대신 회답할 사람을 고르세요
 🔑 まとめて権限を変更|🔑 Change all at once|🔑 批量更改权限|🔑 한꺼번에 권한 변경
 出欠の回答だけ（変更なし）|Attendance answers only (fixed)|只能回答出缺勤（不可更改）|출결 회답만(변경 없음)
+🗳 イベント出欠投票のみ|🗳 Event attendance voting only|🗳 仅限活动出缺勤投票|🗳 이벤트 출결 투표만
+見る・自分の出欠の回答だけ。ほかの操作はできません（✅を付けると下の権限は外れます）|View and answer own attendance only. Nothing else (ticking clears the permissions below)|只能查看和回答自己的出缺勤，不能做其他操作（勾选后下方权限会取消）|보기와 자기 출결 회답만. 다른 조작은 불가(✅하면 아래 권한이 해제됩니다)
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다
