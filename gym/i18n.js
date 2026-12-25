@@ -645,6 +645,11 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 さんの回答：|'s answer: |的回答：|의 회답: 
 まだ回答していません。|Not answered yet.|还没有回答。|아직 회답하지 않았습니다.
 下から選んでください 👇|Choose below 👇|请从下面选择 👇|아래에서 고르세요 👇
+🔑 専用IDでログインしてください|🔑 Please log in with your ID|🔑 请用专用ID登录|🔑 전용 ID로 로그인하세요
+🔑 回答するには|🔑 To answer,|🔑 要回答，|🔑 회답하려면
+専用IDを持っていない人は、会長に聞いてください。|If you don't have an ID, ask the chairman.|没有专用ID的人请问会长。|전용 ID가 없는 사람은 회장에게 물어보세요.
+👤 回答する人を変える（管理者の代理回答）|👤 Change who answers (admin proxy)|👤 更换回答的人（管理员代答）|👤 회답할 사람 바꾸기(관리자 대리)
+代わりに回答する人を選んでください|Choose who to answer for|请选择代为回答的人|대신 회답할 사람을 고르세요
 写真全体を見る|See full photo|查看整张照片|사진 전체 보기
 顔のアップに戻す|Back to face close-up|返回脸部特写|얼굴 확대로 돌아가기
 どこかをタップすると閉じます|Tap anywhere to close|点击任意处关闭|아무 곳이나 탭하면 닫힙니다

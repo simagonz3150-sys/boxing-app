@@ -2693,8 +2693,17 @@ function bindReqForm(){
     $("#rqSend").disabled = false; $("#rqSend").textContent = "管理者に送る";
   });
 }
+/* 出欠の回答は、自分の専用IDでログインした人だけ（管理者は代わりに回答できる） */
+const rsvpMe = () => state.isOwner ? scorerId() : (state.isManager && state.managerMemberId ? state.managerMemberId : "");
+function rsvpLoginSheet(){
+  const noLink = state.isManager && !state.managerMemberId;
+  openSheet(`<h3>🔑 専用IDでログインしてください</h3>
+    <p style="font-size:15px;line-height:1.7;margin:6px 0 12px">${noLink?`このIDには、まだ所属者がひも付いていません。<br>会長に「IDに自分をひも付けてほしい」と伝えてください。`:`出欠の回答は、<b>自分の専用ID</b>でログインした人だけができます。<br>「所属者」のいちばん上、または下の<b>「🔑 専用IDでログイン」</b>から入ってください。`}</p>
+    ${noLink?"":`<p class="note" style="margin:0 0 12px">専用IDを持っていない人は、会長に聞いてください。</p>`}
+    <div class="row"><button class="btn" data-act="close">閉じる</button><span class="grow"></span>${noLink?"":`<button class="btn primary" data-act="id-login">🔑 専用IDでログイン</button>`}</div>`);
+}
 function calEventCard(c){
-  const rs = rsvpOf(c), me = scorerId(), mine = rs.find(r=>r.memberId===me), meM = state.members.find(m=>m.id===me);
+  const rs = rsvpOf(c), me = rsvpMe(), mine = rs.find(r=>r.memberId===me), meM = state.members.find(m=>m.id===me);
   const closed = c.rsvp && c.deadline && c.deadline < ymd(new Date());
   let h = `<div class="card cal-item" style="border-left:5px solid #1f7a4d"><div class="ci-type" style="color:#1f7a4d">🎉 ${esc(c.label||"イベント")}${c.time?`<span class="ci-time">${esc(c.time)} 開始</span>`:""}</div>
     ${c.title&&c.title!==c.label?`<div style="font-weight:900">${esc(c.title)}</div>`:""}
@@ -2710,8 +2719,10 @@ function calEventCard(c){
       <div class="rsvp-me">${meM?`${mine?.ans?`<div class="rm-st done" style="--c:${(RSVP.find(r=>r[0]===mine.ans)||[])[2]}"><span class="nw">✍️ ${nameHtml(meM)} さんの回答：</span><b class="nw">${esc((RSVP.find(r=>r[0]===mine.ans)||[,mine.ans])[1])}</b><small>押し直すと変えられます（同じボタンでとりけし）</small></div>`
           : `<div class="rm-st">${closed?"回答期限が過ぎました":`<span class="nw">まだ回答していません。</span><span class="nw">下から選んでください 👇</span>`}</div>`}
         <div class="rm-bts">${RSVP.map(([k,l,col])=>`<button class="btn rm-b ${mine?.ans===k?"on":""}" style="--c:${col}" data-act="rsvp" data-id="${c.id}" data-v="${k}" ${closed&&!state.isAdmin?"disabled":""}>${l}</button>`).join("")}</div>
-        ${state.isGeneral?"":`<button type="button" class="rm-who" data-act="rsvp-who">👤 回答する人を変える</button>`}`
-        : `<span style="font-weight:700">回答する人を選んでください</span><span class="grow"></span><button class="btn sm primary" data-act="rsvp-who">👤 選ぶ</button>`}</div>
+        ${state.isOwner?`<button type="button" class="rm-who" data-act="rsvp-who">👤 回答する人を変える（管理者の代理回答）</button>`:""}`
+        : state.isOwner ? `<span style="font-weight:700">代わりに回答する人を選んでください</span><span class="grow"></span><button class="btn sm primary" data-act="rsvp-who">👤 選ぶ</button>`
+        : `<div class="rm-st"><span class="nw">🔑 回答するには</span><span class="nw">自分の<b>専用ID</b>でログインしてください</span></div>
+          <div class="rm-bts">${RSVP.map(([k,l,col])=>`<button class="btn rm-b" style="--c:${col}" data-act="rsvp-login">${l}</button>`).join("")}</div>`}</div>
       ${RSVP.map(([k,l])=>{ const ids = byRole(rs.filter(r=>r.ans===k).map(r=>r.memberId)); return ids.length?`<div class="rsvp-list"><span class="rsvp-k">${l}</span><div class="tags">${ids.map(mchip).join("")}</div></div>`:""; }).join("")}</div>`;
   }
   h += setVal("calOrder").map(k=>B[k]||"").join("");
@@ -2719,12 +2730,12 @@ function calEventCard(c){
   return h;
 }
 async function saveRsvp(calId, ans){
-  const me = needMe("回答する人を選ぶ（自分）"); if(!me) return;
+  const me = state.isOwner ? needMe("代わりに回答する人を選ぶ") : rsvpMe(); if(!me){ if(!state.isOwner) rsvpLoginSheet(); return; }
   const id = `${calId}__${me}`; const cur = (state.rsvp||[]).find(r=>r.id===id);
   const v = cur && cur.ans===ans ? "" : ans;
   state.rsvp = (state.rsvp||[]).filter(r=>r.id!==id).concat(v?[{id, calId, memberId:me, ans:v}]:[]); render();
   try{ await setDoc(doc(db,"rsvp",id), {calId, memberId: me, ans: v, at: serverTimestamp()}); toast(v?`「${v}」で回答しました`:"回答を取り消しました"); }
-  catch(err){ if(err?.code==="permission-denied"){ try{ localStorage.removeItem(pinOkKey(me)); }catch(e){} toast("もう一度、本人の合言葉を入れてください"); scorerSheet("回答する人を選ぶ（自分）"); } else toast("保存できませんでした："+errMsg(err)); }
+  catch(err){ state.rsvp = (state.rsvp||[]).filter(r=>r.id!==id).concat(cur?[cur]:[]); render(); if(err?.code==="permission-denied") rsvpLoginSheet(); else toast("保存できませんでした："+errMsg(err)); }
 }
 /* ===== 予定を送る（会長・トレーナー・プロ選手だけ） ===== */
 const canShareCal = () => state.isOwner || ["会長","トレーナー","プロ選手"].includes(state.isManager ? (state.managerRole||"会長") : "");
@@ -4312,7 +4323,7 @@ document.addEventListener("click", async e=>{
     case "vcode-new": vcodeForm(); break;
     case "inv-share": { const v = $("#invText").value; if(navigator.share){ try{ await navigator.share({text:v}); }catch(e){} } else { try{ await navigator.clipboard.writeText(v); toast("この端末では共有が使えないのでコピーしました"); }catch(e){} } break; }
     case "inv-lang": state.inviteLang = t.dataset.k; render(); break;
-    case "id-login": $("#mgrBtn").click(); break;
+    case "id-login": closeSheet(); $("#mgrBtn").click(); break;
     case "inv-howto": e.preventDefault(); sendWithHowto($("#invText").value); break;
     case "mcode-resend": { const c = state.managerCodes.find(x=>x.id===id); if(c) idDoneSheet(c.id, c.label||"", permsOf(c), c.role==="一般", true); break; }
     case "inv-howto-img": howtoPreload(); if(_howtoFiles) shareHowtoOnly(); else { toast("画像を読み込み中です。もう一度押してください"); } break;
@@ -4338,7 +4349,8 @@ document.addEventListener("click", async e=>{
     case "open-scores": state.scoresEventId = id; state.scoresKey = t.dataset.k || ""; state.tab="scores"; render(); window.scrollTo(0,0); break;
     case "sc-pick-scorer": scorerSheet(); break;
     case "rsvp": saveRsvp(id, t.dataset.v); break;
-    case "rsvp-who": scorerSheet("回答する人を選ぶ（自分）"); break;
+    case "rsvp-who": if(state.isOwner) scorerSheet("代わりに回答する人を選ぶ"); else rsvpLoginSheet(); break;
+    case "rsvp-login": rsvpLoginSheet(); break;
     case "sc-round": if(needMe("採点する人を選ぶ")) roundSheet(Number(t.dataset.r)); break;
     case "open-corner": state.cornerEventId=id; state.tab="corner"; render(); window.scrollTo(0,0); break;
     case "back-events": state.tab="events"; render(); window.scrollTo(0,0); break;
@@ -4518,11 +4530,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=70"></script>
+<script src="i18n.js?v=71"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261225-3";
+  const APP_VER = "20261225-4";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
