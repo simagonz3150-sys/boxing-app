@@ -774,7 +774,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><img class="blogo" src="apple-touch-icon.png?v=1" alt=""><h1>松田ジム</h1><span class="badge" id="adminBadge" hidden>管理者</span><span class="grow"></span><a class="hguide" href="guide.html?v=4">📘 使い方</a><a class="hguide kids" href="guide-kids.html?v=4">🔰 こども</a></div>
+    <div class="brand"><img class="blogo" src="apple-touch-icon.png?v=1" alt=""><h1>松田ジム</h1><span class="badge" id="adminBadge" hidden>管理者</span><span class="grow"></span><a class="hguide" href="guide.html?v=5">📘 使い方</a><a class="hguide kids" href="guide-kids.html?v=4">🔰 こども</a></div>
     <div class="langbar notranslate" translate="no"><span class="lg-ic">🌐</span><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="zh-CN">中文</button><button type="button" data-lang="ko">한국어</button><button type="button" class="hreload" id="hReload" aria-label="読み込み直す" title="読み込み直す">↻</button><button type="button" class="hreload" id="hSet" data-act="settings" aria-label="管理者の設定" title="管理者の設定" hidden>⚙️</button><button type="button" class="hguide hreq" data-tab="req" hidden>💌 要望<span class="dot" id="hReqDot" hidden></span></button></div>
     <nav class="tabs" id="tabs"></nav>
   </div>
@@ -903,7 +903,7 @@ function ageOf(m){
   return m.age || "";
 }
 
-const state = { tab:"calendar", members:[], events:[], pending:[], manual:null, ranking:null, isAdmin:false, isOwner:false, isManager:false, managerCodes:[], managerDevices:[], isLeader:false, access:"checking", viewCodes:[], viewerDevices:[], support:[], leaderCodes:[], leaderDevices:[], ready:{members:false,events:false,support:false,cal:false}, cal:[], calMonth:null, calDay:null };
+const state = { tab:"calendar", members:[], events:[], pending:[], manual:null, ranking:null, isAdmin:false, isOwner:false, isManager:false, managerCodes:[], managerDevices:[], access:"checking", viewCodes:[], viewerDevices:[], support:[], ready:{members:false,events:false,support:false,cal:false}, cal:[], calMonth:null, calDay:null };
 const DEFAULT_BOUT_ROLES = ["タイムキーパー","水バケツ準備","救急箱を運ぶ","水バケツを運ぶ"];
 const DEFAULT_COMMON_ROLES = ["会場設営、片付け"];
 const leaderLabel = () => state.leaderLabel || "リーダー";
@@ -920,7 +920,7 @@ function boutsOf(e){
     return { key: "b:"+fighter, label: p.length>=2 ? p[0] : "", fighter, detail: p.slice(2).join(" ") };
   });
 }
-let unsubCodes = null, unsubLeaders = null, unsubVCodes = null, unsubViewers = null, unsubMCodes = null, unsubManagers = null;
+let unsubVCodes = null, unsubViewers = null, unsubMCodes = null, unsubManagers = null;
 let unsubPending = null, unsubScores = null, unsubEmg = null;
 
 /* ---------- helpers ---------- */
@@ -1046,10 +1046,10 @@ document.getElementById("hReload")?.addEventListener("click", reloadData);
 onAuthStateChanged(auth, async user=>{
   state.isOwner = !!user && user.uid === ADMIN_UID;
   if(user && !state.isOwner && !user.isAnonymous){ signOut(auth); toast("このアカウントは管理者ではありません"); }
-  state.isLeader = false; state.isManager = false; let viewer = false;
+  state.isManager = false; let viewer = false;
   if(user && user.isAnonymous){
-    try{ const d = await getDoc(doc(db,"leaders",user.uid)); state.isLeader = d.exists(); }catch(e){ state.isLeader = false; }
-    try{ const d = await getDoc(doc(db,"viewers",user.uid)); viewer = d.exists(); }catch(e){ viewer = false; }
+    try{ const d = await getDoc(doc(db,"leaders",user.uid)); viewer = d.exists(); }catch(e){}
+    try{ const d = await getDoc(doc(db,"viewers",user.uid)); viewer = viewer || d.exists(); }catch(e){}
     try{ const d = await getDoc(doc(db,"managers",user.uid)); state.isManager = d.exists();
       if(d.exists()){ try{ const c = await getDoc(doc(db,"managerCodes",d.data().code)); state.managerRole = c.exists() ? (c.data().role||"会長") : "会長"; state.mperms = c.exists() ? c.data().perms : undefined; state.myCode = d.data().code; state.managerMemberId = c.exists() ? (c.data().memberId||"") : ""; state.managerLabel = c.exists() ? (c.data().label||"") : ""; }catch(e){ state.managerRole = "会長"; } } }catch(e){ state.isManager = false; }
   }
@@ -1057,8 +1057,8 @@ onAuthStateChanged(auth, async user=>{
   state.isAdmin = state.isOwner || (state.isManager && !state.isGeneral);
   state.isChief = state.isManager && can("ids");
   state.canIds = state.isOwner || can("ids");
-  state.access = (state.isAdmin || state.isGeneral || state.isLeader) ? "ok" : "gate";
-  state.wasViewer = viewer;   // 前に合言葉で入っていた端末（入口に案内を出す）
+  state.access = (state.isAdmin || state.isGeneral) ? "ok" : "gate";
+  state.wasViewer = viewer;   // 前に合言葉・リーダーIDで入っていた端末（入口に案内を出す）
   if(state.access==="ok"){ startData(); gateStop(); } else { stopData(); gateWatch(user); }
   if(state.canIds && !unsubMCodes){
     unsubMCodes = onSnapshot(collection(db,"managerCodes"), snap=>{ state.managerCodes = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
@@ -1080,11 +1080,6 @@ onAuthStateChanged(auth, async user=>{
     unsubViewers = onSnapshot(collection(db,"viewers"), snap=>{ state.viewerDevices = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
   }
   if(!state.isOwner && unsubVCodes){ unsubVCodes(); unsubViewers(); unsubVCodes=unsubViewers=null; state.viewCodes=[]; state.viewerDevices=[]; }
-  if(state.isOwner && !unsubCodes){
-    unsubCodes = onSnapshot(collection(db,"leaderCodes"), snap=>{ state.leaderCodes = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0)); render(); }, ()=>{});
-    unsubLeaders = onSnapshot(collection(db,"leaders"), snap=>{ state.leaderDevices = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
-  }
-  if(!state.isOwner && unsubCodes){ unsubCodes(); unsubLeaders(); unsubCodes=unsubLeaders=null; state.leaderCodes=[]; state.leaderDevices=[]; }
   $("#adminBadge").hidden = !(state.isAdmin || state.isGeneral);
   $("#hSet").hidden = !state.isOwner;
   updateBadge();
@@ -1148,7 +1143,7 @@ const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"m
   "support-new":"events+","support-del":"events+","roles-edit":"events+","role-assign":"events+","role-toggle":"events+","plan-edit":"events+","checks-edit":"events+",
   "ranking-edit":"info","manual-new":"info","lk-add":"info","cl-date":"info","cl-task":"info","cl-ppl":"info","cl-auto":"info","cl-rsvp":"info","cl-done":"info","cl-tools":"info","cl-edit":"info","cl-mv":"info","cl-sort":"info","cl-tdone":"info","lk-move":"info","lk-edit":"info","lk-reset":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
   "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids","mcode-group":"ids","pending-link":"ids","mcode-resend":"ids"};
-function actOk(act){ const p = ACT_PERM[act]; if(!p) return true; if(p==="events+") return can("events") || state.isLeader; if(p==="records") return can("records"); return can(p); }
+function actOk(act){ const p = ACT_PERM[act]; if(!p) return true; if(p==="events+") return can("events"); if(p==="records") return can("records"); return can(p); }
 function applyPerms(root){ if(state.isOwner) return; (root||document).querySelectorAll("[data-act]").forEach(el=>{ if(ACT_PERM[el.dataset.act] && !actOk(el.dataset.act)) el.hidden = true; }); }
 const permChips = keys => keys.length ? keys.map(k=>{ const p = PERMS.find(x=>x[0]===k); return `<span class="perm-chip">${p?p[1]:k}</span>`; }).join("") : `<span class="perm-chip on">🗳 イベント出欠投票のみ</span>`;
 const permDet = items => `<details class="perm-det"><summary>▼ 詳しく見る</summary><ul>${items.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`;
@@ -1276,7 +1271,7 @@ function renderGate(v){
   const p = state.myPending, key = p ? (p.rejected?"rej":"wait") : "in"+(state.gateId||state.wasViewer?"1":"0");
   if(v.querySelector(`.gate[data-k="${key}"]`)) return;   // 入力中の文字を消さない
   const logo = `<img src="apple-touch-icon.png" alt="" class="gate-logo"><h2>MBGアプリ</h2>`;
-  const foot = `<a class="gate-lk" href="guide.html?v=4">📘 使い方マニュアル</a><a class="gate-lk" href="guide-kids.html?v=4">🔰 小学生・中学生用のつかいかた</a>`;
+  const foot = `<a class="gate-lk" href="guide.html?v=5">📘 使い方マニュアル</a><a class="gate-lk" href="guide-kids.html?v=4">🔰 小学生・中学生用のつかいかた</a>`;
   if(p && !p.rejected){
     v.innerHTML = `<div class="gate" data-k="${key}"><div class="gate-big">⏳</div><h2>承認を待っています</h2><p><b>${esc(`${p.sei} ${p.mei||""}`.trim())}</b> さん<br>会長・トレーナーが確認します</p>
       <div class="card gate-c">🔒 承認されるまで、名前・写真・予定などは<b>何も見られません</b>。</div><div class="card gate-c">承認されると、<b>このスマホは自動で開きます</b>。IDの入力はいりません。</div>
@@ -1289,7 +1284,7 @@ function renderGate(v){
       <button class="btn gate-b" id="gShowId">🔑 専用IDでログイン<small>IDを持っている人</small></button>${foot}</div>`;
   } else if(key==="in1"){
     v.innerHTML = `<div class="gate" data-k="${key}">${logo}
-      ${state.wasViewer?`<div class="card gate-c gate-n"><b>🔔 入り方が変わりました</b><br>合言葉は使えなくなりました。<b>自分の専用ID</b>を入れてください。</div>`:`<p>会長・トレーナーから受け取った<b>専用ID</b>を入れてください。</p>`}
+      ${state.wasViewer?`<div class="card gate-c gate-n"><b>🔔 入り方が変わりました</b><br>合言葉・リーダーIDは使えなくなりました。<b>自分の専用ID</b>を入れてください。</div>`:`<p>会長・トレーナーから受け取った<b>専用ID</b>を入れてください。</p>`}
       <input id="gCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="専用ID" aria-label="専用ID"><div class="err" id="gErr"></div>
       <button class="btn primary gate-b" id="gGo">🔑 ログイン</button><p>一度入れれば、次からは入力不要です。</p>
       <button class="btn gate-b" id="gApply">📝 初めての人は申請する</button><p>IDがわからない時は<br>会長・トレーナーに聞いてください</p>${foot}</div>`;
@@ -1365,7 +1360,7 @@ function render(){
     v.innerHTML = viewCorner();
   } else if(state.tab==="support"){
     v.innerHTML = viewSupport();
-    if(state.isAdmin||state.isLeader){ fab.hidden=false; fab.textContent="＋ メンバーを追加"; fab.dataset.act="support-new"; }
+    if(canEditSupport()){ fab.hidden=false; fab.textContent="＋ メンバーを追加"; fab.dataset.act="support-new"; }
   }
   placeAddButton(v, fab);
   drawCalZoom();
@@ -1864,7 +1859,7 @@ function viewMembers(){
   const f = state.memberFilter || "すべて";
   const shown = sortByMode(f==="すべて" ? state.members : state.members.filter(m=>catOf(m)===f), state.memberSort);
   let h = `<h2 class="sec">所属者</h2><p class="lead">${state.members.length}人</p>`;
-  if(!state.isOwner && !state.isManager && !state.isLeader) h += `<div class="idlogin"><span>🔑 <b>専用IDをもらった人</b>は、ここからログインできます</span><button type="button" class="btn primary" data-act="id-login">🔑 専用IDでログイン</button></div>`;
+  if(!state.isOwner && !state.isManager) h += `<div class="idlogin"><span>🔑 <b>専用IDをもらった人</b>は、ここからログインできます</span><button type="button" class="btn primary" data-act="id-login">🔑 専用IDでログイン</button></div>`;
   h += `<div class="chips">${["すべて",...CATEGORIES].map(c=>{ const n = c==="すべて"?state.members.length:state.members.filter(m=>catOf(m)===c).length;
     return `<button class="chip ${c===f?"on":""}" data-act="filter" data-cat="${esc(c)}">${esc(c)}<span>${n}</span></button>`; }).join("")}</div>`;
   { const isDef = state.memberSort===msortDefault();
@@ -1927,7 +1922,7 @@ function viewEvents(){
 }
 
 const fmtCode = c => c.length===8 ? c.slice(0,4)+"-"+c.slice(4) : c;
-const canEditSupport = () => state.isAdmin || state.isLeader;
+const canEditSupport = () => can("events");
 /* チケット：試合ごとに events/{id}.tickets と ticketTypes に保存（編集は管理者） */
 const DEFAULT_TICKET_TYPES = {
   "2026-12-13|SOUL FIGHTING": [{name:"VIP",price:22000},{name:"RSS",price:16500},{name:"アリーナ",price:11000}],
@@ -2247,7 +2242,7 @@ function viewSupport(){
   const ev = state.events.find(e=>e.id===state.supportEventId);
   const list = evSupport(state.supportEventId);
   let h = `<div style="margin-top:14px"><button class="btn sm" data-act="back-events">← 試合予定</button></div>
-    <div class="row" style="margin-top:12px"><h2 class="sec" style="margin:0">サポートメンバー</h2>${state.isLeader?`<span class="tag rank">編集権限あり</span>`:""}</div>
+    <div class="row" style="margin-top:12px"><h2 class="sec" style="margin:0">サポートメンバー</h2>${!state.isOwner && canEditSupport()?`<span class="tag rank">編集権限あり</span>`:""}</div>
     ${ev?`<div class="card" style="margin-top:8px;padding:10px 14px"><div style="font-weight:900">${esc(fmtDate(ev.date))}${ev.time?` ${esc(ev.time)}〜`:""}</div><div class="sub" style="margin-top:2px">${esc(ev.title||"試合")}${ev.venue?`・${esc(ev.venue)}`:""}</div></div>`:""}
     <p class="lead" style="margin-top:8px">${list.length}人${can?"・「選ぶ」から人を割り当てます":""}</p>`;
   if(!state.ready.support) return h + `<div class="loading">読み込み中…</div>`;
@@ -2291,17 +2286,6 @@ function viewSupport(){
     if(can) h += `<details class="more"><summary>メンバー一覧・外す（${list.length}人）</summary><div class="card" style="padding:8px 12px">${list.map(sm=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="grow">${chip(sm)}</span><button class="btn sm danger" data-act="support-del" data-id="${sm.id}">外す</button></div>`).join("")}</div></details>`;
   }
   if(can) h += `<div class="row" style="margin-top:12px"><button class="btn" data-act="checks-edit">確認項目を編集</button><button class="btn" data-act="roles-edit">役割の項目を編集</button></div>`;
-  if(state.isOwner){
-    h += `<h3 style="margin:26px 0 4px;font-size:16px;font-weight:900">リーダーID</h3><p class="note" style="margin-top:0">IDを知っている人は、そのスマホでIDを入れるとリーダーになり、サポートメンバーの追加・役割の割り当て・外すことができます。IDを削除すると、その人はすぐに操作できなくなります。</p>`;
-    h += state.leaderCodes.length ? `<div class="list">${state.leaderCodes.map(c=>{ const n = state.leaderDevices.filter(d=>d.code===c.id).length;
-      return `<div class="card"><div class="row"><div class="grow"><div style="font-size:20px;font-weight:900;letter-spacing:.08em;font-family:ui-monospace,Menlo,monospace">${esc(fmtCode(c.id))}</div><div class="sub">${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div>
-        <button class="btn sm danger" data-act="code-del" data-id="${esc(c.id)}">削除</button></div></div>`; }).join("")}</div>` : `<div class="empty">まだIDはありません。</div>`;
-    h += `<div style="margin-top:10px"><button class="btn primary" data-act="code-new">＋ リーダーIDを作る</button></div>`;
-  } else if(state.isLeader){
-    h += `<div style="text-align:center;margin-top:24px"><button class="btn sm" data-act="leader-quit">このスマホのリーダーをやめる</button></div>`;
-  } else {
-    h += `<div style="text-align:center;margin-top:24px"><button class="btn sm" data-act="leader-enter">リーダーIDを入力</button></div>`;
-  }
   return h;
 }
 function supportPicker(){
@@ -2451,42 +2435,8 @@ function checksForm(){
   });
   draw();
 }
-function leaderErr(e){
-  if(state.isLeader && (e?.code||"").includes("permission")) return "このリーダーIDは使えなくなっています。管理者に確認してください。";
-  return errMsg(e);
-}
+const leaderErr = e => errMsg(e);
 function makeCode(){ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const r=new Uint32Array(8); crypto.getRandomValues(r); return [...r].map(x=>A[x%A.length]).join(""); }
-function codeForm(){
-  openSheet(`<h3>リーダーIDを作る</h3>
-    <label class="f">誰に渡すID？ <small>メモ用。例：田中さん</small><input id="cLabel" maxlength="30"></label>
-    <div class="err" id="cErr"></div>
-    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="cGo">作る</button></div>`);
-  $("#cGo").addEventListener("click", async ()=>{
-    const code = makeCode();
-    try{ await setDoc(doc(db,"leaderCodes",code), {label:$("#cLabel").value.trim(), createdAt: serverTimestamp()});
-      openSheet(`<h3>リーダーIDができました</h3><div style="font-size:30px;font-weight:900;letter-spacing:.1em;text-align:center;margin:18px 0;font-family:ui-monospace,Menlo,monospace">${fmtCode(code)}</div>
-        <p class="note">このIDをリーダーに伝えてください。リーダーは「試合予定」→「サポートメンバー」→「リーダーIDを入力」から入れます。</p>
-        <div class="row"><button class="btn" id="cCopy">コピー</button><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>`);
-      $("#cCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText(fmtCode(code)).then(()=>toast("コピーしました"), ()=>{}); });
-    }catch(e){ $("#cErr").textContent = errMsg(e); }
-  });
-}
-function leaderEnterForm(){
-  openSheet(`<h3>リーダーIDを入力</h3><p class="note">管理者から受け取ったIDを入れてください。このスマホで一度入れれば、次からは入力不要です。</p>
-    <label class="f">リーダーID<input id="lCode" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX" style="letter-spacing:.1em;font-family:ui-monospace,Menlo,monospace"></label>
-    <div class="err" id="lcErr"></div>
-    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="lcGo">決定</button></div>`);
-  $("#lcGo").addEventListener("click", async ()=>{
-    const code = $("#lCode").value.toUpperCase().replace(/[^A-Z0-9]/g,"");
-    if(code.length!==8){ $("#lcErr").textContent="IDは8文字です"; return; }
-    const btn=$("#lcGo"); btn.disabled=true;
-    try{
-      if(!auth.currentUser) await signInAnonymously(auth);
-      await setDoc(doc(db,"leaders",auth.currentUser.uid), {code, at: serverTimestamp()});
-      state.isLeader = true; closeSheet(); toast("リーダーになりました"); render();
-    }catch(e){ btn.disabled=false; $("#lcErr").textContent = (e?.code||"").includes("permission") ? "IDが違うか、使えなくなっています。" : (e?.code||"").includes("admin-restricted")||(e?.code||"").includes("operation-not-allowed") ? "準備中です。管理者に連絡してください。" : errMsg(e); }
-  });
-}
 
 /* ---------- カレンダー：試合（試合予定から自動）・ジム休み・スパーリング・その他 ---------- */
 const CAL_TYPES = { "休み":{c:"#8f897e",short:"休"}, "スパーリング":{c:"#2a6fdb",short:"スパー"}, "その他":{c:"#1f7a4d",short:"イベント"}, "締切":{c:"#1f7a4d",short:"〆"} };
@@ -3984,7 +3934,7 @@ function mcodeForm(){
 function managerSection(){
   let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">🔑 IDと権限</h3><p class="note" style="margin-top:0">会長・トレーナー・選手など、一人ずつ専用のIDを作り、<b>✅で権限を決められます</b>。一般会員・学生など一般の人のIDは、<b>イベントの出欠回答（自分の分）</b>だけができます。「権限」ボタンで後から変更もできます。IDを削除すると、すぐに権限がなくなります。</p>`;
   h += `<div class="card perm-card admin"><div class="row"><div class="grow"><div class="perm-id">👑 管理者</div><div class="sub">${state.isOwner?"あなた（Googleアカウントでログイン）":"ジムのオーナー（Googleアカウント）"}</div></div><span class="perm-fixed">変更できません</span></div>
-    <div class="perm-chips">${permChips(PERM_KEYS)}<span class="perm-chip">🔐 リーダーIDの管理</span></div></div>`;
+    <div class="perm-chips">${permChips(PERM_KEYS)}</div></div>`;
   const card = c=>{ const n=state.managerDevices.filter(d=>d.code===c.id).length;
     return `<div class="card perm-card"><div class="row"><div class="grow"><div class="perm-id">${esc(fmtCode(c.id))}</div><div class="sub">${c.role?`<b>${esc(c.role)}</b> `:""}${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div>
       <button class="btn sm" data-act="mcode-resend" data-id="${esc(c.id)}">📤 再送</button>${c.role==="一般"?"":`<button class="btn sm" data-act="mcode-perm" data-id="${esc(c.id)}">権限</button>`}<button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div>
@@ -3995,7 +3945,6 @@ function managerSection(){
   if(other.length) gs.push({g:"その他", list: other});
   h += state.managerCodes.length ? gs.filter(x=>x.list.length).map(({g,list})=>`<div class="mg-grp"><div class="mg-h"><span class="mg-t">${esc(g)}</span><span class="mg-n">${list.length}人</span><span class="grow"></span>${g==="一般"?`<span class="sub" style="margin:0;font-size:12px">出欠の回答だけ（変更なし）</span>`:`<button class="btn sm" data-act="mcode-group" data-g="${esc(g)}">🔑 まとめて権限を変更</button>`}</div><div class="list">${list.map(card).join("")}</div></div>`).join("") : `<div class="empty">まだIDはありません。</div>`;
   h += `<div style="margin-top:10px"><button class="btn primary" data-act="mcode-new">＋ 専用IDを作る</button></div>`;
-  h += `<div class="perm-legend"><b>そのほかの入り方</b><span>👥 リーダーID（試合予定→サポート）：見る＋サポートメンバーの編集</span></div>`;
   return h;
 }
 /* ---------- 登録の案内文（コピーしてLINEなどで送る） ---------- */
@@ -4509,11 +4458,6 @@ document.addEventListener("click", async e=>{
       sm.roles = next; render();
       updateDoc(doc(db,"support",id), {roles: next}).catch(err=>{ sm.roles = cur; render(); toast(leaderErr(err)); }); break; }
     case "support-del": { const sm=find(state.support); const m=memberOf(sm); confirmSheet(`${m?m.sei+" "+(m.mei||""):sm.name}さんをサポートメンバーから外しますか？`, "外す", ()=>deleteDoc(doc(db,"support",id)).then(()=>toast("外しました"))); break; }
-    case "code-new": codeForm(); break;
-    case "code-del": confirmSheet(`リーダーID ${fmtCode(id)} を削除しますか？このIDを使っている人は操作できなくなります。`, "削除", async ()=>{
-      const b = writeBatch(db); b.delete(doc(db,"leaderCodes",id)); state.leaderDevices.filter(d=>d.code===id).forEach(d=>b.delete(doc(db,"leaders",d.id))); await b.commit(); toast("削除しました"); }); break;
-    case "leader-enter": leaderEnterForm(); break;
-    case "leader-quit": confirmSheet("このスマホのリーダーをやめますか？", "リーダーをやめる", async ()=>{ try{ await deleteDoc(doc(db,"leaders",auth.currentUser.uid)); }catch(e){} state.isLeader=false; toast("リーダーをやめました"); render(); }); break;
     case "register": memberForm({}, "register"); break;
     case "filter": state.memberFilter = t.dataset.cat; render(); break;
     case "member-new": memberForm({}, "new"); break;
@@ -4673,11 +4617,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=79"></script>
+<script src="i18n.js?v=80"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261226-4";
+  const APP_VER = "20261226-5";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

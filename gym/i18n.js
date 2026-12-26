@@ -612,7 +612,7 @@ IDをまだ持っていない人|If you don't have an ID yet|还没有ID的人|�
 承認されると、|Once approved, |批准后，|승인되면 
 このスマホは自動で開きます|the app opens on this phone automatically|这部手机会自动打开应用|이 휴대폰에서 자동으로 열립니다
 。IDの入力はいりません。|. No need to enter an ID.|。无需输入ID。|. ID 입력은 필요 없습니다.
-合言葉は使えなくなりました。|The passcode no longer works. |口令已停用。|암호는 더 이상 쓸 수 없습니다. 
+合言葉・リーダーIDは使えなくなりました。|Passcodes and leader IDs no longer work. |口令・负责人ID已停用。|암호・리더 ID는 더 이상 쓸 수 없습니다. 
 自分の専用ID|Enter your own ID|请输入自己的专用ID|자신의 전용 ID
 会長・トレーナーに聞いてください|ask the head coach or a trainer|请询问会长或教练|회장・트레이너에게 물어보세요
 IDがわからない時は|If you don't know your ID,|不知道ID时|ID를 모르면
@@ -872,7 +872,7 @@ let queued = false;
 const GUIDE = {en:"guide-en.html", "zh-CN":"guide-zh.html", ko:"guide-ko.html"};
 function guides(){
   document.querySelectorAll("a.hguide").forEach(a=>{ if(!a.dataset.hrefJa) a.dataset.hrefJa = a.getAttribute("href");
-    const v = L==="ja" ? a.dataset.hrefJa : GUIDE[L]+"?v=4"; if(a.getAttribute("href")!==v) a.setAttribute("href", v); });
+    const v = L==="ja" ? a.dataset.hrefJa : GUIDE[L]+"?v=5"; if(a.getAttribute("href")!==v) a.setAttribute("href", v); });
 }
 function names(){
   const roman = L==="en" || L==="ko";
