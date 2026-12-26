@@ -589,6 +589,11 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 🗂 却下履歴|🗂 Rejected history|🗂 驳回记录|🗂 거절 기록
 削除しない限り、ここから元に戻せます|You can restore from here unless deleted|只要不删除，可在此恢复|삭제하지 않는 한 여기서 되돌릴 수 있습니다
 📤 再送|📤 Resend|📤 重新发送|📤 재전송
+📋 まだログインしていない人|📋 Not logged in yet|📋 尚未登录的人|📋 아직 로그인하지 않은 사람
+IDをLINEで送る|Send ID via LINE|用LINE发送ID|ID를 LINE으로 보내기
+＋ IDを作る|＋ Create ID|＋ 创建ID|＋ ID 만들기
+ID未発行|No ID issued|未发放ID|ID 미발급
+🎉 全員ログインしています。|🎉 Everyone is logged in.|🎉 所有人都已登录。|🎉 모두 로그인했습니다.
 📤 専用IDを再送する|📤 Resend the ID|📤 重新发送专用ID|📤 전용 ID 재전송
 🔑 専用IDでログインする方法の画像も送る|🔑 Also send the ID login how-to image|🔑 同时发送用专用ID登录的方法图片|🔑 전용 ID 로그인 방법 이미지도 보내기
 「専用IDを入力」からログインする手順の画像を1枚つけます|Adds one image showing how to log in from "専用IDを入力"|附上一张从“専用IDを入力”登录的步骤图片|"専用IDを入力"에서 로그인하는 방법 이미지 1장을 붙입니다

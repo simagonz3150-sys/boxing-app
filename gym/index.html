@@ -754,6 +754,11 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 .err{color:var(--accent);font-size:13px;margin:6px 0}
 .note{font-size:12px;color:var(--muted);margin:4px 0 12px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#141414;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9999;display:none;max-width:90%}
+.nl-h{margin:30px 0 6px;font-size:16px;font-weight:900}.nl-h b{color:var(--accent)}
+.nl-bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden}.nl-bar span{display:block;height:100%;background:var(--ok)}
+.nl-list{padding:2px 14px}.nl-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.nl-row:last-child{border-bottom:0}
+.nl-row .grow{min-width:0}.nl-row .avatar{width:42px;height:42px;font-size:15px;flex:none}.nl-n{font-weight:900;font-size:15px}.nl-row .sub{margin:0}.nl-no{color:var(--accent);font-weight:700}
+.nl-row .btn{flex:none;white-space:nowrap}.nl-line{background:#06c755;border-color:#06c755;color:#fff}
 .gate{max-width:360px;margin:40px auto;text-align:center}
 .gate-logo{width:96px;height:96px;border-radius:22px;box-shadow:var(--shadow)}
 .gate h2{font-size:20px;font-weight:900;margin:14px 0 6px}
@@ -1199,10 +1204,10 @@ function permSheet(c){
   });
 }
 /* 作ったIDをLINEなどで送る文 */
-function idMessage(code, label, perms, withInstall, gen){
+function idMessage(code, label, perms, withInstall, gen, notice){
   const can = gen ? "・イベントの出欠回答（自分の分）：カレンダーや「出欠」から、自分の出席・欠席を回答できます" : perms.map(k=>PERMS.find(p=>p[0]===k)).filter(Boolean).map(p=>`・${p[1].replace(/^\S+\s/,"")}：${p[2]}`).join("\n") || "・イベントの出欠投票のみ：カレンダーや「出欠」から、自分の出席・欠席を回答できます";
   const vc = (state.viewCodes||[])[0]?.id;
-  let t = `【松田ジム】MBGアプリの専用IDです🥊\n${label} さん用\n\n▼専用ID\n${code}\n\n▼できること\n${can}\n\n▼入れ方\nアプリを開いて「所属者」を押し、いちばん上の「🔑 専用IDでログイン」からこのIDを入れてください。\n※このIDは他の人に教えないでください。`;
+  let t = `【松田ジム】MBGアプリの専用IDです🥊\n${label} さん用\n\n${notice?"もうすぐ、合言葉ではアプリを開けなくなります。お手数ですが、下の専用IDでログインをお願いします。一度入れれば、次からは入力不要です。\n\n":""}▼専用ID\n${code}\n\n▼できること\n${can}\n\n▼入れ方\nアプリを開いて「所属者」を押し、いちばん上の「🔑 専用IDでログイン」からこのIDを入れてください。\n※このIDは他の人に教えないでください。`;
   if(withInstall) t += `\n\n▼アプリをまだ入れていない方\n①このリンクを開く\n${APP_URL}\n②アプリを開く合言葉：${vc || "（会長に聞いてください）"}\n③ホーム画面に追加する方法（画像つき）\n${APP_URL}start.html`;
   return t;
 }
@@ -1225,17 +1230,17 @@ function shareHowtoOnly(keys=["iphone","android"]){ const files = howtoSel(keys)
 const HOWTO_ROW = (id, on) => `<label class="perm-row" style="background:#eaf7ef"><input type="checkbox" id="${id}" ${on?"checked":""}><span><b>📱 ホーム画面に入れる手順画像も送る</b><small>iPhone用・Android用の2枚の画像を一緒に送ります</small></span></label>`;
 const LOGIN_ROW = (id, on) => `<label class="perm-row" style="background:#fff6dc"><input type="checkbox" id="${id}" ${on?"checked":""}><span><b>🔑 専用IDでログインする方法の画像も送る</b><small>「専用IDを入力」からログインする手順の画像を1枚つけます</small></span></label>`;
 const HOWTO_HELP = `<div class="howto-help" hidden>画像だけ届いて文章が届かない時は → <button type="button" class="btn sm" data-howto="text">文章だけLINEで送る</button></div>`;
-function idDoneSheet(code, label, perms, gen, resend){
+function idDoneSheet(code, label, perms, gen, resend, notice){
   howtoPreload();
   const keys = ()=>[...($("#idHow")?.checked ? ["iphone","android"] : []), ...($("#idLog")?.checked ? ["login"] : [])];
-  const draw = ()=>{ const inst = $("#idInst")?.checked ?? true, k = keys(), txt = idMessage(code, label, perms, inst, gen);
+  const draw = ()=>{ const inst = $("#idInst")?.checked ?? true, k = keys(), txt = idMessage(code, label, perms, inst, gen, notice);
     $("#idMsg").value = txt; $("#idLine").href = "https://line.me/R/share?text=" + encodeURIComponent(txt);
     $("#idLine").textContent = k.length ? "📤 送る（文章＋画像）" : "LINEで送る"; $("#idImg").hidden = !k.length; $("#idImg").textContent = `🖼 画像だけ送る（${k.length}枚）`;
     document.querySelector("#sheet .howto-help")?.toggleAttribute("hidden", !k.length); };
   openSheet(`<h3>${resend?"📤 専用IDを再送する":"専用IDができました"}</h3><div class="sub" style="text-align:center">${esc(label)} さん</div>
     <div style="font-size:28px;font-weight:900;letter-spacing:.08em;text-align:center;margin:10px 0 8px;font-family:ui-monospace,Menlo,monospace;word-break:break-all">${esc(code)}</div>
     <div style="text-align:center;margin-bottom:10px">${gen ? GEN_CHIP : permChips(perms)}</div>
-    <label class="perm-row" style="background:#fff8e6"><input type="checkbox" id="idInst" checked><span><b>アプリのインストール案内もつける</b><small>アプリのリンク・合言葉・ホーム画面に追加する方法</small></span></label>
+    <label class="perm-row" style="background:#fff8e6"><input type="checkbox" id="idInst" ${notice?"":"checked"}><span><b>アプリのインストール案内もつける</b><small>アプリのリンク・合言葉・ホーム画面に追加する方法</small></span></label>
     ${HOWTO_ROW("idHow", true)}
     ${LOGIN_ROW("idLog", true)}
     <textarea id="idMsg" rows="9" readonly style="width:100%;box-sizing:border-box;margin-top:8px;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px;background:#faf8f4"></textarea>
@@ -4066,8 +4071,25 @@ function vcodeForm(){
     catch(e){ $("#vcErr").textContent = errMsg(e); }
   });
 }
+/* まだ専用IDでログインしていない人（IDを送る・作る） */
+const codesOf = m => state.managerCodes.filter(c=>c.memberId===m.id || (!c.memberId && catOf(m)==="会長" && (c.role||"会長")==="会長"));
+function notLogged(){
+  const used = new Set(state.managerDevices.map(d=>d.code));
+  return state.members.map(m=>({m, codes:codesOf(m)})).filter(x=>!x.codes.some(c=>used.has(c.id))).sort((a,b)=>roleOrd(a.m.id)-roleOrd(b.m.id));
+}
+function notLoggedSection(){
+  if(!state.canIds || !unsubMCodes || !state.ready.members) return "";
+  const list = notLogged(), all = state.members.length, done = all - list.length;
+  let h = `<h3 class="nl-h">📋 まだログインしていない人 <b>${list.length}人</b></h3>
+    <div class="nl-bar"><span style="width:${all?Math.round(done/all*100):0}%"></span></div>
+    <p class="note" style="margin-top:4px">専用IDでログイン済み ${done}人 ／ 全${all}人。ログインすると、ここから自動で消えます。</p>`;
+  if(!list.length) return h + `<div class="empty">🎉 全員ログインしています。</div>`;
+  return h + `<div class="card nl-list">${list.map(({m,codes})=>`<div class="nl-row">${avatar(m)}<div class="grow"><div class="nl-n">${nameHtml(m)}</div><div class="sub">${esc(gradeLabel(m)||catOf(m)||"")}${codes.length?"":`・<span class="nl-no">ID未発行</span>`}</div></div>${codes.length
+    ? `<button class="btn sm nl-line" data-act="mcode-resend" data-id="${esc(codes[0].id)}" data-notice="1">IDをLINEで送る</button>`
+    : `<button class="btn sm" data-act="mcode-new" data-mid="${m.id}">＋ IDを作る</button>`}</div>`).join("")}</div>`;
+}
 function viewPending(){
-  if(!can("members")) return viewCodesSection();
+  if(!can("members")) return notLoggedSection() + viewCodesSection();
   let h = `<h2 class="sec">登録の申請</h2><p class="lead">「そのまま登録」か「編集して登録」で所属者の一覧に載ります</p>`;
   const rej = state.rejected || [];
   const rejH = rej.length ? `<details class="rej-box" ${state.rejOpen?"open":""}><summary data-act="rej-toggle">🗂 却下履歴 <b>${rej.length}件</b><small>削除しない限り、ここから元に戻せます</small></summary>
@@ -4076,7 +4098,7 @@ function viewPending(){
         <div class="tags">${catOf(p)?`<span class="tag">${esc(gradeLabel(p)||catOf(p))}</span>`:""}${p.weightClass?`<span class="tag">${esc(p.weightClass)}</span>`:""}</div>
         ${p.note?`<div class="sub">${esc(p.note)}</div>`:""}<div class="sub" style="font-size:11px">${esc(w)} 却下</div></div></div>
         <div class="admin-actions"><button class="btn sm danger" data-act="rej-del" data-id="${p.id}">削除</button><button class="btn sm ok" data-act="rej-restore" data-id="${p.id}">↩ 申請に戻す</button></div></div>`; }).join("")}</div></details>` : "";
-  if(!state.pending.length) return h + `<div class="empty">新しい申請はありません。</div>` + rejH + viewCodesSection();
+  if(!state.pending.length) return h + `<div class="empty">新しい申請はありません。</div>` + rejH + notLoggedSection() + viewCodesSection();
   return h + `<div class="list">${state.pending.map(p=>{
     const when = p.submittedAt?.toDate ? p.submittedAt.toDate().toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
     return `<div class="card"><div class="member">${avatar(p)}<div class="grow">
@@ -4086,7 +4108,7 @@ function viewPending(){
       ${p.note?`<div class="sub">${esc(p.note)}</div>`:""}
       <div class="sub" style="font-size:11px">${esc(when)} 送信</div></div></div>
       <div class="admin-actions"><button class="btn sm danger" data-act="pending-reject" data-id="${p.id}">却下</button><button class="btn sm" data-act="pending-edit" data-id="${p.id}">編集して登録</button><button class="btn sm ok" data-act="pending-approve" data-id="${p.id}">そのまま登録</button></div></div>`;
-  }).join("")}</div>` + rejH + viewCodesSection();
+  }).join("")}</div>` + rejH + notLoggedSection() + viewCodesSection();
 }
 
 /* ---------- sheets ---------- */
@@ -4384,10 +4406,10 @@ document.addEventListener("click", async e=>{
     case "m-fold": { const k = t.dataset.k, f = mFold(); const n = f.includes(k) ? f.filter(x=>x!==k) : [...f, k]; try{ localStorage.setItem("mbgFold", JSON.stringify(n)); }catch(_){} render(); break; }
     case "id-login": closeSheet(); $("#mgrBtn").click(); break;
     case "inv-howto": e.preventDefault(); sendWithHowto($("#invText").value); break;
-    case "mcode-resend": { const c = state.managerCodes.find(x=>x.id===id); if(c) idDoneSheet(c.id, c.label||"", permsOf(c), c.role==="一般", true); break; }
+    case "mcode-resend": { const c = state.managerCodes.find(x=>x.id===id); if(c) idDoneSheet(c.id, c.label||"", permsOf(c), c.role==="一般", true, !!t.dataset.notice); break; }
     case "inv-howto-img": howtoPreload(); if(_howtoFiles) shareHowtoOnly(); else { toast("画像を読み込み中です。もう一度押してください"); } break;
     case "inv-copy": { const v = $("#invText").value; try{ await navigator.clipboard.writeText(v); toast("コピーしました。LINEなどに貼り付けてください"); }catch(e){ const ta=$("#invText"); ta.removeAttribute("readonly"); ta.select(); document.execCommand("copy"); ta.setAttribute("readonly",""); toast("コピーしました"); } break; }
-    case "mcode-new": mcodeForm(); break;
+    case "mcode-new": mcodeForm(); if(t.dataset.mid){ const w = $("#mcWho"); w.value = t.dataset.mid; w.dispatchEvent(new Event("change")); } break;
     case "mcode-group": groupPermSheet(t.dataset.g); break;
     case "mcode-perm": { const c = state.managerCodes.find(x=>x.id===id); if(c) permSheet(c); break; }
     case "mcode-old": { const code = makeCode();
@@ -4590,11 +4612,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=76"></script>
+<script src="i18n.js?v=77"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261226-2";
+  const APP_VER = "20261226-3";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
