@@ -774,7 +774,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><img class="blogo" src="apple-touch-icon.png?v=1" alt=""><h1>松田ジム</h1><span class="badge" id="adminBadge" hidden>管理者</span><span class="grow"></span><a class="hguide" href="guide.html?v=3">📘 使い方</a><a class="hguide kids" href="guide-kids.html?v=3">🔰 こども</a></div>
+    <div class="brand"><img class="blogo" src="apple-touch-icon.png?v=1" alt=""><h1>松田ジム</h1><span class="badge" id="adminBadge" hidden>管理者</span><span class="grow"></span><a class="hguide" href="guide.html?v=4">📘 使い方</a><a class="hguide kids" href="guide-kids.html?v=4">🔰 こども</a></div>
     <div class="langbar notranslate" translate="no"><span class="lg-ic">🌐</span><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="en">English</button><button type="button" data-lang="zh-CN">中文</button><button type="button" data-lang="ko">한국어</button><button type="button" class="hreload" id="hReload" aria-label="読み込み直す" title="読み込み直す">↻</button><button type="button" class="hreload" id="hSet" data-act="settings" aria-label="管理者の設定" title="管理者の設定" hidden>⚙️</button><button type="button" class="hguide hreq" data-tab="req" hidden>💌 要望<span class="dot" id="hReqDot" hidden></span></button></div>
     <nav class="tabs" id="tabs"></nav>
   </div>
@@ -1217,7 +1217,7 @@ function idMessage(code, label, perms, withInstall, gen, notice){
 /* ホーム画面に入れる手順画像（iPhone・Android）。送るときに一緒に付ける */
 let _howtoFiles = null, _howtoLoading = null;
 const HOWTO_IMGS = {iphone:["iPhone","ホーム画面に入れる方法_iPhone"], android:["Android","ホーム画面に入れる方法_Android"], login:["専用ID","専用IDでログインする方法"]};
-function howtoPreload(){ if(_howtoFiles || _howtoLoading) return; _howtoLoading = Promise.all(Object.entries(HOWTO_IMGS).map(async ([k,[,n]])=>{ const b = await (await fetch(`guide/howto-${k}.jpg?v=3`)).blob(); return [k, new File([b], `MBGアプリ_${n}.jpg`, {type:"image/jpeg"})]; })).then(f=>{ _howtoFiles = Object.fromEntries(f); }).catch(()=>{ _howtoLoading = null; }); }
+function howtoPreload(){ if(_howtoFiles || _howtoLoading) return; _howtoLoading = Promise.all(Object.entries(HOWTO_IMGS).map(async ([k,[,n]])=>{ const b = await (await fetch(`guide/howto-${k}.jpg?v=4`)).blob(); return [k, new File([b], `MBGアプリ_${n}.jpg`, {type:"image/jpeg"})]; })).then(f=>{ _howtoFiles = Object.fromEntries(f); }).catch(()=>{ _howtoLoading = null; }); }
 const howtoLinks = (keys=["iphone","android"]) => (keys.some(k=>k!=="login") ? `\n\n▼ホーム画面に入れる方法（画像）${keys.includes("iphone")?`\niPhone：${APP_URL}guide/howto-iphone.jpg`:""}${keys.includes("android")?`\nAndroid：${APP_URL}guide/howto-android.jpg`:""}` : "") + (keys.includes("login") ? `\n\n▼専用IDでログインする方法（画像）\n${APP_URL}guide/howto-login.jpg` : "");
 const howtoSel = keys => _howtoFiles ? keys.map(k=>_howtoFiles[k]).filter(Boolean) : null;
 /* 文章＋画像を送る（スマホの共有画面でLINEを選ぶ）。画像を付けられない端末では、画像のリンクを文章に入れてLINEへ */
@@ -1276,7 +1276,7 @@ function renderGate(v){
   const p = state.myPending, key = p ? (p.rejected?"rej":"wait") : "in"+(state.gateId||state.wasViewer?"1":"0");
   if(v.querySelector(`.gate[data-k="${key}"]`)) return;   // 入力中の文字を消さない
   const logo = `<img src="apple-touch-icon.png" alt="" class="gate-logo"><h2>MBGアプリ</h2>`;
-  const foot = `<a class="gate-lk" href="guide.html?v=3">📘 使い方マニュアル</a><a class="gate-lk" href="guide-kids.html?v=3">🔰 小学生・中学生用のつかいかた</a>`;
+  const foot = `<a class="gate-lk" href="guide.html?v=4">📘 使い方マニュアル</a><a class="gate-lk" href="guide-kids.html?v=4">🔰 小学生・中学生用のつかいかた</a>`;
   if(p && !p.rejected){
     v.innerHTML = `<div class="gate" data-k="${key}"><div class="gate-big">⏳</div><h2>承認を待っています</h2><p><b>${esc(`${p.sei} ${p.mei||""}`.trim())}</b> さん<br>会長・トレーナーが確認します</p>
       <div class="card gate-c">🔒 承認されるまで、名前・写真・予定などは<b>何も見られません</b>。</div><div class="card gate-c">承認されると、<b>このスマホは自動で開きます</b>。IDの入力はいりません。</div>
@@ -4130,7 +4130,7 @@ const nmKey = m => `${m.sei||""}${m.mei||""}`.replace(/[\s　]/g,"");
 const sameMember = p => state.members.find(m=>nmKey(m)===nmKey(p));
 function viewPending(){
   if(!can("members")) return notLoggedSection() + viewCodesSection();
-  let h = `<h2 class="sec">登録の申請</h2><p class="lead">「そのまま登録」か「編集して登録」で所属者の一覧に載ります</p>`;
+  let h = `<h2 class="sec">登録の申請</h2><p class="lead">承認すると、所属者の一覧に載り、申請した人のスマホでアプリが開きます</p>`;
   const rej = state.rejected || [];
   const rejH = rej.length ? `<details class="rej-box" ${state.rejOpen?"open":""}><summary data-act="rej-toggle">🗂 却下履歴 <b>${rej.length}件</b><small>削除しない限り、ここから元に戻せます</small></summary>
     <div class="list">${rej.map(p=>{ const w = p.rejectedAt?.toDate ? p.rejectedAt.toDate().toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
@@ -4673,11 +4673,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=78"></script>
+<script src="i18n.js?v=79"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "ID-GATE";
+  const APP_VER = "20261226-4";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;

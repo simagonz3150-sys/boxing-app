@@ -606,6 +606,25 @@ IDをまだ持っていない人|If you don't have an ID yet|还没有ID的人|�
 🎉 承認されました|🎉 Approved|🎉 已批准|🎉 승인되었습니다
 承認されました|Approved|已批准|승인되었습니다
 はじめる|Start|开始|시작하기
+会長・トレーナーが確認します|The head coach or a trainer will check it|会长或教练会确认|회장・트레이너가 확인합니다
+🔒 承認されるまで、名前・写真・予定などは|🔒 Until approved, names, photos and schedules are|🔒 批准之前，姓名・照片・日程等|🔒 승인될 때까지 이름・사진・일정 등은
+何も見られません|not visible|都无法查看|볼 수 없습니다
+承認されると、|Once approved, |批准后，|승인되면 
+このスマホは自動で開きます|the app opens on this phone automatically|这部手机会自动打开应用|이 휴대폰에서 자동으로 열립니다
+。IDの入力はいりません。|. No need to enter an ID.|。无需输入ID。|. ID 입력은 필요 없습니다.
+合言葉は使えなくなりました。|The passcode no longer works. |口令已停用。|암호는 더 이상 쓸 수 없습니다. 
+自分の専用ID|Enter your own ID|请输入自己的专用ID|자신의 전용 ID
+会長・トレーナーに聞いてください|ask the head coach or a trainer|请询问会长或教练|회장・트레이너에게 물어보세요
+IDがわからない時は|If you don't know your ID,|不知道ID时|ID를 모르면
+一度入れれば、次からは入力不要です。|You only need to enter it once.|只需输入一次。|한 번만 입력하면 됩니다.
+小学生・中学生は、保護者の方が入力してもOKです。|A parent may fill this in for school-age children.|中小学生可由家长填写。|초・중학생은 보호자가 입력해도 됩니다.
+顔写真を選んでください|Please choose a photo|请选择照片|사진을 골라 주세요
+年齢を入力してください|Please enter your age|请输入年龄|나이를 입력해 주세요
+ふりがなを入力してください|Please enter furigana|请输入假名|후리가나를 입력해 주세요
+これで使えます。次からは何も入力しません。|You're all set. No need to enter anything next time.|现在可以使用了，下次无需再输入。|이제 쓸 수 있습니다. 다음부터는 입력이 필요 없습니다.
+あなたの専用ID|Your ID|您的专用ID|당신의 전용 ID
+機種変更や別のスマホで使う時に入れてください|Use it when you change phones or use another one|更换手机或使用其他手机时请输入|기종 변경이나 다른 휴대폰에서 쓸 때 입력하세요
+📋 IDをコピー|📋 Copy ID|📋 复制ID|📋 ID 복사
 IDをLINEで送る|Send ID via LINE|用LINE发送ID|ID를 LINE으로 보내기
 ＋ IDを作る|＋ Create ID|＋ 创建ID|＋ ID 만들기
 ID未発行|No ID issued|未发放ID|ID 미발급
@@ -853,7 +872,7 @@ let queued = false;
 const GUIDE = {en:"guide-en.html", "zh-CN":"guide-zh.html", ko:"guide-ko.html"};
 function guides(){
   document.querySelectorAll("a.hguide").forEach(a=>{ if(!a.dataset.hrefJa) a.dataset.hrefJa = a.getAttribute("href");
-    const v = L==="ja" ? a.dataset.hrefJa : GUIDE[L]+"?v=3"; if(a.getAttribute("href")!==v) a.setAttribute("href", v); });
+    const v = L==="ja" ? a.dataset.hrefJa : GUIDE[L]+"?v=4"; if(a.getAttribute("href")!==v) a.setAttribute("href", v); });
 }
 function names(){
   const roman = L==="en" || L==="ko";
