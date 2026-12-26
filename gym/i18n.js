@@ -590,6 +590,22 @@ iPhone用・Android用の2枚の画像を一緒に送ります|Sends two images 
 削除しない限り、ここから元に戻せます|You can restore from here unless deleted|只要不删除，可在此恢复|삭제하지 않는 한 여기서 되돌릴 수 있습니다
 📤 再送|📤 Resend|📤 重新发送|📤 재전송
 📋 まだログインしていない人|📋 Not logged in yet|📋 尚未登录的人|📋 아직 로그인하지 않은 사람
+松田ジムの人だけが使えるアプリです|This app is only for Matsuda Gym members|本应用仅限松田拳馆成员使用|마쓰다 체육관 사람만 쓸 수 있는 앱입니다
+IDを持っている人|If you have an ID|已有ID的人|ID가 있는 분
+📝 初めての人は申請する|📝 First time? Apply here|📝 第一次使用请申请|📝 처음인 분은 신청하기
+IDをまだ持っていない人|If you don't have an ID yet|还没有ID的人|아직 ID가 없는 분
+🔑 ログイン|🔑 Log in|🔑 登录|🔑 로그인
+🔔 入り方が変わりました|🔔 The way to log in has changed|🔔 登录方式已更改|🔔 들어가는 방법이 바뀌었습니다
+承認を待っています|Waiting for approval|正在等待批准|승인을 기다리고 있습니다
+申請を取り消す|Cancel application|取消申请|신청 취소
+📝 利用の申請|📝 Apply to use the app|📝 使用申请|📝 이용 신청
+写真を撮る・選ぶ|Take / choose a photo|拍照・选择照片|사진 찍기・고르기
+😊 ジムのみんながお互いの顔と名前を覚えられるように、お写真をお願いしています。見られるのはジムの人だけです。|😊 We ask for a photo so everyone at the gym can learn each other's faces and names. Only gym members can see it.|😊 为了让大家互相记住长相和名字，请提供照片。只有拳馆的人能看到。|😊 서로의 얼굴과 이름을 익힐 수 있도록 사진을 부탁드립니다. 체육관 사람만 볼 수 있습니다.
+必須|Required|必填|필수
+申請する|Apply|申请|신청하기
+🎉 承認されました|🎉 Approved|🎉 已批准|🎉 승인되었습니다
+承認されました|Approved|已批准|승인되었습니다
+はじめる|Start|开始|시작하기
 IDをLINEで送る|Send ID via LINE|用LINE发送ID|ID를 LINE으로 보내기
 ＋ IDを作る|＋ Create ID|＋ 创建ID|＋ ID 만들기
 ID未発行|No ID issued|未发放ID|ID 미발급

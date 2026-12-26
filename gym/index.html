@@ -763,6 +763,9 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 .gate-logo{width:96px;height:96px;border-radius:22px;box-shadow:var(--shadow)}
 .gate h2{font-size:20px;font-weight:900;margin:14px 0 6px}
 .gate p{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 16px}
+.gate-big{font-size:62px;line-height:1.2;margin-top:10px}.gate-b{display:block;width:100%;padding:14px;font-size:16px;margin-bottom:11px}.gate-b small{display:block;font-size:12px;font-weight:500;opacity:.85;margin-top:2px}
+.gate-c{text-align:left;font-size:14px;line-height:1.65;padding:13px 14px;margin-bottom:12px}.gate-n{background:#fff3cf;border:2px solid #e2b33c}.gate-lk{display:block;margin-top:12px;font-size:13px;color:var(--muted)}
+.must{display:inline-block;background:var(--accent);color:#fff;border-radius:6px;font-size:11px;font-weight:700;padding:1px 6px;margin-left:5px}.apply .photo-pick{background:#fff;border-radius:14px;padding:12px 12px 6px;margin-bottom:0}
 .gate input{width:100%;border:1px solid var(--line);border-radius:12px;padding:13px;font-size:18px;text-align:center;letter-spacing:.08em;background:#fff;margin-bottom:6px}
 .loading{color:var(--muted);text-align:center;padding:40px 0;font-size:14px}
 .idlogin{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff6dc;border:2px solid #e8c766;border-radius:14px;padding:10px 12px;margin:0 0 12px}.idlogin span{flex:1;min-width:180px;font-size:14px;line-height:1.5}
@@ -1054,8 +1057,9 @@ onAuthStateChanged(auth, async user=>{
   state.isAdmin = state.isOwner || (state.isManager && !state.isGeneral);
   state.isChief = state.isManager && can("ids");
   state.canIds = state.isOwner || can("ids");
-  state.access = (state.isAdmin || state.isGeneral || state.isLeader || viewer) ? "ok" : "gate";
-  if(state.access==="ok") startData(); else stopData();
+  state.access = (state.isAdmin || state.isGeneral || state.isLeader) ? "ok" : "gate";
+  state.wasViewer = viewer;   // 前に合言葉で入っていた端末（入口に案内を出す）
+  if(state.access==="ok"){ startData(); gateStop(); } else { stopData(); gateWatch(user); }
   if(state.canIds && !unsubMCodes){
     unsubMCodes = onSnapshot(collection(db,"managerCodes"), snap=>{ state.managerCodes = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
     unsubManagers = onSnapshot(collection(db,"managers"), snap=>{ state.managerDevices = snap.docs.map(d=>({id:d.id,...d.data()})); render(); }, ()=>{});
@@ -1143,7 +1147,7 @@ const ACT_PERM = {"member-new":"members","member-edit":"members","member-del":"m
   "event-new":"events","event-edit":"events","event-del":"events","ticket-edit":"events","ticket-new":"events","ticket-types":"events","seed-events":"events","seed-import":"events",
   "support-new":"events+","support-del":"events+","roles-edit":"events+","role-assign":"events+","role-toggle":"events+","plan-edit":"events+","checks-edit":"events+",
   "ranking-edit":"info","manual-new":"info","lk-add":"info","cl-date":"info","cl-task":"info","cl-ppl":"info","cl-auto":"info","cl-rsvp":"info","cl-done":"info","cl-tools":"info","cl-edit":"info","cl-mv":"info","cl-sort":"info","cl-tdone":"info","lk-move":"info","lk-edit":"info","lk-reset":"info","manual-list-new":"info","manual-list-edit":"info","manual-edit":"info","manual-del":"info","manual-up":"info","lic-edit":"info","lic-dl":"info",
-  "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids","mcode-group":"ids","mcode-resend":"ids"};
+  "open-scores":"records","mcode-new":"ids","mcode-del":"ids","mcode-old":"ids","mcode-perm":"ids","mcode-group":"ids","pending-link":"ids","mcode-resend":"ids"};
 function actOk(act){ const p = ACT_PERM[act]; if(!p) return true; if(p==="events+") return can("events") || state.isLeader; if(p==="records") return can("records"); return can(p); }
 function applyPerms(root){ if(state.isOwner) return; (root||document).querySelectorAll("[data-act]").forEach(el=>{ if(ACT_PERM[el.dataset.act] && !actOk(el.dataset.act)) el.hidden = true; }); }
 const permChips = keys => keys.length ? keys.map(k=>{ const p = PERMS.find(x=>x[0]===k); return `<span class="perm-chip">${p?p[1]:k}</span>`; }).join("") : `<span class="perm-chip on">🗳 イベント出欠投票のみ</span>`;
@@ -1206,9 +1210,8 @@ function permSheet(c){
 /* 作ったIDをLINEなどで送る文 */
 function idMessage(code, label, perms, withInstall, gen, notice){
   const can = gen ? "・イベントの出欠回答（自分の分）：カレンダーや「出欠」から、自分の出席・欠席を回答できます" : perms.map(k=>PERMS.find(p=>p[0]===k)).filter(Boolean).map(p=>`・${p[1].replace(/^\S+\s/,"")}：${p[2]}`).join("\n") || "・イベントの出欠投票のみ：カレンダーや「出欠」から、自分の出席・欠席を回答できます";
-  const vc = (state.viewCodes||[])[0]?.id;
-  let t = `【松田ジム】MBGアプリの専用IDです🥊\n${label} さん用\n\n${notice?"もうすぐ、合言葉ではアプリを開けなくなります。お手数ですが、下の専用IDでログインをお願いします。一度入れれば、次からは入力不要です。\n\n":""}▼専用ID\n${code}\n\n▼できること\n${can}\n\n▼入れ方\nアプリを開いて「所属者」を押し、いちばん上の「🔑 専用IDでログイン」からこのIDを入れてください。\n※このIDは他の人に教えないでください。`;
-  if(withInstall) t += `\n\n▼アプリをまだ入れていない方\n①このリンクを開く\n${APP_URL}\n②アプリを開く合言葉：${vc || "（会長に聞いてください）"}\n③ホーム画面に追加する方法（画像つき）\n${APP_URL}start.html`;
+  let t = `【松田ジム】MBGアプリの専用IDです🥊\n${label} さん用\n\n${notice?"アプリの入り方が変わり、合言葉は使えなくなりました。お手数ですが、下の専用IDでログインをお願いします。一度入れれば、次からは入力不要です。\n\n":""}▼専用ID\n${code}\n\n▼できること\n${can}\n\n▼入れ方\nアプリを開いて「🔑 専用IDでログイン」を押し、このIDを入れてください。\n※このIDは他の人に教えないでください。`;
+  if(withInstall) t += `\n\n▼アプリをまだ入れていない方\n①このリンクを開く\n${APP_URL}\n②ホーム画面に追加する方法（画像つき）\n${APP_URL}start.html`;
   return t;
 }
 /* ホーム画面に入れる手順画像（iPhone・Android）。送るときに一緒に付ける */
@@ -1240,7 +1243,7 @@ function idDoneSheet(code, label, perms, gen, resend, notice){
   openSheet(`<h3>${resend?"📤 専用IDを再送する":"専用IDができました"}</h3><div class="sub" style="text-align:center">${esc(label)} さん</div>
     <div style="font-size:28px;font-weight:900;letter-spacing:.08em;text-align:center;margin:10px 0 8px;font-family:ui-monospace,Menlo,monospace;word-break:break-all">${esc(code)}</div>
     <div style="text-align:center;margin-bottom:10px">${gen ? GEN_CHIP : permChips(perms)}</div>
-    <label class="perm-row" style="background:#fff8e6"><input type="checkbox" id="idInst" ${notice?"":"checked"}><span><b>アプリのインストール案内もつける</b><small>アプリのリンク・合言葉・ホーム画面に追加する方法</small></span></label>
+    <label class="perm-row" style="background:#fff8e6"><input type="checkbox" id="idInst" ${notice?"":"checked"}><span><b>アプリのインストール案内もつける</b><small>アプリのリンク・ホーム画面に追加する方法</small></span></label>
     ${HOWTO_ROW("idHow", true)}
     ${LOGIN_ROW("idLog", true)}
     <textarea id="idMsg" rows="9" readonly style="width:100%;box-sizing:border-box;margin-top:8px;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px;background:#faf8f4"></textarea>
@@ -1251,6 +1254,66 @@ function idDoneSheet(code, label, perms, gen, resend, notice){
   document.querySelector("#sheet .howto-help").addEventListener("click", e=>{ const b = e.target.closest("[data-howto]"); if(!b) return; if(b.dataset.howto==="text") window.open("https://line.me/R/share?text=" + encodeURIComponent($("#idMsg").value), "_blank"); });
   $("#idCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText($("#idMsg").value).then(()=>toast("コピーしました"),()=>{}); });
 }
+/* ===== 入口（専用IDでログイン／初めての人は申請）。専用IDができるまで中は見られない ===== */
+let _gateUnsubs = [];
+function gateStop(){ _gateUnsubs.forEach(u=>{ try{u();}catch(_){} }); _gateUnsubs = []; state.myPending = undefined; }
+/* 申請した端末：自分の申請と、自分のIDができたかだけを見る */
+function gateWatch(user){
+  gateStop(); if(!user || !user.isAnonymous) return;
+  _gateUnsubs.push(onSnapshot(doc(db,"pending",user.uid), d=>{ state.myPending = d.exists() ? d.data() : null; if(state.access==="gate") render(); }, ()=>{}));
+  _gateUnsubs.push(onSnapshot(doc(db,"managers",user.uid), d=>{ if(d.exists() && state.access==="gate" && !state.idBusy) location.reload(); }, ()=>{}));
+}
+async function idLogin(raw){
+  const code = normMCode(raw);
+  if(code.length<4 || code.length>20) throw new Error("IDは英字と数字で4〜20文字です");
+  state.idBusy = true;
+  try{ if(!auth.currentUser) await signInAnonymously(auth);
+    await setDoc(doc(db,"managers",auth.currentUser.uid), {code, at: serverTimestamp()});
+  }catch(e){ state.idBusy = false; throw (e?.code||"").includes("permission") ? new Error("IDが違います。もう一度確認してください") : new Error(errMsg(e)); }
+  toast("IDでログインしました"); setTimeout(()=>location.reload(), 600);
+}
+function renderGate(v){
+  const p = state.myPending, key = p ? (p.rejected?"rej":"wait") : "in"+(state.gateId||state.wasViewer?"1":"0");
+  if(v.querySelector(`.gate[data-k="${key}"]`)) return;   // 入力中の文字を消さない
+  const logo = `<img src="apple-touch-icon.png" alt="" class="gate-logo"><h2>MBGアプリ</h2>`;
+  const foot = `<a class="gate-lk" href="guide.html?v=3">📘 使い方マニュアル</a><a class="gate-lk" href="guide-kids.html?v=3">🔰 小学生・中学生用のつかいかた</a>`;
+  if(p && !p.rejected){
+    v.innerHTML = `<div class="gate" data-k="${key}"><div class="gate-big">⏳</div><h2>承認を待っています</h2><p><b>${esc(`${p.sei} ${p.mei||""}`.trim())}</b> さん<br>会長・トレーナーが確認します</p>
+      <div class="card gate-c">🔒 承認されるまで、名前・写真・予定などは<b>何も見られません</b>。</div><div class="card gate-c">承認されると、<b>このスマホは自動で開きます</b>。IDの入力はいりません。</div>
+      <button class="btn sm" id="gCancel">申請を取り消す</button>${foot}</div>`;
+    $("#gCancel").addEventListener("click", ()=>confirmSheet("申請を取り消しますか？", "取り消す", ()=>deleteDoc(doc(db,"pending",auth.currentUser.uid)).then(()=>toast("取り消しました"))));
+    return;
+  }
+  if(p){
+    v.innerHTML = `<div class="gate" data-k="${key}">${logo}<div class="card gate-c">申請を確認しましたが、今回は承認できませんでした。<br>お手数ですが、会長・トレーナーに声をかけてください。</div>
+      <button class="btn gate-b" id="gShowId">🔑 専用IDでログイン<small>IDを持っている人</small></button>${foot}</div>`;
+  } else if(key==="in1"){
+    v.innerHTML = `<div class="gate" data-k="${key}">${logo}
+      ${state.wasViewer?`<div class="card gate-c gate-n"><b>🔔 入り方が変わりました</b><br>合言葉は使えなくなりました。<b>自分の専用ID</b>を入れてください。</div>`:`<p>会長・トレーナーから受け取った<b>専用ID</b>を入れてください。</p>`}
+      <input id="gCode" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="専用ID" aria-label="専用ID"><div class="err" id="gErr"></div>
+      <button class="btn primary gate-b" id="gGo">🔑 ログイン</button><p>一度入れれば、次からは入力不要です。</p>
+      <button class="btn gate-b" id="gApply">📝 初めての人は申請する</button><p>IDがわからない時は<br>会長・トレーナーに聞いてください</p>${foot}</div>`;
+    const go = async ()=>{ $("#gGo").disabled = true; $("#gErr").textContent = ""; try{ await idLogin($("#gCode").value); }catch(e){ if($("#gGo")){ $("#gGo").disabled = false; $("#gErr").textContent = e.message; } } };
+    $("#gGo").addEventListener("click", go); $("#gCode").addEventListener("keydown", e=>{ if(e.key==="Enter") go(); });
+  } else {
+    v.innerHTML = `<div class="gate" data-k="${key}">${logo}<p>松田ジムの人だけが使えるアプリです</p>
+      <button class="btn primary gate-b" id="gShowId">🔑 専用IDでログイン<small>IDを持っている人</small></button>
+      <button class="btn gate-b" id="gApply">📝 初めての人は申請する<small>IDをまだ持っていない人</small></button>
+      ${/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone ? `<div class="card gate-c">📱 iPhoneの方は、先に<b>ホーム画面に追加</b>して、そのアイコンから開いて申請してください。<br><a href="start.html">やり方を見る</a></div>` : ""}${foot}</div>`;
+  }
+  $("#gShowId")?.addEventListener("click", ()=>{ state.gateId = true; if(p) $("#mgrBtn").click(); else render(); });
+  $("#gApply")?.addEventListener("click", ()=>memberForm({}, "apply"));
+}
+/* 承認されて初めて開いたとき：自分のIDを1回だけ見せる */
+function welcomeSheet(){
+  if(!state.isManager || !state.myCode) return;
+  try{ if(!localStorage.getItem("mbgApplied")) return; localStorage.removeItem("mbgApplied"); }catch(e){ return; }
+  const code = state.myCode;
+  openSheet(`<div style="text-align:center"><div class="gate-big">🎉</div><h3>承認されました</h3><p>これで使えます。次からは何も入力しません。</p>
+    <div class="card"><div class="sub">あなたの専用ID</div><div class="notranslate" translate="no" style="font-size:27px;font-weight:900;letter-spacing:.08em;margin:6px 0;font-family:ui-monospace,Menlo,monospace">${esc(fmtCode(code))}</div><div class="sub">機種変更や別のスマホで使う時に入れてください</div></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="wcCopy">📋 IDをコピー</button><span class="grow"></span><button class="btn primary" data-act="close">はじめる</button></div></div>`);
+  $("#wcCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText(fmtCode(code)).then(()=>toast("コピーしました"),()=>{}); });
+}
 function render(){
   $("#mgrBtn").hidden = state.isAdmin || state.isGeneral;
   const v = $("#view");
@@ -1258,24 +1321,11 @@ function render(){
   fab.hidden = true;
   if(state.access!=="ok"){
     $("#tabs").innerHTML = "";
-    v.innerHTML = state.access==="checking" ? `<div class="loading">読み込み中…</div>` : `<div class="gate">
-      <img src="apple-touch-icon.png" alt="" class="gate-logo"><h2>MBGアプリ</h2>
-      <p>ジムで共有している<b>合言葉</b>を入れてください。<br>このスマホで一度入れれば、次からは入力不要です。</p>
-      <input id="gCode" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="合言葉">
-      <div class="err" id="gErr"></div>
-      <button class="btn primary" id="gGo" style="width:100%;padding:13px">開く</button>
-      <a href="guide.html?v=3" style="display:inline-block;margin-top:16px;font-size:13px;color:var(--muted)">📘 使い方マニュアル</a><br><a href="guide-kids.html?v=3" style="display:inline-block;margin-top:8px;font-size:13px;color:var(--muted)">🔰 小学生・中学生用のつかいかた</a></div>`;
-    if(state.access==="gate"){ const go = async ()=>{
-        const code = normCode($("#gCode").value);
-        if(code.length<4){ $("#gErr").textContent="合言葉を入れてください"; return; }
-        $("#gGo").disabled = true;
-        try{ if(!auth.currentUser) await signInAnonymously(auth);
-          await setDoc(doc(db,"viewers",auth.currentUser.uid), {code, at: serverTimestamp()});
-          state.access="ok"; startData(); render(); toast("ようこそ"); }
-        catch(e){ $("#gGo").disabled=false; $("#gErr").textContent = (e?.code||"").includes("permission") ? "合言葉が違います" : errMsg(e); } };
-      $("#gGo").addEventListener("click", go); $("#gCode").addEventListener("keydown", e=>{ if(e.key==="Enter") go(); }); }
+    if(state.access==="checking") v.innerHTML = `<div class="loading">読み込み中…</div>`; else renderGate(v);
+    $("#mgrBtn").hidden = true;
     return;
   }
+  welcomeSheet();
   renderTabs();
   if(state.tab==="members"){
     if(state.memBox && state.isAdmin){ v.innerHTML = viewMemberBox(state.memBox); fab.hidden = true; }
@@ -3934,7 +3984,7 @@ function mcodeForm(){
 function managerSection(){
   let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">🔑 IDと権限</h3><p class="note" style="margin-top:0">会長・トレーナー・選手など、一人ずつ専用のIDを作り、<b>✅で権限を決められます</b>。一般会員・学生など一般の人のIDは、<b>イベントの出欠回答（自分の分）</b>だけができます。「権限」ボタンで後から変更もできます。IDを削除すると、すぐに権限がなくなります。</p>`;
   h += `<div class="card perm-card admin"><div class="row"><div class="grow"><div class="perm-id">👑 管理者</div><div class="sub">${state.isOwner?"あなた（Googleアカウントでログイン）":"ジムのオーナー（Googleアカウント）"}</div></div><span class="perm-fixed">変更できません</span></div>
-    <div class="perm-chips">${permChips(PERM_KEYS)}<span class="perm-chip">🔐 合言葉・リーダーIDの管理</span></div></div>`;
+    <div class="perm-chips">${permChips(PERM_KEYS)}<span class="perm-chip">🔐 リーダーIDの管理</span></div></div>`;
   const card = c=>{ const n=state.managerDevices.filter(d=>d.code===c.id).length;
     return `<div class="card perm-card"><div class="row"><div class="grow"><div class="perm-id">${esc(fmtCode(c.id))}</div><div class="sub">${c.role?`<b>${esc(c.role)}</b> `:""}${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div>
       <button class="btn sm" data-act="mcode-resend" data-id="${esc(c.id)}">📤 再送</button>${c.role==="一般"?"":`<button class="btn sm" data-act="mcode-perm" data-id="${esc(c.id)}">権限</button>`}<button class="btn sm danger" data-act="mcode-del" data-id="${esc(c.id)}">削除</button></div>
@@ -3945,100 +3995,86 @@ function managerSection(){
   if(other.length) gs.push({g:"その他", list: other});
   h += state.managerCodes.length ? gs.filter(x=>x.list.length).map(({g,list})=>`<div class="mg-grp"><div class="mg-h"><span class="mg-t">${esc(g)}</span><span class="mg-n">${list.length}人</span><span class="grow"></span>${g==="一般"?`<span class="sub" style="margin:0;font-size:12px">出欠の回答だけ（変更なし）</span>`:`<button class="btn sm" data-act="mcode-group" data-g="${esc(g)}">🔑 まとめて権限を変更</button>`}</div><div class="list">${list.map(card).join("")}</div></div>`).join("") : `<div class="empty">まだIDはありません。</div>`;
   h += `<div style="margin-top:10px"><button class="btn primary" data-act="mcode-new">＋ 専用IDを作る</button></div>`;
-  h += `<div class="perm-legend"><b>そのほかの入り方</b><span>👥 リーダーID（試合予定→サポート）：見る＋サポートメンバーの編集</span><span>👀 閲覧用の合言葉：見る・登録申請・出欠回答・採点</span></div>`;
+  h += `<div class="perm-legend"><b>そのほかの入り方</b><span>👥 リーダーID（試合予定→サポート）：見る＋サポートメンバーの編集</span></div>`;
   return h;
 }
 /* ---------- 登録の案内文（コピーしてLINEなどで送る） ---------- */
 const APP_URL = "https://simagonz3150-sys.github.io/boxing-app/gym/";
 const INVITE_LANGS = [["ja","日本語"],["en","English"],["zh","中文"],["ko","한국어"]];
-function inviteText(lang, code){
-  const c = code || "（合言葉）";
+function inviteText(lang){
   if(lang==="en") return `[Matsuda Gym] Please register on the MBG App 🥊
 Open the link below and register as a member (takes 1–2 minutes).
 
 ▼ App
 ${APP_URL}
-▼ Passcode
-${c}
 ▼ How to register & add to home screen (with pictures)
 ${APP_URL}start-en.html
 
 [How to register]
-1. Open the link, enter the passcode and tap "開く" (Open)
-2. Tap "English" at the top to switch the language
-3. Tap "Members" → "＋ Register" at the top
-4. Choose "外国の方 / Foreign" above the name, then enter your photo, name (as in your passport), nickname, category, etc. and tap "Send"
+1. Open the link and tap "English" at the top
+2. Tap "📝 First time? Apply here"
+3. Choose "外国の方 / Foreign", enter your photo, name (as in your passport), category, age, etc. and tap "Apply"
+4. Once approved, the app opens on your phone automatically
 
 * Your entry appears after the president or a trainer checks it
-* Please don't share the passcode with anyone outside the gym
 * Guide: "📘 Guide" at the top right of the app`;
   if(lang==="zh") return `【松田拳馆】请注册MBG应用 🥊
 请打开下面的链接，完成成员注册（约1〜2分钟）。
 
 ▼ 应用
 ${APP_URL}
-▼ 口令
-${c}
 ▼ 注册和添加到主屏幕的方法（带图片）
 ${APP_URL}start-zh.html
 
 【注册方法】
-1. 打开链接，输入口令，点击“開く”（打开）
-2. 点击上方的“中文”切换语言
-3. 点击“成员”→ 上方的“＋ 注册”
-4. 在姓名上方选择“外国の方 / Foreign”，填写照片・姓名（与护照相同）・昵称・分类等，点击“提交”
+1. 打开链接，点击上方的“中文”切换语言
+2. 点击“📝 第一次使用请申请”
+3. 选择“外国の方 / Foreign”，填写照片・姓名（与护照相同）・分类・年龄等，点击“申请”
+4. 批准后，应用会在您的手机上自动打开
 
 ※ 会长或教练确认后才会显示在列表中
-※ 请不要把口令告诉拳馆以外的人
 ※ 使用说明：应用右上角“📘 使用说明”`;
   if(lang==="ko") return `[마쓰다 체육관] MBG 앱 등록 부탁드립니다 🥊
 아래 링크를 열어 소속 등록을 해주세요 (1~2분).
 
 ▼ 앱
 ${APP_URL}
-▼ 암호
-${c}
 ▼ 등록・홈 화면 추가 방법 (사진 포함)
 ${APP_URL}start-ko.html
 
 [등록 방법]
-1. 링크를 열고 암호를 입력한 뒤 "開く"(열기)를 누르기
-2. 위쪽의 "한국어"를 눌러 언어 바꾸기
-3. "소속" → 위쪽 "＋ 등록" 누르기
-4. 이름 위에서 "外国の方 / Foreign"을 고르고 사진・이름(여권과 같이)・닉네임・분류 등을 입력한 뒤 "보내기"
+1. 링크를 열고 위쪽의 "한국어"를 누르기
+2. "📝 처음인 분은 신청하기" 누르기
+3. "外国の方 / Foreign"을 고르고 사진・이름(여권과 같이)・분류・나이 등을 입력한 뒤 "신청하기"
+4. 승인되면 그 스마트폰에서 앱이 자동으로 열립니다
 
 ※ 회장 또는 트레이너가 확인한 뒤 목록에 올라갑니다
-※ 암호는 체육관 사람 이외에는 알려주지 마세요
 ※ 사용법: 앱 오른쪽 위 "📘 사용법"`;
   return `【松田ジム】MBGアプリ登録のお願い🥊
 下のリンクを開いて、所属者の登録をお願いします（1〜2分）。
 
 ▼アプリ
 ${APP_URL}
-▼合言葉
-${c}
 ▼登録とホーム画面に追加する方法（画像つき）
 ${APP_URL}start.html
 
 【登録のしかた】
-1. リンクを開いて合言葉を入れ「開く」
-2. 上の「所属者」→ 上の「＋ 登録する」
-3. 顔写真・名前・分類などを入れて「送信する」
+1. リンクを開いて「📝 初めての人は申請する」を押す
+2. 顔写真・名前・分類などを入れて「申請する」
+3. 承認されると、そのスマホで自動で開きます
 
-※会長・トレーナーが確認してから一覧に載ります
+※会長・トレーナーが確認するまで中は見られません
 ※外国の方は、名前の上で「外国の方 / Foreign」を選んでください
-※合言葉はジムの人以外に教えないでください
 ※使い方：アプリ右上の「📘 使い方」`;
 }
 function inviteSection(){
   const codes = state.viewCodes || [];
   const lang = state.inviteLang || "ja";
   const code = codes.find(c=>c.id===state.inviteCode)?.id || codes[0]?.id || "";
-  let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">📨 登録の案内を送る</h3><p class="note" style="margin-top:0">アプリのリンク・合言葉・登録のしかたを1つの文にしました。言語を選んで「コピー」し、LINEなどに貼り付けて送ってください。</p>`;
-  if(!codes.length) return h + `<div class="empty">先に下の「閲覧用の合言葉」で合言葉を作ってください。</div>`;
+  let h = `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">📨 登録の案内を送る</h3><p class="note" style="margin-top:0">アプリのリンク・申請のしかたを1つの文にしました。言語を選んで「コピー」し、LINEなどに貼り付けて送ってください。</p>`;
   h += `<div class="card notranslate" translate="no">
     <div class="seg wide" style="margin-bottom:8px">${INVITE_LANGS.map(([k,l])=>`<button type="button" class="${lang===k?"on":""}" data-act="inv-lang" data-k="${k}">${l}</button>`).join("")}</div>
-    ${codes.length>1?`<label class="f" style="margin-bottom:8px">使う合言葉<select id="invCode">${codes.map(c=>`<option value="${esc(c.id)}" ${c.id===code?"selected":""}>${esc(c.id)}${c.label?`（${esc(c.label)}）`:""}</option>`).join("")}</select></label>`:""}
+    ${false?`<label class="f" style="margin-bottom:8px">使う合言葉<select id="invCode">${codes.map(c=>`<option value="${esc(c.id)}" ${c.id===code?"selected":""}>${esc(c.id)}${c.label?`（${esc(c.label)}）`:""}</option>`).join("")}</select></label>`:""}
     <textarea id="invText" readonly style="width:100%;min-height:300px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px;line-height:1.55;background:#faf9f6;font-family:inherit">${esc(inviteText(lang, code))}</textarea>
     ${(howtoPreload(), HOWTO_ROW("invHow", state.invHow!==false))}
     <div class="invsend">
@@ -4052,11 +4088,7 @@ function inviteSection(){
 }
 function viewCodesSection(){
   if(!state.isOwner) return state.canIds ? managerSection() : "";
-  let h = inviteSection() + managerSection() + `<h3 style="margin:30px 0 4px;font-size:16px;font-weight:900">閲覧用の合言葉</h3><p class="note" style="margin-top:0">アプリを開くときに必要な合言葉です。ジムの人だけに伝えてください。削除すると、その合言葉で入った端末はすぐ見られなくなります（新しい合言葉を入れ直せば見られます）。</p>`;
-  h += state.viewCodes.length ? `<div class="list">${state.viewCodes.map(c=>{ const n=state.viewerDevices.filter(d=>d.code===c.id).length;
-    return `<div class="card"><div class="row"><div class="grow"><div style="font-size:20px;font-weight:900;letter-spacing:.06em">${esc(c.id)}</div><div class="sub">${esc(c.label||"")}${c.label?"・":""}使用中の端末 ${n}台</div></div><button class="btn sm danger" data-act="vcode-del" data-id="${esc(c.id)}">削除</button></div></div>`; }).join("")}</div>`
-    : `<div class="empty" style="color:var(--accent)">合言葉がまだありません。作るまで、あなた以外はアプリを開けません。</div>`;
-  return h + `<div style="margin-top:10px"><button class="btn primary" data-act="vcode-new">＋ 合言葉を作る</button></div>`;
+  return inviteSection() + managerSection();
 }
 function vcodeForm(){
   openSheet(`<h3>合言葉を作る</h3>
@@ -4088,6 +4120,14 @@ function notLoggedSection(){
     ? `<button class="btn sm nl-line" data-act="mcode-resend" data-id="${esc(codes[0].id)}" data-notice="1">IDをLINEで送る</button>`
     : `<button class="btn sm" data-act="mcode-new" data-mid="${m.id}">＋ IDを作る</button>`}</div>`).join("")}</div>`;
 }
+/* 申請した端末（uid）に、一般用（権限なし）の専用IDを結びつける */
+function approveId(b, p, memberId, label){
+  if(!p.uid) return; const code = makeCode();
+  b.set(doc(db,"managerCodes",code), {label, role:"一般", memberId, perms:[], createdAt: serverTimestamp()});
+  b.set(doc(db,"managers",p.uid), {code, at: serverTimestamp()});
+}
+const nmKey = m => `${m.sei||""}${m.mei||""}`.replace(/[\s　]/g,"");
+const sameMember = p => state.members.find(m=>nmKey(m)===nmKey(p));
 function viewPending(){
   if(!can("members")) return notLoggedSection() + viewCodesSection();
   let h = `<h2 class="sec">登録の申請</h2><p class="lead">「そのまま登録」か「編集して登録」で所属者の一覧に載ります</p>`;
@@ -4107,7 +4147,9 @@ function viewPending(){
       ${p.age?`<div class="sub">${esc(p.age)}歳</div>`:""}
       ${p.note?`<div class="sub">${esc(p.note)}</div>`:""}
       <div class="sub" style="font-size:11px">${esc(when)} 送信</div></div></div>
-      <div class="admin-actions"><button class="btn sm danger" data-act="pending-reject" data-id="${p.id}">却下</button><button class="btn sm" data-act="pending-edit" data-id="${p.id}">編集して登録</button><button class="btn sm ok" data-act="pending-approve" data-id="${p.id}">そのまま登録</button></div></div>`;
+      ${p.uid && sameMember(p) ? `<div class="card gate-c gate-n" style="margin:8px 0 0">⚠️ 同じ名前の人がすでに登録されています。${state.canIds?"本人なら「登録済みの本人」を押してください（二重登録になりません）。":"会長か管理者に承認をお願いしてください。"}</div>
+      <div class="admin-actions"><button class="btn sm danger" data-act="pending-reject" data-id="${p.id}">却下</button>${state.canIds?`<button class="btn sm" data-act="pending-approve" data-id="${p.id}">別の人として承認</button><button class="btn sm ok" data-act="pending-link" data-id="${p.id}">登録済みの本人</button>`:""}</div></div>` : `
+      <div class="admin-actions"><button class="btn sm danger" data-act="pending-reject" data-id="${p.id}">却下</button><button class="btn sm" data-act="pending-edit" data-id="${p.id}">${p.uid?"編集して承認":"編集して登録"}</button><button class="btn sm ok" data-act="pending-approve" data-id="${p.id}">${p.uid?"承認":"そのまま登録"}</button></div></div>`}`;
   }).join("")}</div>` + rejH + notLoggedSection() + viewCodesSection();
 }
 
@@ -4119,32 +4161,34 @@ $("#sheetBg").addEventListener("click", e=>{ if(e.target.id==="sheetBg") closeSh
 const opt = (list, val) => `<option value="">選んでください</option>` + list.map(x=>`<option ${x===val?"selected":""}>${esc(x)}</option>`).join("");
 
 function memberForm(m, mode){
+  const apply = mode==="apply"; if(apply) mode = "register";   // 入口からの申請：この端末にIDを結びつける
+  const must = apply ? `<span class="must">必須</span>` : "";
   // mode: "register" (public), "new" / "edit" (admin)
   const admin = mode!=="register";
-  const title = mode==="register" ? "所属者の登録" : mode==="new" ? "所属者を追加" : mode==="approve" ? "申請を編集して登録" : "所属者を編集";
+  const title = apply ? "📝 利用の申請" : mode==="register" ? "所属者の登録" : mode==="new" ? "所属者を追加" : mode==="approve" ? "申請を編集して登録" : "所属者を編集";
   openSheet(`<h3>${title}</h3>
-    ${mode==="register"?`<p class="note">送信した内容は、管理者が確認してから掲載されます。送信後は自分では変更できないので、直したいときは管理者に伝えてください。</p>`:""}
+    ${apply?`<p class="note">小学生・中学生は、保護者の方が入力してもOKです。</p>`:mode==="register"?`<p class="note">送信した内容は、管理者が確認してから掲載されます。送信後は自分では変更できないので、直したいときは管理者に伝えてください。</p>`:""}
     <div class="photo-pick"><div id="pv">${avatar(m)}</div>
-      <div><label class="btn" style="display:inline-block">顔写真を選ぶ<input type="file" id="fPhoto" accept="image/*" hidden></label>
+      <div>${apply?`<div style="font-weight:700;font-size:14px;margin-bottom:6px">顔写真${must}</div>`:""}<label class="btn" style="display:inline-block">${apply?"写真を撮る・選ぶ":"顔写真を選ぶ"}<input type="file" id="fPhoto" accept="image/*" hidden></label>
       ${admin&&m.photo?`<div><button class="btn sm danger" id="rmPhoto" style="margin-top:6px">写真を外す</button></div>`:""}</div></div>
-    <p class="photo-ask">ジムのみんながお互いの顔と名前を覚えられるよう、顔写真のご登録をお願いいたします。お顔がはっきり写っている写真だと助かります。</p>
+    <p class="photo-ask">${apply?"😊 ジムのみんながお互いの顔と名前を覚えられるように、お写真をお願いしています。見られるのはジムの人だけです。":"ジムのみんながお互いの顔と名前を覚えられるよう、顔写真のご登録をお願いいたします。お顔がはっきり写っている写真だと助かります。"}</p>
     ${admin?`<div class="facer" id="facer" hidden></div>`:""}
     ${state.canIds && mode==="edit" && m.id?`<div class="facer" id="idBox"></div>`:""}
     ${can("records") && mode==="edit" && m.id?`<div class="facer" id="pinBox"><div class="facer-h">🗳 投票・採点用の合言葉</div><div class="sub" style="margin:0">読み込み中…</div></div>`:""}
     <div class="seg wide" style="margin-bottom:12px"><button type="button" data-nat="jp" class="${m.foreign?"":"on"}">日本の方</button><button type="button" data-nat="fg" class="${m.foreign?"on":""}">外国の方 / Foreign</button></div>
     <div id="natJp" ${m.foreign?"hidden":""}>
-    <div class="two"><label class="f">名前（姓）<input id="fSei" maxlength="20" value="${esc(m.foreign?"":m.sei)}"></label><label class="f">名前（名）<input id="fMei" maxlength="20" value="${esc(m.foreign?"":m.mei)}"></label></div>
-    <label class="f">ふりがな<input id="fKana" maxlength="40" value="${esc(m.foreign?"":m.kana)}" placeholder="まつだ たろう"></label></div>
+    <div class="two"><label class="f">名前（姓）${must}<input id="fSei" maxlength="20" value="${esc(m.foreign?"":m.sei)}"></label><label class="f">名前（名）${must}<input id="fMei" maxlength="20" value="${esc(m.foreign?"":m.mei)}"></label></div>
+    <label class="f">ふりがな${must}<input id="fKana" maxlength="40" value="${esc(m.foreign?"":m.kana)}" placeholder="まつだ たろう"></label></div>
     <div id="natFg" ${m.foreign?"":"hidden"}>
     <label class="f">名前（ローマ字） / Name <small>パスポートと同じ書き方 / as in passport</small><input id="fRomaji" maxlength="40" autocomplete="off" value="${esc(m.romaji||"")}" placeholder="John Smith"></label>
     <label class="f">カタカナ表記 / Katakana <small>自動で入ります。直せます</small><input id="fKata" maxlength="40" value="${esc(m.foreign?m.sei:"")}" placeholder="ジョン・スミス"></label>
     <label class="f">ニックネーム・通称 / Nickname <small>任意</small><input id="fNick" maxlength="20" value="${esc(m.nick||"")}" placeholder="例：ジョニー / Johnny"></label></div>
-    <label class="f">分類<select id="fCat">${opt(CATEGORIES,catOf(m))}</select></label>
-    <label class="f" id="fGradeWrap" hidden>学年<select id="fGrade"></select></label>
-    <div class="two"><label class="f">年齢<input id="fAge" type="number" min="1" max="99" inputmode="numeric" value="${esc(ageOf(m))}"></label><label class="f">階級<select id="fCls">${opt(CLASSES,m.weightClass)}</select></label></div>
+    <label class="f">分類${must}<select id="fCat">${opt(CATEGORIES,catOf(m))}</select></label>
+    <label class="f" id="fGradeWrap" hidden>学年${must}<select id="fGrade"></select></label>
+    <div class="two"><label class="f">年齢${must}<input id="fAge" type="number" min="1" max="99" inputmode="numeric" value="${esc(ageOf(m))}"></label><label class="f">階級<select id="fCls">${opt(CLASSES,m.weightClass)}</select></label></div>
     ${mode!=="register"?`<label class="f" id="fLicRow" ${catOf(m)==="プロ選手"||!m.category?"":"hidden"}>プロライセンスの級 <small>更新料の計算に使います</small><select id="fLic"><option value="">未設定</option>${["A","B","C"].map(c=>`<option value="${c}" ${m.licenseClass===c?"selected":""}>${c}級</option>`).join("")}</select></label>`:""}
     <div class="err" id="fErr"></div>
-    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="fSave">${mode==="register"?"送信する":mode==="approve"?"登録する":"保存"}</button></div>`);
+    <div class="row"><button class="btn" data-act="close">やめる</button><span class="grow"></span><button class="btn primary" id="fSave">${apply?"申請する":mode==="register"?"送信する":mode==="approve"?"登録する":"保存"}</button></div>`);
   let photo = m.photo || "";
   let face = m.face ? {x:Number(m.face.x)||50, y:Number(m.face.y)||50, z:Number(m.face.z)||1, a:Number(m.face.a)||0} : {x:50,y:50,z:1,a:0};
   const drawPv = ()=>{ $("#pv").innerHTML = photo ? avatar({photo, face}) : avatar({sei:$("#fSei").value}); };
@@ -4215,13 +4259,23 @@ function memberForm(m, mode){
       if(mode!=="register"){ data.foreign = false; data.romaji = ""; data.nick = ""; }
     }
     if(!data.sei){ $("#fErr").textContent="名前を入力してください"; return; }
+    if(apply && !foreign && !data.mei){ $("#fErr").textContent="名前（名）を入力してください"; return; }
+    if(apply && !foreign && !data.kana){ $("#fErr").textContent="ふりがなを入力してください"; return; }
     if(!data.category){ $("#fErr").textContent="分類を選んでください"; return; }
     if(GRADES[data.category]){ if(!$("#fGrade").value){ $("#fErr").textContent="学年を選んでください"; return; } data.grade = Number($("#fGrade").value); }
     const ageV = $("#fAge").value; if(ageV){ const n = Number(ageV); if(!(n>=1 && n<=99)){ $("#fErr").textContent="年齢は数字で入れてください"; return; } data.age = Math.round(n); }
-    if(mode==="register" && !photo){ $("#fErr").textContent="顔写真を選んでください"; return; }
+    if(apply && !ageV){ $("#fErr").textContent="年齢を入力してください"; return; }
+    if(mode==="register" && !photo){ $("#fErr").textContent="顔写真を選んでください"; $("#fErr").scrollIntoView({block:"center"}); return; }
     if(photo) data.photo = photo;
     const btn = $("#fSave"); btn.disabled = true; btn.textContent = "送信中…";
     try{
+      if(apply){
+        if(!auth.currentUser) await signInAnonymously(auth);
+        const uid = auth.currentUser.uid;
+        await setDoc(doc(db,"pending",uid), {...data, uid, submittedAt: serverTimestamp()});
+        try{ localStorage.setItem("mbgApplied","1"); }catch(e){}
+        closeSheet(); gateWatch(auth.currentUser); toast("申請しました"); return;
+      }
       if(mode==="register"){
         await addDoc(collection(db,"pending"), {...data, submittedAt: serverTimestamp()});
         openSheet(`<h3>送信しました</h3><p>管理者が確認したあと、所属者の一覧に載ります。</p><div class="row"><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>`);
@@ -4235,14 +4289,15 @@ function memberForm(m, mode){
       data.face = photo && face.z>1 ? {x:face.x, y:face.y, z:face.z, a:face.a||0} : null;
       if(mode==="approve"){
         const b = writeBatch(db);
-        b.set(doc(collection(db,"members")), {...data, createdAt: serverTimestamp()});
+        const ref = doc(collection(db,"members"));
+        b.set(ref, {...data, createdAt: serverTimestamp()}); approveId(b, m, ref.id, `${data.sei} ${data.mei||""}`.trim());
         b.delete(doc(db,"pending",m.id));
         await b.commit(); closeSheet(); toast(`${data.sei}さんを登録しました`); return;
       }
       if(mode==="new") await addDoc(collection(db,"members"), {...data, createdAt: serverTimestamp()});
       else await updateDoc(doc(db,"members",m.id), data);
       closeSheet(); toast("保存しました");
-    }catch(e){ $("#fErr").textContent = errMsg(e); btn.disabled=false; btn.textContent = mode==="register"?"送信する":"保存"; }
+    }catch(e){ $("#fErr").textContent = errMsg(e); btn.disabled=false; btn.textContent = apply?"申請する":mode==="register"?"送信する":"保存"; }
   });
 }
 
@@ -4415,7 +4470,7 @@ document.addEventListener("click", async e=>{
     case "mcode-old": { const code = makeCode();
       try{ await setDoc(doc(db,"managerCodes",code), {label:"会長", createdAt: serverTimestamp()});
         openSheet(`<h3>会長IDができました</h3><div style="font-size:30px;font-weight:900;letter-spacing:.1em;text-align:center;margin:18px 0;font-family:ui-monospace,Menlo,monospace">${fmtCode(code)}</div>
-          <p class="note">会長に伝えてください。会長はアプリの一番下の「会長IDを入力」から入れます（先に合言葉で開いておく必要があります）。</p>
+          <p class="note">会長に伝えてください。会長はアプリの一番下の「会長IDを入力」から入れます。</p>
           <div class="row"><button class="btn" id="mcCopy">コピー</button><span class="grow"></span><button class="btn primary" data-act="close">閉じる</button></div>`);
         $("#mcCopy").addEventListener("click", ()=>{ navigator.clipboard?.writeText(fmtCode(code)).then(()=>toast("コピーしました"),()=>{}); });
       }catch(err){ toast(errMsg(err)); } break; }
@@ -4574,13 +4629,19 @@ document.addEventListener("click", async e=>{
     case "pending-approve": {
       const p = find(state.pending); if(!p) break;
       t.disabled = true;
-      const { id:_, submittedAt, ...data } = p;
-      const b = writeBatch(db);
-      b.set(doc(collection(db,"members")), {...data, record:"", ranking:"", createdAt: serverTimestamp()});
+      const { id:_, submittedAt, uid:__, ...data } = p;
+      const b = writeBatch(db), ref = doc(collection(db,"members"));
+      approveId(b, p, ref.id, `${p.sei} ${p.mei||""}`.trim());
+      b.set(ref, {...data, record:"", ranking:"", createdAt: serverTimestamp()});
       b.delete(doc(db,"pending",p.id));
       try{ await b.commit(); toast(`${p.sei}さんを登録しました`); }catch(err){ t.disabled=false; toast(errMsg(err)); }
       break;
     }
+    case "pending-link": { const p = find(state.pending); const m = p && sameMember(p); if(!m) break;
+      const c = codesOf(m)[0], go = async ()=>{ const b = writeBatch(db);
+        if(c) b.set(doc(db,"managers",p.uid), {code:c.id, at: serverTimestamp()}); else approveId(b, p, m.id, `${m.sei} ${m.mei||""}`.trim());
+        b.delete(doc(db,"pending",p.id)); await b.commit(); toast(`${m.sei}さんのスマホをログインさせました`); };
+      confirmSheet(`登録済みの「${m.sei} ${m.mei||""}」さん本人のスマホで間違いないですか？${c && c.role!=="一般" ? "（編集などの権限がついているIDです。必ず本人に確認してください）" : ""}`, "本人です", go); break; }
     case "pending-edit": memberForm(find(state.pending), "approve"); break;
     case "pending-reject": { const p=find(state.pending); confirmSheet(`${p.sei}さんの申請を却下しますか？（「却下履歴」に残り、あとで元に戻せます）`, "却下", ()=>updateDoc(doc(db,"pending",id), {rejected:true, rejectedAt:serverTimestamp()}).then(()=>toast("却下しました。却下履歴から元に戻せます"))); break; }
     case "rej-toggle": e.preventDefault(); state.rejOpen = !state.rejOpen; render(); break;
@@ -4612,11 +4673,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=77"></script>
+<script src="i18n.js?v=78"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261226-3";
+  const APP_VER = "ID-GATE";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
