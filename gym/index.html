@@ -3367,8 +3367,13 @@ function manualBody(text){
 /* ===== ジム戸締りマップ（図面の上に 窓閉め・照明スイッチ・換気 のポイント。ポイントごとに写真） =====
    meta/lockmap = {pins:[{id,type,x,y,label,memo,photos:[写真ID]}]}　写真は meta/img_<ID> = {data(印入り), orig(元), ops(印)} */
 state.lk = {plan:null, mode:"", flt:{win:true, light:true, fan:true, stove:true}, doc:undefined, view:"", tap:"check"};
+/* 図面そのものは公開ファイルに置かず、合言葉で守られた meta/lockplan（json）から読む */
+function lkPlanLoad(){
+  if(state.lk.plan || state.lk.loading) return; state.lk.loading = true;
+  Promise.all([import("./lockpins.js?v=1"), getDoc(doc(db,"meta","lockplan"))]).then(([m,d])=>{ if(!d.exists()) throw new Error("no plan"); state.lk.plan = {PIN_TYPES:m.PIN_TYPES, SEASONS:m.SEASONS, ...JSON.parse(d.data().json)}; render(); }).catch(()=>{ state.lk.loading = false; });
+}
 function lkLoad(){
-  if(!state.lk.plan && !state.lk.loading){ state.lk.loading = true; import("./lockplan.js?v=3").then(m=>{ state.lk.plan = m; render(); }).catch(()=>{ state.lk.loading = false; }); }
+  lkPlanLoad();
   if(state.lk.doc===undefined && !_mSubs.__lock){ _mSubs.__lock = onSnapshot(doc(db,"meta","lockmap"), d=>{ state.lk.doc = d.exists() ? d.data() : null; render(); }, ()=>{ state.lk.doc = null; render(); }); dataUnsubs.push(()=>{ _mSubs.__lock(); delete _mSubs.__lock; state.lk.doc = undefined; }); }
 }
 /* シーズン：管理者が固定したもの（なければ冬）。管理者は別のシーズンを開いて作れる */
@@ -3632,7 +3637,7 @@ function photoEditor(src, ops0, onSave){
 state.cl = {doc:undefined, pick:"", sort:false};
 const CL_PLACES = [["練習場",470,330],["リング",497,535],["鏡（左の壁）",335,540],["更衣室",700,160],["事務所",760,640],["出入口",672,712],["手洗い・洗面場",250,225],["トイレ",230,300],["シャワー室",225,370],["通路",285,330],["カーポート",250,600],["窓（全部）",810,450]];
 function clLoad(){
-  if(!state.lk.plan && !state.lk.loading){ state.lk.loading = true; import("./lockplan.js?v=3").then(m=>{ state.lk.plan = m; render(); }).catch(()=>{ state.lk.loading = false; }); }
+  lkPlanLoad();
   if(state.cl.doc===undefined && !_mSubs.__clean){ _mSubs.__clean = onSnapshot(doc(db,"meta","cleanmap"), d=>{ state.cl.doc = d.exists() ? d.data() : null; render(); }, ()=>{ state.cl.doc = null; render(); }); dataUnsubs.push(()=>{ _mSubs.__clean(); delete _mSubs.__clean; state.cl.doc = undefined; }); }
 }
 const clDoc = () => { const D = JSON.parse(JSON.stringify(state.cl.doc || {ppl:[], tasks:[], tools:""})); D.ppl = D.ppl||[]; D.tasks = D.tasks||[];
@@ -4589,7 +4594,7 @@ render();
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261226-1";
+  const APP_VER = "20261226-2";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
