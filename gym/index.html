@@ -2463,7 +2463,7 @@ function baseHours(date){
   const w = new Date(date+"T00:00:00").getDay(), hol = holidayOf(date);
   if(w===0) return {closed:true, ranges:[], note:"定休日", holiday:hol}; // 日曜は祝日でも休み
   if(hol) return {closed:false, ranges:[], note:`プロのみ（練習希望者要相談）`, holiday:hol};
-  if(w===6) return {closed:false, ranges:[{from:"16:00",to:""}], note:"一斉練習"};
+  if(w===6) return {closed:false, ranges:[{from:"16:00",to:"19:00"}], note:"一斉練習"};
   return {closed:false, ranges:[{from:"17:00",to:"21:00"}], note:""};
 }
 const effHours = date => hoursOf(date) || {...baseHours(date), base:true};
@@ -2819,7 +2819,7 @@ function dayLines(date, withHours, onlyDiff){
   });
   return L;
 }
-const BASE_HRS_TEXT = "🕐 いつもの練習時間\n　平日 17:00〜21:00\n　土曜 16:00〜（一斉練習）\n　日曜 休み／祝日 プロのみ";
+const BASE_HRS_TEXT = "🕐 いつもの練習時間\n　平日 17:00〜21:00\n　土曜 16:00〜一斉練習（19:00まで）\n　日曜 休み／祝日 プロのみ";
 function shareData(start, days, withHours){
   const multi = withHours && days>1;   // 何日分か送るときは「いつもの練習時間」を先頭に1回だけ書き、違う日だけ日ごとに書く
   const out = []; for(let i=0;i<days;i++){ const d = ymdAdd(start, i); const L = dayLines(d, withHours, multi); if(L.length) out.push({d, L}); }
@@ -3032,7 +3032,7 @@ function viewCalendar(){
       ${CAL_FILTERS.map(([k,col])=>`<button type="button" class="cflt ${calShow(k)?"on":""}" data-act="cal-flt" data-k="${k}" style="--c:${col}"><i class="cbox">${calShow(k)?"✓":""}</i>${k}</button>`).join("")}
       ${CAL_FILTERS.some(([k])=>!calShow(k))?`<button type="button" class="cflt all" data-act="cal-flt" data-k="*">全部表示</button>`:""}
 </div>
-    <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b class="notranslate" translate="no">${(HRS_L[curLang()]||["平日"])[0]}</b><span>17:00〜21:00</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,"土"])[1]}</b><span>16:00〜 一斉練習</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,"日"])[2]}</b><span>定休日</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,0,"祝日"])[3]}</b><span>プロのみ（練習希望者要相談）<small class="bh-x">※日曜と重なる日は休み</small></span>${classRows()}</div>${state.cal.some(c=>c.repeat==="weekly" && c.label==="キッズ" && (!c.until||c.until>=todayStr()))?`<div class="bh-kn">${KIDS_NOTE}</div>`:""}</div>
+    <div class="basehrs"><div class="bh-t">基本の<br>営業時間</div><div class="bh-g"><b class="notranslate" translate="no">${(HRS_L[curLang()]||["平日"])[0]}</b><span>17:00〜21:00</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,"土"])[1]}</b><span>16:00〜一斉練習（19:00まで）</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,"日"])[2]}</b><span>定休日</span><b class="notranslate" translate="no">${(HRS_L[curLang()]||[0,0,0,"祝日"])[3]}</b><span>プロのみ（練習希望者要相談）<small class="bh-x">※日曜と重なる日は休み</small></span>${classRows()}</div>${state.cal.some(c=>c.repeat==="weekly" && c.label==="キッズ" && (!c.until||c.until>=todayStr()))?`<div class="bh-kn">${KIDS_NOTE}</div>`:""}</div>
     </div>`;   // カレンダーを一番上に。その日の予定はダブルタップで見る
   return h;
 }
@@ -4585,11 +4585,11 @@ $("#mgrBtn").addEventListener("click", ()=>{
 render();
 </script>
 <script src="knowledge.js?v=8"></script>
-<script src="i18n.js?v=75"></script>
+<script src="i18n.js?v=76"></script>
 <script>
 /* 新しい版が出ていたら自動で読み込み直す（ホーム画面のアプリが古いままにならないように） */
 (function(){
-  const APP_VER = "20261225-8";
+  const APP_VER = "20261226-1";
   let busy = false;
   async function check(){
     if(busy) return; busy = true;
